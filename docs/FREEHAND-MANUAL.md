@@ -220,6 +220,9 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 
 ---
 
+
+**Distribution trust:** Installers and updates are unsigned. SHA-256 and SHA-512 checks verify integrity against trusted release metadata, not independent publisher identity. Windows credentials use Credential Manager; plaintext storage is for explicit tests only. Remote MCP connections carrying credentials require HTTPS except for local loopback.
+
 ## 3. Recommended workflows
 
 ### 3.1 Work on a GitHub repository
@@ -302,6 +305,3 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 ---
 
 *Unofficial build maintained by ADADP AI LTD; not affiliated with Microsoft.*
-
-
-**Distribution trust:** Installers and updates are unsigned. SHA-256 and SHA-512 checks verify integrity against trusted release metadata, not independent publisher identity. Windows credentials use Credential Manager; plaintext storage is for explicit tests only. Remote MCP connections carrying credentials require HTTPS except for local loopback.
