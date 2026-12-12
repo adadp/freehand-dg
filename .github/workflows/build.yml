@@ -33,7 +33,8 @@ jobs:
   resolve:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # write only so that gh can list DRAFT releases (GitHub shows drafts to tokens with push access only); nothing is written
+      contents: write
     outputs:
       upstream_tag: ${{ steps.resolve.outputs.upstream_tag }}
       version: ${{ steps.resolve.outputs.version }}
@@ -57,9 +58,12 @@ jobs:
           version="${INPUT_VERSION:-}"
           if [ -z "$version" ]; then
             # a failed lookup must stop the build, not look like "no releases yet" (which would give a wrong version)
-            existing=$(gh release list -R "$GITHUB_REPOSITORY" --limit 500 --json tagName --jq '.[].tagName') ||
+            releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | [.tag_name, (.draft | tostring), (.id | tostring), .html_url] | @tsv') ||
               { echo "::error::Could not list this repository's releases, so the next version is unknown"; exit 1; }
-            version=$(node scripts/next-version.js "$tag" $existing)
+            # an unresolved draft of this upstream version stops the run: no new number is taken to get around it
+            version=$(printf '%s\n' "$releases" | node scripts/next-version.js --next "$tag") ||
+              { echo "::error::No version was allocated for $tag (see the message above); nothing was created"; exit 1; }
           fi
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-([0-9A-Za-z.-]+\.)?win\.[0-9]+$ ]]; then echo "::error::Bad version: $version"; exit 1; fi
           echo "upstream_tag=$tag" >> "$GITHUB_OUTPUT"
@@ -93,7 +97,7 @@ jobs:
         with:
           version: "0.13.14"
       - name: Our own script tests
-        run: node --test scripts/prepare-source.test.js scripts/source-identity.test.js scripts/next-version.test.js scripts/check-whatsnew.test.js
+        run: node --test scripts/prepare-source.test.js scripts/source-identity.test.js scripts/next-version.test.js scripts/check-whatsnew.test.js scripts/publish-release.test.js
       - name: Release notes of this version (What's new and CHANGELOG)
         run: |
           set -euo pipefail

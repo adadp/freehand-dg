@@ -73,3 +73,20 @@ find . -path ./.git -prune -o -type f -print0 | sort -z | xargs -0 sha256sum | s
 | File contents | `6cf2b2fb…6649a668` | `6cf2b2fb…6649a668` |
 
 `--tree-digest` also printed `888b1e1b…a54b44`. The integration patch is byte for byte the monolith's 37 sections for existing files. The 60 overlay files were copied from a tree with the monolith applied.
+
+## Releases: drafts, failures and tags
+
+`scripts/publish-release.sh` creates the release as a draft, verifies every uploaded file, then publishes it. It never overwrites, deletes or moves a release or a Git tag.
+
+- **Unresolved draft.** A draft is not a published release. `watch-upstream.yml` does not count it: an upstream version whose only release here is a draft stops the daily job with an error (and a warning when a published release exists too). An automatic build (`release.yml`, or Build without an explicit version) stops with the draft's tag and URL instead of taking the next `win.<n>`. Inspect the draft, then publish it by hand or remove it yourself. Until then the tag stays taken. Build with an explicit version still works. The jobs that list releases have `contents: write` only because GitHub shows drafts to tokens with push access; they write nothing.
+- **A failed run does not prove what GitHub did.** GitHub can publish while the runner loses the reply. After any failure past the point of creating the draft, the script asks GitHub for the release and reports one of: *unpublished draft* (confirmed), *published and Latest*, *published, but Latest differs or could not be verified*, *no release with that tag*, or *UNKNOWN* when GitHub cannot be asked. For UNKNOWN, open the releases page and the tag list and look. Do not delete a release only because a workflow failed.
+- **Existing tag.** A Git tag can exist without a release. The script refuses it, because the release would attach to an old commit. A failed tag lookup also stops it; it is never read as "no tag". Find out why the tag exists (`git ls-remote --tags origin 'v<version>'`) before choosing a new version. After publishing, the script checks that the tag is the commit the run was started for.
+- **Draft left behind.** After inspecting it, either finish it by hand (check each asset against `SHA256SUMS.txt`, publish it, mark it Latest) or remove it yourself, then run again.
+- **Not yet proven on the real GitHub API.** The tests use a fake `gh` (`tests/fake-gh/gh`). To check the real API, use a disposable private repository you create for it (never this one):
+  1. Make it with one commit and a published release `v0.0.1-win.1` marked Latest. Create a token for that repository only (`contents: write`).
+  2. In a scratch folder, make four small dummy files named as the script expects for `0.0.2-win.1`: `Freehand-Unofficial-Windows-0.0.2-win.1-x64-Setup.exe`, the same name with `.blockmap`, `latest.yml` and `SHA256SUMS.txt` (with the three checksums), plus `BUILD-INFO.txt` containing `upstream_commit=<any sha>`. Copy `CHANGELOG.md` next to them.
+  3. Run `VERSION=0.0.2-win.1 UPSTREAM_TAG=v0.0.2 GITHUB_REPOSITORY=<owner>/<sandbox> GITHUB_SHA=<the sandbox's HEAD sha> GH_TOKEN=<token> bash <this repo>/scripts/publish-release.sh <folder>`. Expect: four `verified …` lines, `Published v0.0.2-win.1`, exit 0, the release Latest, and `git ls-remote --tags` showing `v0.0.2-win.1` at that sha.
+  4. Run it again: it must refuse (`already exists`). Create a tag `v0.0.3-win.1` with no release and run for that version: it must refuse (`Git tag … already exists without a release`).
+  5. Before publishing, check what a draft looks like to the API: create a draft by hand, then list releases with the write token (the draft is listed) and with a read-only token (it is not). That confirms the `contents: write` the listing jobs need.
+  6. While a draft exists, `git ls-remote --tags` must not show its tag yet (GitHub creates the tag at publication).
+  7. Delete the sandbox repository.

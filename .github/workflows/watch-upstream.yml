@@ -1,5 +1,6 @@
 # Daily: if microsoft/FreeHand has a newer release than any we built, build and release it with the patch. If the
-# patch no longer applies or the tests fail, nothing is released and one issue here tracks it.
+# patch no longer applies or the tests fail, nothing is released and one issue here tracks it. A draft release is not
+# a built release: an upstream version whose only release here is an unresolved draft stops this job with an error.
 name: Watch upstream
 
 on:
@@ -23,7 +24,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write   # only so that gh can list draft releases (GitHub shows drafts to tokens with push access); nothing is written
     outputs:
       upstream_tag: ${{ steps.check.outputs.upstream_tag }}
       new: ${{ steps.check.outputs.new }}
@@ -42,13 +43,31 @@ jobs:
             tag=$(gh api 'repos/microsoft/FreeHand/releases?per_page=30' --jq '[.[] | select(.draft | not)][0].tag_name')
           fi
           if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then echo "::error::Bad upstream tag: $tag"; exit 1; fi
-          new=true
-          for ours in $(gh release list -R "$GITHUB_REPOSITORY" --limit 500 --json tagName --jq '.[].tagName'); do
-            if [ "$(node scripts/next-version.js --upstream-of "$ours" || true)" = "$tag" ]; then new=false; fi
-          done
+          # published releases and drafts, listed explicitly; a failed lookup stops here instead of reading as "nothing released"
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, (.draft | tostring), (.id | tostring), .html_url] | @tsv') ||
+            { echo "::error::Could not list this repository's releases; not treating that as 'nothing released'"; exit 1; }
+          status=$(printf '%s\n' "$releases" | node scripts/next-version.js --status "$tag" 2> "$RUNNER_TEMP/drafts.txt") ||
+            { cat "$RUNNER_TEMP/drafts.txt" >&2; echo "::error::Could not read this repository's release list"; exit 1; }
           echo "upstream_tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "new=$new" >> "$GITHUB_OUTPUT"
-          echo "Upstream $tag: $([ "$new" = true ] && echo 'not built yet, building' || echo 'already released here')" >> "$GITHUB_STEP_SUMMARY"
+          case "$status" in
+            published)
+              # a published release prevents a rebuild; any extra draft is only mentioned
+              if [ -s "$RUNNER_TEMP/drafts.txt" ]; then echo "::warning::$(cat "$RUNNER_TEMP/drafts.txt")"; fi
+              echo "new=false" >> "$GITHUB_OUTPUT"
+              echo "Upstream $tag: already released here" >> "$GITHUB_STEP_SUMMARY" ;;
+            draft)
+              # not a published release, and not something to build around: needs a maintainer
+              msg="Upstream $tag has no published Windows release, only an unresolved draft. $(cat "$RUNNER_TEMP/drafts.txt") Inspect it and publish it or remove it by hand; nothing was built, created or changed."
+              echo "::error::$msg"
+              echo "Upstream $tag: **needs maintainer attention.** $msg" >> "$GITHUB_STEP_SUMMARY"
+              echo "new=false" >> "$GITHUB_OUTPUT"
+              exit 1 ;;
+            new)
+              echo "new=true" >> "$GITHUB_OUTPUT"
+              echo "Upstream $tag: not built yet, building" >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::Unexpected release status: '$status'"; exit 1 ;;
+          esac
 
   release:
     needs: check
@@ -81,7 +100,9 @@ jobs:
           set -euo pipefail
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           {
-            echo "The Windows build of upstream **$TAG** did not release (result: \`$RESULT\`). Nothing was published."
+            echo "The Windows build of upstream **$TAG** did not release (result: \`$RESULT\`)."
+            echo
+            echo "If a build or test job failed, nothing was published. If the **Publish** job failed, check the run log: it states the release's confirmed state (an unpublished draft, a published release, or unknown, in which case look at the releases page by hand). Do not delete a release just because this run failed."
             echo
             echo "Run: $run_url"
             echo

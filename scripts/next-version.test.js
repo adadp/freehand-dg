@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: MIT
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { nextVersion, upstreamOf } = require("./next-version");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { nextVersion, upstreamOf, parseReleases, releasesOf } = require("./next-version");
+
+const cli = (args, stdin) => spawnSync(process.execPath, [path.join(__dirname, "next-version.js"), ...args], { input: stdin, encoding: "utf8" });
+const row = (tag, draft, id = "1") => `${tag}\t${draft}\t${id}\thttps://github.com/o/r/releases/tag/${tag}\n`;
 
 test("first and later builds of one upstream version", () => {
   assert.equal(nextVersion("v0.1.3"), "0.1.3-win.1");
@@ -15,4 +20,33 @@ test("our tags name their upstream", () => {
   assert.equal(upstreamOf("v0.1.3-win.4"), "v0.1.3");
   assert.equal(upstreamOf("v0.2.0-beta.1.win.2"), "v0.2.0-beta.1");
   assert.equal(upstreamOf("v0.1.3"), null);
+});
+
+test("a draft is not a published release, for the watcher", () => {
+  const draftOnly = row("v0.1.5-win.4", false, "7") + row("v0.1.5-win.5", true, "8") + row("v0.1.4-win.1", false, "5");
+  assert.deepEqual(releasesOf("v0.1.5", parseReleases(draftOnly)).published.map((r) => r.tag), ["v0.1.5-win.4"]);
+  assert.equal(cli(["--status", "v0.1.5"], draftOnly).stdout.trim(), "published");
+  const onlyDraft = cli(["--status", "v0.1.6"], row("v0.1.6-win.1", true, "9") + row("v0.1.5-win.4", false));
+  assert.equal(onlyDraft.stdout.trim(), "draft");
+  assert.match(onlyDraft.stderr, /v0\.1\.6-win\.1 \(id 9\) https:\/\/github\.com\/o\/r\/releases\/tag\/v0\.1\.6-win\.1/);
+  assert.equal(cli(["--status", "v0.1.7"], row("v0.1.5-win.4", false)).stdout.trim(), "new");
+});
+
+test("an unresolved draft blocks version advancement instead of being skipped", () => {
+  const list = row("v0.1.5-win.4", false) + row("v0.1.5-win.5", true, "8");
+  const blocked = cli(["--next", "v0.1.5"], list);
+  assert.equal(blocked.status, 3);
+  assert.equal(blocked.stdout, "");
+  assert.match(blocked.stderr, /v0\.1\.5-win\.5 \(id 8\)/);
+  assert.match(blocked.stderr, /Manual reconciliation is required/);
+  // a draft of another upstream version does not block, and published releases still give the next number
+  const other = cli(["--next", "v0.1.5"], row("v0.1.5-win.4", false) + row("v0.1.6-win.1", true));
+  assert.equal(other.status, 0);
+  assert.equal(other.stdout.trim(), "0.1.5-win.5");
+  assert.equal(cli(["--next", "v0.1.9"], "").stdout.trim(), "0.1.9-win.1");
+});
+
+test("an unreadable release list is an error, never an empty list", () => {
+  assert.throws(() => parseReleases("v0.1.5-win.4\tmaybe\t1\turl\n"), /Unreadable/);
+  assert.equal(cli(["--next", "v0.1.5"], "<html>502</html>\n").status, 2);
 });
