@@ -13,6 +13,8 @@ and licensed under the MIT License (see LICENSE).
 
 "Microsoft" and any Microsoft product names are trademarks of Microsoft Corporation.
 They are used here only to identify the upstream project; no endorsement is implied.
+Authorized use of Microsoft trademarks or logos is subject to Microsoft's Trademark & Brand
+Guidelines (https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general).
 
 The published installers bundle third-party software (Electron, Python, PyInstaller's
 bootloader, and Python and npm packages such as pywinpty, rich, prompt_toolkit and
