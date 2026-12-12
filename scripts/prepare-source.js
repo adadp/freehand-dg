@@ -5,7 +5,8 @@
 // Prepares a clean microsoft/FreeHand checkout for the Windows build:
 //   1. copies overlay/ (the files the port adds; upstream has none of them) into the checkout, refusing to overwrite
 //      any path that already exists there, and rejecting symlinks, any path that would land outside it, names that
-//      Windows or Git treat specially, and paths that differ from another path only in case;
+//      Windows or Git treat specially (reserved device names, 8.3 short names such as GIT~1), and paths that differ
+//      from another path only in case (full Unicode case folding);
 //   2. applies the integration patch (the port's edits to upstream's own files) strictly: git apply --check, then
 //      git apply, with no --reject, no --3way and no whitespace relaxation.
 // Every overlay check runs before any file is copied. Any failure stops it with a message that names the patch or
@@ -39,25 +40,33 @@ function checkRelPath(rel) {
   return parts;
 }
 
-// Windows reserved device names: the name itself, or the name followed by an extension (NUL.txt, com1.log).
-const RESERVED_NAME = /^(?:con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3])(?:\.|$)/i;
+// Windows reserved device names, including the console handles (CONIN$, CONOUT$, CLOCK$) and COM/LPT with superscript
+// digits. A name is reserved when its base (everything before the first period, with trailing spaces and periods
+// removed, because Windows ignores them) is one of these, so NUL, NUL.txt, com1.log and "con .txt" are all refused.
+const RESERVED_NAME = /^(?:con|prn|aux|nul|conin\$|conout\$|clock\$|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3])$/i;
+
+// The case-insensitive identity of a path or name: Unicode normalization (NFC) plus full case folding, so characters
+// whose upper-case forms match (for example s and U+017F, i and U+0131) collide as they do on Windows.
+function fold(text) { return text.normalize("NFC").toUpperCase().toLowerCase(); }
 
 // One path segment, refused if Windows would treat it specially or could not store it:
 //   .git in any case (Git metadata; Windows also ignores case and trailing dots and spaces, which are refused below),
+//   8.3 short names: any "~" followed by a digit (GIT~1 and .GIT~1 can alias .git on NTFS; the overlay never needs one),
 //   reserved device names, characters Windows forbids (< > : " | ? * and control characters; ":" also starts an
 //   alternate data stream), and names ending in a space or a period (Windows strips those).
 function checkPortableName(part, rel) {
   const where = JSON.stringify(part) + " in " + JSON.stringify(rel);
-  if (part.toLowerCase() === ".git") throw new PrepError("overlay: " + where + " is Git metadata (.git)");
-  if (RESERVED_NAME.test(part)) throw new PrepError("overlay: " + where + " is a Windows reserved device name");
+  if (fold(part) === ".git") throw new PrepError("overlay: " + where + " is Git metadata (.git)");
+  if (/~[0-9]/.test(part)) throw new PrepError("overlay: " + where + " looks like a Windows 8.3 short name (~ followed by a digit), which can alias another file or .git");
+  if (RESERVED_NAME.test(part.split(".")[0].replace(/[ .]+$/, ""))) throw new PrepError("overlay: " + where + " is a Windows reserved device name");
   if (/[<>:"|?*\u0000-\u001f]/.test(part)) {
     throw new PrepError("overlay: " + where + (part.includes(":") ? " uses Windows alternate data stream syntax or another" : " has a") + " character Windows does not allow in file names");
   }
   if (/[ .]$/.test(part)) throw new PrepError("overlay: " + where + " ends in a space or a period, which Windows strips");
 }
 
-// Every path in the checkout (files, folders, symlinks), keyed by its lower-case form, so an overlay path that differs
-// from an upstream path only in case is caught on Linux too. The checkout's own .git folder is not listed.
+// Every path in the checkout (files, folders, symlinks), keyed by its case-folded form (see fold), so an overlay path
+// that differs from an upstream path only in case is caught on Linux too. The checkout's own .git folder is not listed.
 function indexCheckout(srcRoot) {
   const index = new Map();
   (function walk(dir, relParts) {
@@ -65,7 +74,7 @@ function indexCheckout(srcRoot) {
       if (!relParts.length && name === ".git") continue;
       const parts = relParts.concat(name);
       const rel = parts.join("/");
-      index.set(rel.toLowerCase(), rel);
+      index.set(fold(rel), rel);
       if (fs.lstatSync(path.join(dir, name)).isDirectory()) walk(path.join(dir, name), parts);
     }
   })(srcRoot, []);
@@ -75,12 +84,12 @@ function indexCheckout(srcRoot) {
 // Case-insensitive collisions: two overlay paths (or folders) that differ only in case, and overlay paths that differ
 // from an existing checkout path only in case. Exact collisions with the checkout are reported by destination().
 function checkCaseCollisions(files, checkout) {
-  const overlayPaths = new Map();   // lower-case overlay path or folder -> the spelling first seen
+  const overlayPaths = new Map();   // case-folded overlay path or folder -> the spelling first seen
   for (const f of files) {
     const parts = f.rel.split("/");
     for (let i = 1; i <= parts.length; i++) {
       const p = parts.slice(0, i).join("/");
-      const key = p.toLowerCase();
+      const key = fold(p);
       const seen = overlayPaths.get(key);
       if (seen === undefined) overlayPaths.set(key, p);
       else if (seen !== p) throw new PrepError("overlay: " + p + " and " + seen + " differ only in case; Windows treats them as the same path");
@@ -231,4 +240,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { prepare, listOverlay, destination, checkRelPath, checkPortableName, applyPatch, treeDigest, failedPaths, PrepError };
+module.exports = { fold, prepare, listOverlay, destination, checkRelPath, checkPortableName, applyPatch, treeDigest, failedPaths, PrepError };

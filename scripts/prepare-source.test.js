@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { prepare, destination, checkRelPath, PrepError } = require("./prepare-source.js");
+const { prepare, destination, checkRelPath, fold, PrepError } = require("./prepare-source.js");
 
 const created = [];   // every temporary directory a fixture made, removed after its test
 
@@ -121,10 +121,26 @@ test("overlay names that Windows or Git treat specially are refused", (t) => {
     "pkg/a<b.py", "pkg/a>b.py", 'pkg/a"b.py', "pkg/a|b.py", "pkg/a?b.py", "pkg/a*b.py", "pkg/a\tb.py",
     "pkg/file.txt:stream", "pkg/C:",                                 // invalid characters, alternate data streams
     "pkg/name.", "pkg/name ", "pkg/folder./x.py", "pkg/.git.",       // trailing period or space
+    "GIT~1/config", ".GIT~1/x.py", "pkg/git~1", "pkg/.git~2/x", "pkg/PROGRA~1.py", "pkg/a~9b.py",   // 8.3 short names
+    "CONIN$", "conout$", "pkg/CLOCK$", "pkg/clock$.txt", "pkg/ConIn$.log",   // console and clock devices
+    "pkg/com\u00b2.txt", "pkg/LPT\u00b3", "lpt\u00b9.log",                    // COM/LPT with superscript digits
+    "pkg/con .txt", "pkg/NUL  .log", "pkg/aux .", "prn .tar.gz", "pkg/con. .txt",   // spaces or periods before the extension
   ];
   for (const rel of bad) assert.throws(() => checkRelPath(rel), PrepError, JSON.stringify(rel));
-  for (const rel of ["pkg/main.py", "pkg/console.py", "pkg/null.py", "pkg/com0.txt", "pkg/.gitignore", "pkg/.github/x.yml", "pkg/a b.py", "pkg/com.py"]) {
+  for (const rel of ["pkg/main.py", "pkg/console.py", "pkg/null.py", "pkg/com0.txt", "pkg/.gitignore", "pkg/.github/x.yml", "pkg/a b.py", "pkg/com.py",
+    "pkg/conin.py", "pkg/clock.py", "pkg/clock$x.py", "pkg/a~b.py", "pkg/~x.py", "pkg/console .txt", "pkg/com\u2074.txt"]) {
     assert.doesNotThrow(() => checkRelPath(rel), rel);
+  }
+});
+
+test("an 8.3 short name, a console device or a spaced reserved name stops preparation before anything is copied", (t) => {
+  for (const [name, message] of [["GIT~1", /8\.3 short name/], ["CONIN$", /reserved device name/], ["con .txt", /reserved device name/]]) {
+    const f = fixture(t);
+    fs.writeFileSync(path.join(f.overlay, "pkg", "win", name), "x\n");
+    const r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
+    assert.notStrictEqual(r.status, 0, name);
+    assert.match(r.stderr, message, name);
+    assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win", "extra.py")), name + ": nothing is copied");
   }
 });
 
@@ -171,6 +187,40 @@ test("overlay paths that differ only in case collide, with each other or with th
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /PKG differs only in case from pkg in the checkout/);
   assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win")), "nothing is copied");
+});
+
+test("case folding is full Unicode folding, in the overlay and against the checkout", (t) => {
+  assert.strictEqual(fold("s"), fold("\u017f"));                  // LATIN SMALL LETTER LONG S upper-cases to S
+  assert.strictEqual(fold("I"), fold("\u0131"));                  // dotless i upper-cases to I
+  assert.strictEqual(fold("k"), fold("\u212a"));                  // KELVIN SIGN
+  assert.strictEqual(fold("\u00e9"), fold("e\u0301"));            // composed and decomposed
+  assert.notStrictEqual(fold("a"), fold("b"));
+
+  let f = fixture(t);   // overlay against overlay
+  fs.writeFileSync(path.join(f.overlay, "pkg", "win", "s.py"), "A = 1\n");
+  fs.writeFileSync(path.join(f.overlay, "pkg", "win", "\u017f.py"), "B = 2\n");
+  let r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /differ only in case/);
+  assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win")), "nothing is copied");
+
+  f = fixture(t);       // a folder in the overlay against a folder in the overlay
+  fs.mkdirSync(path.join(f.overlay, "pkg", "\u00e9"));
+  fs.mkdirSync(path.join(f.overlay, "pkg", "e\u0301"));
+  fs.writeFileSync(path.join(f.overlay, "pkg", "\u00e9", "a.py"), "A = 1\n");
+  fs.writeFileSync(path.join(f.overlay, "pkg", "e\u0301", "b.py"), "B = 2\n");
+  r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /differ only in case/);
+  assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win")), "nothing is copied");
+
+  f = fixture(t);       // overlay against the checkout
+  fs.writeFileSync(path.join(f.overlay, "pkg", "ma\u0131n.py"), "print('overlay')\n");   // dotless i: MAIN.py on Windows
+  r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /pkg\/ma\u0131n\.py differs only in case from pkg\/main\.py in the checkout/);
+  assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win")), "nothing is copied");
+  assert.strictEqual(fs.readFileSync(path.join(f.src, "pkg", "main.py"), "utf8"), "print('upstream')\n");
 });
 
 test("a failed preparation says the checkout may be partly prepared and must be discarded", (t) => {
