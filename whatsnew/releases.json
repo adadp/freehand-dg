@@ -125,8 +125,13 @@
    "items": [
     {
      "kind": "changed",
-     "en": "Behind-the-scenes improvements to how updates are built and published; no changes to how the app works.",
-     "he": "שיפורים מאחורי הקלעים באופן שבו העדכונים נבנים ומפורסמים; אין שינוי באופן שבו האפליקציה עובדת."
+     "en": "Freehand now checks for updates every hour while it is open (it was every four hours), and after the computer wakes from sleep, so you will see new versions without restarting.",
+     "he": "Freehand בודק עכשיו עדכונים כל שעה כשהוא פתוח (קודם: כל ארבע שעות), וגם אחרי שהמחשב מתעורר משינה, כך שתראו גרסאות חדשות בלי להפעיל מחדש."
+    },
+    {
+     "kind": "changed",
+     "en": "Behind-the-scenes improvements to how updates are built and published; no other changes to how the app works.",
+     "he": "שיפורים מאחורי הקלעים באופן שבו העדכונים נבנים ומפורסמים; אין שינויים נוספים באופן שבו האפליקציה עובדת."
     }
    ]
   },

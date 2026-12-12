@@ -98,7 +98,7 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 
 **Where updates come from:** only this repository's releases. The app never reads Microsoft's release feeds (`latest-mac.yml`, `latest-linux.yml`). On Windows it reads `latest.yml`, and only from the release it picked here.
 
-**When it checks:** 15 seconds after the app starts, and whenever you choose **Help → Check for Updates…**. If nothing is newer, the startup check stays silent.
+**When it checks:** 15 seconds after the app starts, then every hour while it stays open (and when the computer wakes from sleep, if the last check is an hour old), and whenever you choose **Help → Check for Updates…**. The quiet checks follow the **automatic checks** switch in Settings → General, never overlap a check or a download, stop once an update is downloaded and waiting, and stay silent when nothing is newer or the computer is offline.
 
 **How you're asked:** nothing happens without your say.
 - When a newer release exists, the app asks *"Freehand X is available — Download / Later"*.

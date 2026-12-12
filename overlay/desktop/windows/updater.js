@@ -1,6 +1,9 @@
-// Updates for the unofficial Windows build, the way desktop apps do it: a quiet check at startup and every few hours, a
-// silent download, then a small notice in the page ("Restart to update"); the update is installed when Freehand is
-// restarted from that notice or quit. Help -> Check for Updates… opens the update window (windows/update/) instead.
+// Updates for the unofficial Windows build, the way desktop apps do it: a quiet check 15 seconds after startup and then
+// every hour while the app stays open (and when the computer wakes from sleep), a silent download, then a small notice in
+// the page ("Restart to update"); the update is installed when Freehand is restarted from that notice or quit.
+// The periodic check never overlaps a check or a download, stops for good once an update is downloaded and waiting,
+// follows the "automatic checks" switch, fails silently (the next hour tries again) and its timers never keep the
+// app alive. Help -> Check for Updates… opens the update window (windows/update/) instead.
 // Settings -> General has the two switches (on by default); they are kept in the app's state.json as `updates`.
 //
 // Releases are found the same way as before (the GitHub API's latest release of this repository, desktop/updates.js),
@@ -11,7 +14,7 @@
 "use strict";
 const { publishedReleases, latestRelease, installerNames, installerURL, RELEASES } = require("../updates");
 
-const EVERY_MS = 4 * 60 * 60 * 1000;                     // every four hours while the app is open
+const EVERY_MS = 60 * 60 * 1000;                         // every hour while the app is open (tests pass their own)
 const FIRST_MS = 15 * 1000;                              // and 15 seconds after it starts
 const PHASES = ["idle", "checking", "none", "available", "downloading", "ready", "installing", "error"];
 
@@ -33,14 +36,23 @@ const within = (promise, ms, what) => Promise.race([promise,
 function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, releases = publishedReleases,
   readState, remember, callService, saveDrafts, recoverService = async () => {}, onState = () => {},
   timers = { setTimeout, clearTimeout, setInterval, clearInterval }, everyMs = EVERY_MS, firstMs = FIRST_MS,
-  scheduled = true }) {
+  scheduled = true, clock = Date.now }) {
   let state = { phase: "idle" }, engine = null, failed = null, checking = null, downloading = null;
-  let first = null, every = null, quitHandled = false;
+  let first = null, every = null, quitHandled = false, lastCheckAt = 0;
 
   const settings = () => updateSettings(readState());
   const view = () => ({ ...state, current: currentVersion, settings: settings() });
   const about = (s = state) => s.version ? { version: s.version, notes: s.notes || "", url: s.url, download: s.download } : {};
-  function set(next) { state = next; onState(view()); return view(); }
+  // once an update is downloaded and waiting (or installing) there is nothing left to look for: the timers go
+  const waiting = () => state.phase === "ready" || state.phase === "installing";
+  function set(next) { state = next; if (waiting()) stopTimers(); onState(view()); return view(); }
+  // a timer that never keeps the app alive (Electron's own windows decide that; a plain Node timer would hold a process)
+  const light = (timer) => { if (timer && typeof timer.unref === "function") timer.unref(); return timer; };
+  function stopTimers() {
+    if (first) timers.clearTimeout(first);
+    if (every) timers.clearInterval(every);
+    first = every = null;
+  }
 
   function updater() {
     if (!engine) {
@@ -68,12 +80,17 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
     if (["downloading", "ready", "installing"].includes(state.phase)) return Promise.resolve(view());
     if (checking) return checking;
     checking = (async () => {
+      lastCheckAt = clock();
       const kept = state.phase === "available" ? state : null;
-      set({ phase: "checking", interactive, ...about(kept || {}) });
+      // the quiet check of an update that is already offered changes nothing on screen unless it finds something new
+      // or the person asked
+      const silent = !interactive && kept;
+      if (!silent) set({ phase: "checking", interactive, ...about(kept || {}) });
       try {
         const release = latestRelease(await releases(channel), currentVersion, channel);
-        if (!release) return set({ phase: "none", interactive });
+        if (!release) return silent ? view() : set({ phase: "none", interactive });
         const version = release.tag_name.slice(1);
+        if (silent && kept.version === version) return view();
         const info = { version, notes: releaseNotes(release.body), url: `${RELEASES}/tag/${release.tag_name}`,
           download: installerURL(release, "win32", "x64", "") || `${RELEASES}/tag/${release.tag_name}` };
         try {
@@ -90,13 +107,14 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
           }
           if (found.isUpdateAvailable === false) throw new Error("This update cannot be installed automatically");
         } catch (error) {
-          return set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...info });
+          return silent ? view() : set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...info });
         }
         set({ phase: "available", interactive, ...info });
         if (settings().autoDownload) download();
         return view();
       } catch (error) {
-        return set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...about(kept || {}) });
+        // offline or GitHub unreachable: a quiet check says nothing and the next one tries again
+        return silent ? view() : set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...about(kept || {}) });
       } finally { checking = null; }
     })();
     return checking;
@@ -157,6 +175,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   // app.on("before-quit"): a downloaded update is installed as Freehand quits, once the service is idle and stopped;
   // if it is busy (or does not answer), Freehand quits without it and offers it again next time
   function beforeQuit(event, quit) {
+    stopTimers();                                           // quitting: no more checks
     if (state.phase !== "ready" || quitHandled) return false;
     quitHandled = true;
     event.preventDefault();
@@ -167,14 +186,26 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
     return true;
   }
 
+  // the quiet check, from a timer or a wake-up: only while automatic checks are on and nothing is waiting to install.
+  // check() itself refuses to overlap a check or a download.
+  function quiet() {
+    if (!scheduled || !settings().autoCheck || waiting()) return Promise.resolve(view());
+    return check();
+  }
+
   function schedule() {
-    if (first) timers.clearTimeout(first);
-    if (every) timers.clearInterval(every);
-    first = every = null;
-    if (!scheduled || !settings().autoCheck) return false;
-    first = timers.setTimeout(() => { first = null; check(); }, firstMs);
-    every = timers.setInterval(() => check(), everyMs);
+    stopTimers();
+    if (!scheduled || !settings().autoCheck || waiting()) return false;
+    first = light(timers.setTimeout(() => { first = null; quiet(); }, firstMs));
+    every = light(timers.setInterval(() => quiet(), everyMs));
     return true;
+  }
+
+  // the computer woke from sleep (powerMonitor "resume"): hourly ticks may have been slept through, so check now if
+  // the last check is older than an interval. Same rules as the timer.
+  function resumed() {
+    if (!scheduled || !settings().autoCheck || waiting() || clock() - lastCheckAt < everyMs) return Promise.resolve(view());
+    return quiet();
   }
 
   function configure(changes) {
@@ -188,8 +219,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
     return next;
   }
 
-  return { check, download, restart, beforeQuit, schedule, configure, settings, state: view,
-    stop: () => { if (first) timers.clearTimeout(first); if (every) timers.clearInterval(every); first = every = null; } };
+  return { check, download, restart, beforeQuit, schedule, resumed, configure, settings, state: view, stop: stopTimers };
 }
 
 module.exports = { createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };
