@@ -34,15 +34,20 @@ def _windows() -> bool:
         return False
     if os.environ.get("FREEHAND_SECRET_STORE") == "file":
         if os.environ.get("FREEHAND_TEST_FILE_SECRETS") != "1":
-            raise SecretError("Plaintext Windows secret storage is for tests only. "
-                              "Use Windows Credential Manager; existing files have not been changed.")
+            raise SecretError("Plaintext secret storage on Windows is for tests only: remove the FREEHAND_SECRET_STORE "
+                              "environment variable to use the Windows Credential Manager, then add the secrets again. "
+                              "The existing secrets.json was not changed or deleted.")
         return False
     return True
 
 
 def where() -> str:
     """Where secrets are kept, in words for the settings page."""
-    if _windows():
+    try:
+        windows = _windows()
+    except SecretError:
+        return "not available: FREEHAND_SECRET_STORE=file is for tests only on Windows"
+    if windows:
         return "Windows Credential Manager"
     return str(_file()) + (" (plaintext test storage)" if sys.platform == "win32" else "")
 
