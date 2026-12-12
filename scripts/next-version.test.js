@@ -46,6 +46,37 @@ test("an unresolved draft blocks version advancement instead of being skipped", 
   assert.equal(cli(["--next", "v0.1.9"], "").stdout.trim(), "0.1.9-win.1");
 });
 
+test("a draft with no tag or an odd tag blocks --next and shows in --status", () => {
+  const published = row("v0.1.5-win.4", false);
+  for (const draft of [row("", true, "11"), row("untagged-1f2e3d", true, "12"), row("v0.1.5-win.5-retry", true, "13"), row("foo-win.3", true, "14"), row("v0.1.5", true, "15")]) {
+    const blocked = cli(["--next", "v0.1.5"], published + draft);
+    assert.equal(blocked.status, 3, JSON.stringify(draft));
+    assert.equal(blocked.stdout, "");
+    assert.match(blocked.stderr, new RegExp("id " + draft.split("\t")[2] + "\\)"));
+    assert.match(blocked.stderr, /Manual reconciliation is required/);
+    // --status: the draft is listed, and with no published release of this upstream the status is "draft"
+    const status = cli(["--status", "v0.1.6"], published + draft);
+    assert.equal(status.stdout.trim(), "draft", JSON.stringify(draft));
+    assert.match(status.stderr, /Unresolved draft release\(s\) for v0\.1\.6/);
+    assert.match(status.stderr, new RegExp("id " + draft.split("\t")[2] + "\\)"));
+    // a published release of the upstream still reads as published, with the draft only listed
+    const alsoPublished = cli(["--status", "v0.1.5"], published + draft);
+    assert.equal(alsoPublished.stdout.trim(), "published");
+    assert.match(alsoPublished.stderr, new RegExp("id " + draft.split("\t")[2] + "\\)"));
+  }
+  assert.match(cli(["--next", "v0.1.5"], published + row("", true, "11")).stderr, /\(no tag\) \(id 11\)/);
+  // a draft of another, well-formed upstream version still does not block
+  assert.equal(cli(["--next", "v0.1.5"], published + row("v0.1.6-win.1", true, "16")).stdout.trim(), "0.1.5-win.5");
+  // an unrelated published release with an odd tag is not a draft
+  assert.equal(cli(["--next", "v0.1.5"], published + row("nightly", false, "17")).stdout.trim(), "0.1.5-win.5");
+  assert.deepEqual(releasesOf("v0.1.5", parseReleases(row("", true, "11") + row("v0.1.6-win.1", true, "16"))).stray.map((r) => r.id), ["11"]);
+});
+
+test("a published release with no tag is a garbled list, not a draft", () => {
+  assert.throws(() => parseReleases("\tfalse\t1\turl\n"), /Unreadable/);
+  assert.equal(cli(["--next", "v0.1.5"], row("", false, "1")).status, 2);
+});
+
 test("an unreadable release list is an error, never an empty list", () => {
   assert.throws(() => parseReleases("v0.1.5-win.4\tmaybe\t1\turl\n"), /Unreadable/);
   assert.equal(cli(["--next", "v0.1.5"], "<html>502</html>\n").status, 2);
