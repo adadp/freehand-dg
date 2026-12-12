@@ -33,12 +33,24 @@ function releaseNotes(body) {
 const within = (promise, ms, what) => Promise.race([promise,
   new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms))]);
 
+function validMetadata(info, version, expected) {
+  const file = info?.files?.[0];
+  const validHash = typeof file?.sha512 === "string" && /^[A-Za-z0-9+/]{86}==$/.test(file.sha512)
+    && Buffer.from(file.sha512, "base64").toString("base64") === file.sha512;
+  return info?.version === version && info.files?.length === 1 && file.url === expected &&
+    Number.isSafeInteger(file.size) && file.size > 0 && validHash &&
+    (info.path === undefined || info.path === expected) &&
+    (info.sha512 === undefined || info.sha512 === file.sha512);
+}
+
 function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, releases = publishedReleases,
   readState, remember, callService, saveDrafts, recoverService = async () => {}, onState = () => {},
   timers = { setTimeout, clearTimeout, setInterval, clearInterval }, everyMs = EVERY_MS, firstMs = FIRST_MS,
   scheduled = true, clock = Date.now }) {
   let state = { phase: "idle" }, engine = null, failed = null, checking = null, downloading = null;
   let first = null, every = null, quitHandled = false, lastCheckAt = 0;
+  // the version whose metadata electron-updater holds and that passed validMetadata; only that one can be downloaded
+  let validated = null;
 
   const settings = () => updateSettings(readState());
   const view = () => ({ ...state, current: currentVersion, settings: settings() });
@@ -95,6 +107,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
           download: installerURL(release, "win32", "x64", "") || `${RELEASES}/tag/${release.tag_name}` };
         try {
           failed = null;
+          validated = null;                                // the engine is about to hold new, unchecked metadata
           const eng = updater();
           // the metadata and the download come from this release, not GitHub's stable-only /latest redirect
           eng.setFeedURL({ provider: "generic", url: `${RELEASES}/download/${release.tag_name}/`, channel: "latest",
@@ -102,11 +115,14 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
           const found = await eng.checkForUpdates();
           if (!found || found.updateInfo.version !== version) throw new Error("Missing update metadata");
           const expected = installerNames(version, "win32", "x64", "")[0];
-          if (!found.updateInfo.files?.some((file) => file.url === expected && typeof file.sha512 === "string")) {
+          if (!validMetadata(found.updateInfo, version, expected)) {
             throw new Error("Missing update for this computer");
           }
           if (found.isUpdateAvailable === false) throw new Error("This update cannot be installed automatically");
+          validated = version;
         } catch (error) {
+          // an update offered earlier is no longer backed by checked metadata, so it stops being offered for download
+          if (silent) return set({ phase: "error", interactive: false, reason: "check", detail: String(error.message || error), ...info });
           return silent ? view() : set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...info });
         }
         set({ phase: "available", interactive, ...info });
@@ -123,7 +139,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   function download() {
     if (["ready", "installing"].includes(state.phase)) return Promise.resolve(view());
     if (downloading) return downloading;
-    if (state.phase !== "available") return check({ interactive: true });
+    if (state.phase !== "available" || validated !== state.version) return check({ interactive: true });
     const info = about();
     set({ phase: "downloading", ...info, percent: 0, transferred: 0, total: 0 });
     downloading = (async () => {
@@ -222,4 +238,4 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   return { check, download, restart, beforeQuit, schedule, resumed, configure, settings, state: view, stop: stopTimers };
 }
 
-module.exports = { createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };
+module.exports = { validMetadata, createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };

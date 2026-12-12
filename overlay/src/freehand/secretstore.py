@@ -5,8 +5,9 @@ when the server is started or called (mcp.expand). Where secrets are kept:
 
 - Windows: the Windows Credential Manager (a generic credential named "Freehand/NAME" for this Windows account,
   encrypted by Windows with the account's logon secret), through advapi32's CredWrite/CredRead.
-- macOS and Linux (and FREEHAND_SECRET_STORE=file): ~/.freehand/secrets.json, readable by this account only (0600),
-  like auth.json.
+- macOS and Linux: ~/.freehand/secrets.json (0600), like auth.json.
+- Windows file storage is for explicit development/tests only (FREEHAND_SECRET_STORE=file and
+  FREEHAND_TEST_FILE_SECRETS=1). It is plaintext and chmod does not enforce Windows ACLs.
 """
 from __future__ import annotations
 
@@ -29,14 +30,26 @@ class SecretError(ValueError):
 
 
 def _windows() -> bool:
-    return sys.platform == "win32" and os.environ.get("FREEHAND_SECRET_STORE") != "file"
+    if sys.platform != "win32":
+        return False
+    if os.environ.get("FREEHAND_SECRET_STORE") == "file":
+        if os.environ.get("FREEHAND_TEST_FILE_SECRETS") != "1":
+            raise SecretError("Plaintext secret storage on Windows is for tests only: remove the FREEHAND_SECRET_STORE "
+                              "environment variable to use the Windows Credential Manager, then add the secrets again. "
+                              "The existing secrets.json was not changed or deleted.")
+        return False
+    return True
 
 
 def where() -> str:
     """Where secrets are kept, in words for the settings page."""
-    if _windows():
+    try:
+        windows = _windows()
+    except SecretError:
+        return "not available: FREEHAND_SECRET_STORE=file is for tests only on Windows"
+    if windows:
         return "Windows Credential Manager"
-    return str(_file())
+    return str(_file()) + (" (plaintext test storage)" if sys.platform == "win32" else "")
 
 
 def _check(name: str) -> None:

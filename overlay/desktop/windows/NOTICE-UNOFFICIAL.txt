@@ -17,7 +17,7 @@ What differs from the official macOS and Linux builds:
 - Commands the model runs use Git for Windows' bash.exe, which must be installed
   separately (https://gitforwindows.org/).
 - Updates come from https://github.com/saharben/freehand-windows/releases, never from
-  Microsoft's release feeds. The app asks before downloading and again before installing.
+  Microsoft's release feeds. Automatic checks and downloads are enabled by default and configurable in Settings. Downloaded updates install on restart or quit when the service is idle.
 - The installer and the app are not code-signed, so Windows SmartScreen warns on first
   run. Updates are checked against the SHA-512 published with each release.
 

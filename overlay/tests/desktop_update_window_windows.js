@@ -22,7 +22,7 @@ function fakeEngine({ metadata = true, failDownload = false } = {}) {
   Object.assign(engine, { feeds: [], installs: [], downloads: 0,
     setFeedURL(feed) { this.feeds.push(feed); },
     async checkForUpdates() {
-      return metadata ? { isUpdateAvailable: true, updateInfo: { version: "0.1.5-win.3", files: [{ url: NAME, sha512: "x" }] } } : null;
+      return metadata ? { isUpdateAvailable: true, updateInfo: { version: "0.1.5-win.3", files: [{ url: NAME, sha512: Buffer.alloc(64).toString("base64"), size: 150000000 }] } } : null;
     },
     async downloadUpdate() {
       this.downloads += 1;
@@ -410,4 +410,36 @@ test("the app asks the updater on wake-up, and the first check is still 15 secon
   assert.match(main, /powerMonitor\.on\("resume", \(\) => \{[^}]*windowsUpdates\(\)\.resumed\(\)/);
   assert.match(main, /windowsUpdates\(\)\.schedule\(\)/);
   assert.equal(require("../desktop/windows/updater").FIRST_MS, 15000);
+});
+
+test("metadata rejects extra files, conflicting paths, malformed hashes and sizes", () => {
+  const { validMetadata } = require("../desktop/windows/updater");
+  const hash = Buffer.alloc(64).toString("base64");
+  const file = {url: NAME, sha512: hash, size: 123};
+  const info = {version:"0.1.5-win.3", path:NAME, sha512:hash, files:[file]};
+  assert.equal(validMetadata(info, info.version, NAME), true);
+  for (const bad of [{...info, files:[file,file]}, {...info,path:"other.exe"}, {...info,sha512:"bad"},
+    {...info,files:[{...file,url:"https://example.com/other.exe"}]},
+    {...info,files:[{...file,size:0}]}, {...info,files:[{...file,sha512:"x"}]}])
+    assert.equal(validMetadata(bad, info.version, NAME), false);
+});
+
+
+test("an offered update whose newer metadata fails validation can no longer be downloaded", async () => {
+  const win4 = { ...release, tag_name: "v0.1.5-win.4" };
+  let found = [release];
+  const engine = fakeEngine();
+  const good = engine.checkForUpdates;
+  engine.checkForUpdates = async function () {
+    if (found[0] === release) return good.call(this);
+    return { isUpdateAvailable: true, updateInfo: { version: "0.1.5-win.4", files: [{ url: NAME.replace("win.3", "win.4"), sha512: "x", size: 1 }] } };
+  };
+  const a = setup({ saved: { autoDownload: false }, engine, releases: async () => found });
+  await a.updates.check();
+  assert.equal(a.updates.state().phase, "available");
+  found = [win4];
+  a.updates.schedule(); tick(a.timers); await settle(); await settle();   // a quiet check finds win.4 with bad metadata
+  assert.equal(a.updates.state().phase, "error");
+  await a.updates.download();
+  assert.equal(engine.downloads, 0);                        // nothing is downloaded from the unchecked metadata
 });

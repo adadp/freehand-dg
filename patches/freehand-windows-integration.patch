@@ -1116,7 +1116,7 @@ index 722efe3..d346fa3 100644
      timer.start()
      try:
 diff --git a/src/freehand/mcp.py b/src/freehand/mcp.py
-index 301689d..ce95735 100644
+index 301689d..92c0137 100644
 --- a/src/freehand/mcp.py
 +++ b/src/freehand/mcp.py
 @@ -24,6 +24,7 @@ import json
@@ -1127,7 +1127,7 @@ index 301689d..ce95735 100644
  import socket
  import subprocess
  import sys
-@@ -31,13 +32,14 @@ import tempfile
+@@ -31,13 +32,15 @@ import tempfile
  import threading
  import time
  import urllib.error
@@ -1140,10 +1140,11 @@ index 301689d..ce95735 100644
  from freehand import __version__
 -from freehand.runtime import auth
 +from freehand.runtime import auth, oscompat
++from freehand import mcp_transport_security
  
  PROTOCOL = "2025-06-18"
  TIMEOUT_S = 120.0
-@@ -50,8 +52,38 @@ class McpError(Exception):
+@@ -50,8 +53,44 @@ class McpError(Exception):
  
  
  def expand(value: Any) -> str:
@@ -1181,10 +1182,16 @@ index 301689d..ce95735 100644
 +            raise McpError(f"the secret {m.group(2)} is not saved: add the server again in Settings -> MCP servers")
 +        return found
 +    return _SECRET_REF.sub(one, text)
++
++
++def _reason(exc: BaseException) -> str:
++    """Why a connection failed, without the address (it can hold a token): the socket or TLS error, or its kind."""
++    reason = getattr(exc, "reason", exc)
++    return getattr(reason, "strerror", None) or type(reason).__name__
  
  
  def servers(settings: dict[str, Any]) -> dict[str, dict[str, Any]]:
-@@ -73,10 +105,12 @@ class Stdio:
+@@ -73,12 +112,15 @@ class Stdio:
      def __init__(self, spec: dict[str, Any]) -> None:
          value = str if spec.get("_literal") else expand
          env = {**os.environ, **{str(k): value(v) for k, v in (spec.get("env") or {}).items()}}
@@ -1197,9 +1204,46 @@ index 301689d..ce95735 100644
 -                                         env=env, cwd=spec.get("cwd") or None)
 +                                         env=env, cwd=spec.get("cwd") or None, **oscompat.hidden())
          except OSError as exc:
-             raise McpError(f"could not start `{' '.join(argv)}` ({exc.strerror or exc})") from None
+-            raise McpError(f"could not start `{' '.join(argv)}` ({exc.strerror or exc})") from None
++            raise McpError(f"could not start {os.path.basename(argv[0]) if argv else 'the MCP server'} "
++                           f"({exc.strerror or type(exc).__name__})") from None
          self.inbox: queue.Queue[Any] = queue.Queue()
-@@ -211,19 +245,109 @@ class Http:
+         self.errors: deque[str] = deque(maxlen=40)
+         self._broken = False
+@@ -153,6 +195,10 @@ class Http:
+         self.url = str(spec["url"])
+         value = str if spec.get("_literal") else expand
+         self.headers = {str(k): value(v) for k, v in (spec.get("headers") or {}).items()}
++        try:
++            self.opener = mcp_transport_security.opener(self.url, bool(self.headers))
++        except ValueError as exc:
++            raise McpError(str(exc)) from None
+         self.session: str | None = None
+         self.version: str | None = None
+         self.inbox: deque[dict[str, Any]] = deque()
+@@ -167,7 +213,7 @@ class Http:
+             headers["MCP-Protocol-Version"] = self.version
+         req = urllib.request.Request(self.url, data=json.dumps(message).encode("utf-8"), headers=headers, method="POST")
+         try:
+-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
++            with self.opener.open(req, timeout=self.timeout) as resp:
+                 self.session = resp.headers.get("Mcp-Session-Id") or self.session
+                 kind = (resp.headers.get("Content-Type") or "").split(";")[0].strip()
+                 if kind == "text/event-stream":
+@@ -190,10 +236,9 @@ class Http:
+                     if body.strip():
+                         self._take(body.decode("utf-8", "replace"))
+         except urllib.error.HTTPError as exc:
+-            detail = exc.read().decode("utf-8", "replace")[:500].strip()
+-            raise McpError(f"the server answered HTTP {exc.code}" + (f": {detail}" if detail else "")) from None
++            raise McpError(f"the server answered HTTP {exc.code}") from None
+         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+-            raise McpError(f"could not reach {self.url} ({getattr(exc, 'reason', exc)})") from None
++            raise McpError(f"could not reach the MCP server ({_reason(exc)})") from None
+ 
+     def _take(self, text: str) -> None:
+         try:
+@@ -211,19 +256,119 @@ class Http:
          pass
  
  
@@ -1210,6 +1254,10 @@ index 301689d..ce95735 100644
 +    def __init__(self, spec: dict[str, Any]) -> None:
 +        self.url = str(spec["url"])
 +        self.headers = {str(k): expand(v) for k, v in (spec.get("headers") or {}).items()}
++        try:
++            self.opener = mcp_transport_security.opener(self.url, bool(self.headers))
++        except ValueError as exc:
++            raise McpError(str(exc)) from None
 +        self.version: str | None = None
 +        self.timeout = TIMEOUT_S
 +        self.inbox: queue.Queue[Any] = queue.Queue()
@@ -1223,7 +1271,7 @@ index 301689d..ce95735 100644
 +        req = urllib.request.Request(self.url, headers={"Accept": "text/event-stream",
 +                                                        "User-Agent": f"freehand/{__version__}", **self.headers})
 +        try:
-+            self.stream = urllib.request.urlopen(req, timeout=self.timeout)
++            self.stream = self.opener.open(req, timeout=self.timeout)
 +            event, data = "message", []
 +            for raw in self.stream:
 +                line = raw.decode("utf-8", "replace").rstrip("\r\n")
@@ -1235,7 +1283,13 @@ index 301689d..ce95735 100644
 +                    if data:
 +                        text = "\n".join(data)
 +                        if event == "endpoint":
-+                            self.endpoint = urllib.parse.urljoin(self.url, text.strip())
++                            endpoint = urllib.parse.urljoin(self.url, text.strip())
++                            try:
++                                mcp_transport_security.require_same_origin(self.url, endpoint)
++                            except ValueError:
++                                self.failed = "MCP message endpoint has an unexpected origin"
++                                return
++                            self.endpoint = endpoint
 +                            self.ready.set()
 +                        else:
 +                            try:
@@ -1249,7 +1303,7 @@ index 301689d..ce95735 100644
 +        except urllib.error.HTTPError as exc:
 +            self.failed = f"the server answered HTTP {exc.code}"
 +        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-+            self.failed = f"could not reach {self.url} ({getattr(exc, 'reason', exc)})"
++            self.failed = f"could not reach the MCP server ({_reason(exc)})"
 +        finally:
 +            try:
 +                if self.stream is not None:
@@ -1266,12 +1320,12 @@ index 301689d..ce95735 100644
 +        req = urllib.request.Request(self.endpoint, data=json.dumps(message).encode("utf-8"), headers=headers,
 +                                     method="POST")
 +        try:
-+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
++            with self.opener.open(req, timeout=self.timeout) as resp:
 +                resp.read()
 +        except urllib.error.HTTPError as exc:
 +            raise McpError(f"the server answered HTTP {exc.code}") from None
 +        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-+            raise McpError(f"could not reach {self.endpoint} ({getattr(exc, 'reason', exc)})") from None
++            raise McpError(f"could not reach the MCP message endpoint ({_reason(exc)})") from None
 +
 +    def receive(self, timeout: float) -> dict[str, Any]:
 +        try:
@@ -1312,7 +1366,7 @@ index 301689d..ce95735 100644
                  self.transport.version = str(hello.get("protocolVersion") or PROTOCOL)
              self.transport.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
          except BaseException:
-@@ -292,15 +416,27 @@ def _socket_path(name: str, spec: dict[str, Any]) -> Path:
+@@ -292,15 +437,27 @@ def _socket_path(name: str, spec: dict[str, Any]) -> Path:
      return path
  
  
@@ -1343,7 +1397,7 @@ index 301689d..ce95735 100644
              s.sendall(body)
              s.shutdown(socket.SHUT_WR)
              while chunk := s.recv(65536):
-@@ -446,7 +582,7 @@ class PersistentClient:
+@@ -446,7 +603,7 @@ class PersistentClient:
          prefix = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "freehand"]
          subprocess.Popen([*prefix, "mcp", "_daemon", self.name],
                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -3357,7 +3411,7 @@ index 7af9e1b..6cbbc3d 100644
 +.wb-mcp-review p.warn { color: var(--amber); }
 +.workbench a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 diff --git a/src/freehand/web/workbench.js b/src/freehand/web/workbench.js
-index 60c4f9d..9014175 100644
+index 60c4f9d..987e44b 100644
 --- a/src/freehand/web/workbench.js
 +++ b/src/freehand/web/workbench.js
 @@ -8,7 +8,9 @@
@@ -3573,7 +3627,7 @@ index 60c4f9d..9014175 100644
 +            if (!await confirmDialog(`Add ${name.value.trim()}?`, "It then starts once, to list its tools: it runs "
 +              + "with your account's rights, so add only servers you trust.", "Add and test", { extra })) return;
 +            const job = await post("mcp-install", { key, plan: plan.id, name: name.value.trim(), values, confirm: true,
-+              replace: view.taken });
++              replace: view.taken, digest: view.digest });
 +            follow(job, log, async (done) => {
 +              const result = done.result || {};
 +              if (result.ok) toast(`${result.name} added: ${result.tools.length} tools`);
@@ -3792,7 +3846,7 @@ index 60c4f9d..9014175 100644
    const inbox = $("inbox");
    inbox.prepend(activityGlyph());
 diff --git a/src/freehand/workbench.py b/src/freehand/workbench.py
-index bdf72d4..ac74022 100644
+index bdf72d4..ea2021a 100644
 --- a/src/freehand/workbench.py
 +++ b/src/freehand/workbench.py
 @@ -9,7 +9,6 @@ import re
@@ -3898,7 +3952,7 @@ index bdf72d4..ac74022 100644
              return {"ok": True}
          if action == "editor":
              editor = data.get("editor") or "code"
-@@ -772,3 +794,75 @@ class Workbench:
+@@ -772,3 +794,76 @@ class Workbench:
      def close(self) -> None:
          for term in list(self.terminals.values()):
              term.close()
@@ -3952,7 +4006,8 @@ index bdf72d4..ac74022 100644
 +    if action == "mcp-install":
 +        require(data.get("confirm") is True, "Confirm the command first.")
 +        return mcp_install.install(str(data.get("key") or ""), str(data.get("plan") or ""),
-+                                   str(data.get("name") or ""), values, replace=data.get("replace") is True).view()
++                                   str(data.get("name") or ""), values, replace=data.get("replace") is True,
++                                   expected=str(data.get("digest") or "")).view()
 +    if action == "mcp-prereq":
 +        require(data.get("confirm") is True, "Confirm the installation first.")
 +        return mcp_install.install_prerequisite(str(data.get("tool") or "")).view()
