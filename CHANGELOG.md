@@ -2,6 +2,22 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.5-win.6] - 2026-12-12
+
+Still based on FreeHand v0.1.5. A security hardening release: it makes the places where Freehand handles untrusted input stricter, and it corrects the security and update documentation. It adds no features.
+
+### Security
+- **MCP servers (remote).** A remote MCP server can no longer send your credentials somewhere else. Its message address and any redirect must stay on the origin (scheme, host and port) you configured, addresses with embedded user names or passwords are refused, and a connection that carries credentials must use HTTPS (plain HTTP is accepted only for a local address such as `localhost`). This applies to both the streamable HTTP and the older SSE transports. Error messages and the install log no longer repeat addresses, headers or secret values.
+- **Adding an MCP server asks once and means it.** What is installed is exactly what the confirmation showed: if the details change after you reviewed them, the installation is refused and you review again. The registry entry that is used is the version that was shown.
+- **Skill archives.** Importing a skill is stricter: names Windows treats specially (reserved device names, trailing dots or spaces, alternate data streams, short `~1` names, `.git`), entries that differ only in case or Unicode form, file and folder name conflicts, links and special entries, and an installed skill's folder that is a link or reparse point are all refused before anything is extracted. A preview expires, and if replacing an installed skill fails the original skill is kept.
+- **Windows secrets.** Secrets stay in Windows Credential Manager. The plaintext file store on Windows now works only when a test explicitly asks for it (`FREEHAND_SECRET_STORE=file` together with `FREEHAND_TEST_FILE_SECRETS=1`); otherwise Freehand says so and tells you how to switch, and it never changes or deletes an existing `secrets.json`.
+- **Updates.** The update metadata must describe exactly one installer with the expected name, a valid size and SHA-512; anything else is not offered. If a later check fails, an update that was offered earlier is no longer downloadable from the unchecked data.
+
+### Changed
+- **Release checks.** The build rejects a `latest.yml` or `SHA256SUMS.txt` that is not exactly what we publish, and a production release can only run from the default branch (the daily upstream watcher still works).
+- **Documentation.** The README, the Freehand Guide (English and Hebrew), SECURITY.md, the installer's unofficial-build notice and the release notes now say plainly that installers and updates are unsigned (checksums prove integrity, not who published), that agent commands run with your account's rights and are not sandboxed, how automatic updates behave, and that private vulnerability reporting is open.
+- Tests: MCP origin, redirect and credential tests against local servers, the MCP preview binding and redaction, skill archive and replacement tests, the updater metadata and state tests, and `scripts/verify-release.test.js` (now part of the build's script tests).
+
 ## [0.1.5-win.5] - 2026-12-12
 
 Still based on FreeHand v0.1.5. One small change to the app (the update check now runs every hour), and otherwise a behind-the-scenes release about how the Windows build is prepared, checked and published.

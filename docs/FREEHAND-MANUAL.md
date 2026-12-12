@@ -197,6 +197,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.3 | 11 Dec 2026 | Quiet automatic updates (check, background download, Restart to update, install on quit) with two switches in Settings, and an update window instead of message boxes. The Hebrew model selector keeps a space after the icon; About is wider without a Close button |
 | 0.1.5-win.4 | 11 Dec 2026 | **Settings → General → Startup** (start maximized, start in full screen) and the window's place kept better; the **What's new** window after an update and from **Help → What's new**, with the original Freehand's changes and this build's for every release since yours; this manual brought up to date |
 | 0.1.5-win.5 | 12 Dec 2026 | The app now checks for updates every hour while it is open (it was every four hours), and after sleep. Behind the scenes: how updates are built, checked and published (overlay-based source preparation, source identity checks, pinned build tools, draft-first publishing). No change to how the app works |
+| 0.1.5-win.6 | 12 Dec 2026 | Security hardening: remote MCP servers cannot receive your credentials at another address or over plain HTTP, adding an MCP server installs exactly what you confirmed, stricter skill imports, Windows secrets only in Credential Manager, stricter update metadata checks, and clearer notes that installers are unsigned. No new features |
 
 ### Where data and secrets live
 

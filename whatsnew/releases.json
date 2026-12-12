@@ -118,6 +118,44 @@
  },
  "releases": [
   {
+   "version": "0.1.5-win.6",
+   "date": "2026-12-12",
+   "base": "0.1.5",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "security",
+     "en": "Remote MCP servers can no longer receive your credentials at another address: message addresses and redirects must stay on the server you configured, and connections that carry credentials must use HTTPS (local addresses excepted). Errors and logs no longer show addresses or secrets.",
+     "he": "שרתי MCP מרוחקים כבר לא יכולים לקבל את הפרטים המזהים שלכם בכתובת אחרת: כתובות הודעות והפניות חייבות להישאר בשרת שהגדרתם, וחיבורים שנושאים פרטי גישה חייבים להשתמש ב-HTTPS (למעט כתובות מקומיות). שגיאות ויומנים לא מציגים עוד כתובות או סודות."
+    },
+    {
+     "kind": "security",
+     "en": "Adding an MCP server installs exactly what the confirmation showed; if anything changed since you reviewed it, you are asked to review again.",
+     "he": "הוספת שרת MCP מתקינה בדיוק את מה שהאישור הציג; אם משהו השתנה מאז שבדקתם, תתבקשו לבדוק שוב."
+    },
+    {
+     "kind": "security",
+     "en": "Skill import is stricter: unsafe or ambiguous file names, duplicates, links and special entries are refused before anything is extracted, and a failed replacement keeps your existing skill.",
+     "he": "ייבוא Skills מחמיר יותר: שמות קבצים לא בטוחים או דו-משמעיים, כפילויות, קישורים ורשומות מיוחדות נדחים לפני החילוץ, והחלפה שנכשלה משאירה את ה-Skill הקיים שלכם."
+    },
+    {
+     "kind": "security",
+     "en": "On Windows, secrets stay in Windows Credential Manager. Plaintext file storage is for explicit tests only and never silently replaces it.",
+     "he": "ב-Windows הסודות נשארים ב-Credential Manager של Windows. אחסון בקובץ גלוי מיועד לבדיקות מפורשות בלבד ולעולם לא מחליף אותו בשקט."
+    },
+    {
+     "kind": "security",
+     "en": "Updates are offered only when their metadata describes exactly the expected installer with a valid size and checksum. The installers are still not code-signed.",
+     "he": "עדכונים מוצעים רק כשהמטא-נתונים שלהם מתארים בדיוק את המתקין הצפוי עם גודל וסכום ביקורת תקינים. המתקינים עדיין אינם חתומים דיגיטלית."
+    },
+    {
+     "kind": "changed",
+     "en": "The README, the Guide, SECURITY.md and the installer notice now say clearly that installers are unsigned, that agent commands run with your account's rights without a sandbox, how automatic updates work, and how to report a vulnerability privately. Behind the scenes, the release checks are stricter.",
+     "he": "ה-README, המדריך, SECURITY.md והודעת המתקין מציינים עכשיו בבירור שהמתקינים אינם חתומים, שפקודות של הסוכן רצות עם ההרשאות של החשבון שלכם ללא ארגז חול, איך עובדים העדכונים האוטומטיים, ואיך לדווח על פגיעות באופן פרטי. מאחורי הקלעים, בדיקות השחרור מחמירות יותר."
+    }
+   ]
+  },
+  {
    "version": "0.1.5-win.5",
    "date": "2026-12-12",
    "base": "0.1.5",
