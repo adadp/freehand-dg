@@ -650,3 +650,28 @@ def test_failed_skill_replacement_restores_original(monkeypatch):
     with pytest.raises(OSError, match="simulated"):
         skill_install.install(got["id"], ["x"], replace=True)
     assert (target / "original.txt").read_text() == "keep me"
+
+
+def test_mcp_transport_origin_and_tls_policy():
+    from freehand import mcp_transport_security as policy
+    policy.require_same_origin("https://example.com/mcp", "https://example.com:443/messages")
+    for other in ("https://other.example/messages", "http://example.com/messages",
+                  "https://example.com:444/messages", "https://user:pass@example.com/messages"):
+        with pytest.raises(ValueError):
+            policy.require_same_origin("https://example.com/mcp", other)
+    with pytest.raises(ValueError, match="HTTPS"):
+        policy.require_secure("http://example.com/mcp", True)
+    policy.require_secure("http://127.0.0.1:8000/mcp", True)
+    policy.require_secure("http://[::1]:8000/mcp", True)
+
+
+def test_mcp_redirect_cannot_forward_credentials():
+    import urllib.error
+    import urllib.request
+    from freehand import mcp_transport_security as policy
+    req = urllib.request.Request("https://example.com/mcp", headers={"Authorization": "Bearer synthetic"})
+    handler = policy.SameOriginRedirect(req.full_url)
+    with pytest.raises(urllib.error.URLError, match="unexpected origin"):
+        handler.redirect_request(req, None, 302, "", {}, "https://other.example/mcp")
+    result = handler.redirect_request(req, None, 302, "", {}, "https://example.com/messages")
+    assert result.get_header("Authorization") == "Bearer synthetic"
