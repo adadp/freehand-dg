@@ -1116,10 +1116,9 @@ index 722efe3..d346fa3 100644
      timer.start()
      try:
 diff --git a/src/freehand/mcp.py b/src/freehand/mcp.py
-index 301689d..ce95735 100644
 --- a/src/freehand/mcp.py
 +++ b/src/freehand/mcp.py
-@@ -24,6 +24,7 @@ import json
+@@ -24,6 +24,7 @@
  import os
  import queue
  import re
@@ -1127,7 +1126,7 @@ index 301689d..ce95735 100644
  import socket
  import subprocess
  import sys
-@@ -31,13 +32,14 @@ import tempfile
+@@ -31,13 +32,15 @@
  import threading
  import time
  import urllib.error
@@ -1140,10 +1139,11 @@ index 301689d..ce95735 100644
  from freehand import __version__
 -from freehand.runtime import auth
 +from freehand.runtime import auth, oscompat
++from freehand import mcp_transport_security
  
  PROTOCOL = "2025-06-18"
  TIMEOUT_S = 120.0
-@@ -50,8 +52,38 @@ class McpError(Exception):
+@@ -50,10 +53,40 @@
  
  
  def expand(value: Any) -> str:
@@ -1155,8 +1155,8 @@ index 301689d..ce95735 100644
 +    `${gh:token}`, the GitHub CLI's token (`gh auth token`)."""
 +    return expand_secrets(re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", lambda m: os.environ.get(m.group(1), ""),
 +                                 str(value)))
-+
-+
+ 
+ 
 +_SECRET_REF = re.compile(r"\$\{(secret:([A-Za-z_][A-Za-z0-9_]{0,63})|gh:token)\}")
 +
 +
@@ -1181,10 +1181,12 @@ index 301689d..ce95735 100644
 +            raise McpError(f"the secret {m.group(2)} is not saved: add the server again in Settings -> MCP servers")
 +        return found
 +    return _SECRET_REF.sub(one, text)
- 
- 
++
++
  def servers(settings: dict[str, Any]) -> dict[str, dict[str, Any]]:
-@@ -73,10 +105,12 @@ class Stdio:
+     found = settings.get("mcp_servers")
+     return {str(k): v for k, v in found.items() if isinstance(v, dict) and (v.get("command") or v.get("url"))} \
+@@ -73,12 +106,14 @@
      def __init__(self, spec: dict[str, Any]) -> None:
          value = str if spec.get("_literal") else expand
          env = {**os.environ, **{str(k): value(v) for k, v in (spec.get("env") or {}).items()}}
@@ -1195,11 +1197,48 @@ index 301689d..ce95735 100644
          try:
              self.proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
 -                                         env=env, cwd=spec.get("cwd") or None)
+-        except OSError as exc:
+-            raise McpError(f"could not start `{' '.join(argv)}` ({exc.strerror or exc})") from None
 +                                         env=env, cwd=spec.get("cwd") or None, **oscompat.hidden())
-         except OSError as exc:
-             raise McpError(f"could not start `{' '.join(argv)}` ({exc.strerror or exc})") from None
++        except OSError:
++            raise McpError("could not start the MCP server process") from None
          self.inbox: queue.Queue[Any] = queue.Queue()
-@@ -211,19 +245,109 @@ class Http:
+         self.errors: deque[str] = deque(maxlen=40)
+         self._broken = False
+@@ -153,6 +188,10 @@
+         self.url = str(spec["url"])
+         value = str if spec.get("_literal") else expand
+         self.headers = {str(k): value(v) for k, v in (spec.get("headers") or {}).items()}
++        try:
++            self.opener = mcp_transport_security.opener(self.url, bool(self.headers))
++        except ValueError as exc:
++            raise McpError(str(exc)) from None
+         self.session: str | None = None
+         self.version: str | None = None
+         self.inbox: deque[dict[str, Any]] = deque()
+@@ -167,7 +206,7 @@
+             headers["MCP-Protocol-Version"] = self.version
+         req = urllib.request.Request(self.url, data=json.dumps(message).encode("utf-8"), headers=headers, method="POST")
+         try:
+-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
++            with self.opener.open(req, timeout=self.timeout) as resp:
+                 self.session = resp.headers.get("Mcp-Session-Id") or self.session
+                 kind = (resp.headers.get("Content-Type") or "").split(";")[0].strip()
+                 if kind == "text/event-stream":
+@@ -190,10 +229,9 @@
+                     if body.strip():
+                         self._take(body.decode("utf-8", "replace"))
+         except urllib.error.HTTPError as exc:
+-            detail = exc.read().decode("utf-8", "replace")[:500].strip()
+-            raise McpError(f"the server answered HTTP {exc.code}" + (f": {detail}" if detail else "")) from None
++            raise McpError(f"the server answered HTTP {exc.code}") from None
+         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+-            raise McpError(f"could not reach {self.url} ({getattr(exc, 'reason', exc)})") from None
++            raise McpError("could not reach the MCP server") from None
+ 
+     def _take(self, text: str) -> None:
+         try:
+@@ -211,19 +249,119 @@
          pass
  
  
@@ -1210,6 +1249,10 @@ index 301689d..ce95735 100644
 +    def __init__(self, spec: dict[str, Any]) -> None:
 +        self.url = str(spec["url"])
 +        self.headers = {str(k): expand(v) for k, v in (spec.get("headers") or {}).items()}
++        try:
++            self.opener = mcp_transport_security.opener(self.url, bool(self.headers))
++        except ValueError as exc:
++            raise McpError(str(exc)) from None
 +        self.version: str | None = None
 +        self.timeout = TIMEOUT_S
 +        self.inbox: queue.Queue[Any] = queue.Queue()
@@ -1223,7 +1266,7 @@ index 301689d..ce95735 100644
 +        req = urllib.request.Request(self.url, headers={"Accept": "text/event-stream",
 +                                                        "User-Agent": f"freehand/{__version__}", **self.headers})
 +        try:
-+            self.stream = urllib.request.urlopen(req, timeout=self.timeout)
++            self.stream = self.opener.open(req, timeout=self.timeout)
 +            event, data = "message", []
 +            for raw in self.stream:
 +                line = raw.decode("utf-8", "replace").rstrip("\r\n")
@@ -1235,7 +1278,13 @@ index 301689d..ce95735 100644
 +                    if data:
 +                        text = "\n".join(data)
 +                        if event == "endpoint":
-+                            self.endpoint = urllib.parse.urljoin(self.url, text.strip())
++                            endpoint = urllib.parse.urljoin(self.url, text.strip())
++                            try:
++                                mcp_transport_security.require_same_origin(self.url, endpoint)
++                            except ValueError:
++                                self.failed = "MCP message endpoint has an unexpected origin"
++                                return
++                            self.endpoint = endpoint
 +                            self.ready.set()
 +                        else:
 +                            try:
@@ -1249,7 +1298,7 @@ index 301689d..ce95735 100644
 +        except urllib.error.HTTPError as exc:
 +            self.failed = f"the server answered HTTP {exc.code}"
 +        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-+            self.failed = f"could not reach {self.url} ({getattr(exc, 'reason', exc)})"
++            self.failed = "could not reach the MCP server"
 +        finally:
 +            try:
 +                if self.stream is not None:
@@ -1266,12 +1315,12 @@ index 301689d..ce95735 100644
 +        req = urllib.request.Request(self.endpoint, data=json.dumps(message).encode("utf-8"), headers=headers,
 +                                     method="POST")
 +        try:
-+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
++            with self.opener.open(req, timeout=self.timeout) as resp:
 +                resp.read()
 +        except urllib.error.HTTPError as exc:
 +            raise McpError(f"the server answered HTTP {exc.code}") from None
 +        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-+            raise McpError(f"could not reach {self.endpoint} ({getattr(exc, 'reason', exc)})") from None
++            raise McpError("could not reach the MCP message endpoint") from None
 +
 +    def receive(self, timeout: float) -> dict[str, Any]:
 +        try:
@@ -1312,7 +1361,7 @@ index 301689d..ce95735 100644
                  self.transport.version = str(hello.get("protocolVersion") or PROTOCOL)
              self.transport.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
          except BaseException:
-@@ -292,15 +416,27 @@ def _socket_path(name: str, spec: dict[str, Any]) -> Path:
+@@ -292,15 +430,27 @@
      return path
  
  
@@ -1343,7 +1392,7 @@ index 301689d..ce95735 100644
              s.sendall(body)
              s.shutdown(socket.SHUT_WR)
              while chunk := s.recv(65536):
-@@ -446,7 +582,7 @@ class PersistentClient:
+@@ -446,7 +596,7 @@
          prefix = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "freehand"]
          subprocess.Popen([*prefix, "mcp", "_daemon", self.name],
                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
