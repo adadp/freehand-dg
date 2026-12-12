@@ -303,6 +303,7 @@ def install(preview_id: str, names: list[str], replace: bool = False) -> dict[st
                         os.replace(old, target)
                     except OSError:
                         raise SkillError(f"Replacement failed; the original skill is preserved at {old}.") from None
+                    raise SkillError("Replacement failed; the original skill was kept.") from None
                 raise
             if old is not None:
                 shutil.rmtree(old, ignore_errors=True)

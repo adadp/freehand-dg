@@ -16,6 +16,7 @@ scripts, a command in its README): that is a guess, and the page says so.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -213,7 +214,7 @@ def server_for(key: str) -> dict[str, Any]:
         name = key.rsplit("@", 1)[0]
         found = [s for s in _servers_of(json.loads(_get(
             f"{REGISTRY}/v0/servers?{urllib.parse.urlencode({'search': name, 'version': 'latest'})}")))
-            if s.get("name") == name]
+            if _key(s) == key]                     # the same version that was shown, not whatever is newest now
         if not found:
             raise InstallError("That server is no longer in the registry; search again.")
         server = _cache[key] = found[0]
@@ -496,17 +497,30 @@ def details(key: str) -> dict[str, Any]:
             "secrets_at": secretstore.where()}
 
 
+def _digest(name: str, spec: dict[str, Any], secrets: dict[str, str], shown: list[str]) -> str:
+    """What the person confirmed, as a fingerprint: install refuses to run anything that differs from the preview.
+    Secret values are only hashed into it; it is never stored."""
+    data = {"name": name, "spec": spec, "shown": shown,
+            "secrets": {k: hashlib.sha256(v.encode("utf-8")).hexdigest() for k, v in secrets.items()}}
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
+
+
 def preview(key: str, plan_id: str, name: str, values: dict[str, Any]) -> dict[str, Any]:
     plan = plan_for(key, plan_id)
     spec, secrets, shown = build(name, plan, values)
     taken = name in (session.read_settings().get("mcp_servers") or {})
     return {"shown": shown, "spec": spec, "secrets": sorted(secrets), "secrets_at": secretstore.where(),
-            "taken": taken, "prerequisites": prerequisites(plan)}
+            "taken": taken, "prerequisites": prerequisites(plan), "digest": _digest(name, spec, secrets, shown)}
 
 
-def install(key: str, plan_id: str, name: str, values: dict[str, Any], replace: bool = False) -> jobs.Job:
+def install(key: str, plan_id: str, name: str, values: dict[str, Any], replace: bool = False,
+            expected: str | None = None) -> jobs.Job:
+    """*expected* is the preview's digest (the page always sends it): a server whose details changed since the
+    preview is refused instead of being run unseen."""
     plan = plan_for(key, plan_id)
     spec, secrets, shown = build(name, plan, values)
+    if expected is not None and expected != _digest(name, spec, secrets, shown):
+        raise InstallError("The server's details changed since you reviewed them; review them again.")
     missing = [p for p in prerequisites(plan) if not p["found"]]
     if missing:
         raise InstallError(f"{missing[0]['name']} is needed first ({missing[0]['tool']} was not found).")
@@ -541,10 +555,26 @@ def test(job: jobs.Job, name: str, spec: dict[str, Any], timeout: float = 180) -
         with mcp.Client(name, spec, timeout=timeout) as client:
             tools = client.tools()
     except mcp.McpError as exc:
-        job.say(f"The test failed: {exc}")
-        return {"ok": False, "name": name, "error": str(exc)[:2000]}
+        error = redact(str(exc), spec)
+        job.say(f"The test failed: {error}")
+        return {"ok": False, "name": name, "error": error[:2000]}
     job.say(f"It answered in {time.time() - started:.1f} s with {len(tools)} tools.")
     return {"ok": True, "name": name, "tools": [str(t.get("name")) for t in tools][:200]}
+
+
+def redact(text: str, spec: dict[str, Any]) -> str:
+    """*text* without the expanded values of the server's headers and environment (secrets, tokens): the server process
+    is given them on purpose, but its errors and stderr are shown in the job log, which must not repeat them."""
+    from freehand import mcp
+    for value in [*(spec.get("headers") or {}).values(), *(spec.get("env") or {}).values()]:
+        try:
+            expanded = mcp.expand(value)
+        except Exception:                                   # a secret that cannot be read is not in the text either
+            continue
+        for part in {expanded, *expanded.split()}:
+            if len(part) >= 8:
+                text = text.replace(part, "[redacted]")
+    return text
 
 
 def remove(name: str) -> None:

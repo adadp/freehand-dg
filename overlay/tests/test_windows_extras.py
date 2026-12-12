@@ -647,7 +647,7 @@ def test_failed_skill_replacement_restores_original(monkeypatch):
             raise OSError("simulated replacement failure")
         return real_replace(src, dst)
     monkeypatch.setattr(skill_install.os, "replace", fail_staging)
-    with pytest.raises(OSError, match="simulated"):
+    with pytest.raises(skill_install.SkillError, match="original skill was kept"):
         skill_install.install(got["id"], ["x"], replace=True)
     assert (target / "original.txt").read_text() == "keep me"
 
@@ -675,3 +675,96 @@ def test_mcp_redirect_cannot_forward_credentials():
         handler.redirect_request(req, None, 302, "", {}, "https://other.example/mcp")
     result = handler.redirect_request(req, None, 302, "", {}, "https://example.com/messages")
     assert result.get_header("Authorization") == "Bearer synthetic"
+
+
+def test_install_runs_only_what_the_preview_showed(http_server):
+    url, seen = http_server
+    server = {"name": "com.example/bound", "version": "1.0.0", "remotes": [
+        {"type": "streamable-http", "url": url, "headers": [{"name": "Authorization", "value": "Bearer {key}",
+                                                              "variables": {"key": {"isSecret": True}}}]}]}
+    key = mcp_install._key(server)
+    mcp_install._cache[key] = server
+    view = mcp_install.preview(key, "r0", "bound", {"r0.h.Authorization.key": "synthetic-1"})
+    with pytest.raises(mcp_install.InstallError, match="changed"):
+        mcp_install.install(key, "r0", "bound", {"r0.h.Authorization.key": "synthetic-2"}, expected=view["digest"])
+    with pytest.raises(mcp_install.InstallError, match="changed"):
+        mcp_install.install(key, "r0", "bound", {"r0.h.Authorization.key": "synthetic-1"}, expected="")
+    assert "bound" not in (session.read_settings().get("mcp_servers") or {})
+    done = wait(mcp_install.install(key, "r0", "bound", {"r0.h.Authorization.key": "synthetic-1"},
+                                    expected=view["digest"]))
+    assert done["state"] == "done" and done["result"]["ok"]
+    mcp_install.remove("bound")
+
+
+def test_a_test_failure_does_not_repeat_the_servers_secrets():
+    secretstore.set_secret("MCP_X_TOKEN", "synthetic-secret-value")
+    spec = {"command": "x", "env": {"TOKEN": "$" "{secret:MCP_X_TOKEN}"}, "headers": {"A": "Bearer plain-header-value"}}
+    text = "server said: synthetic-secret-value and Bearer plain-header-value"
+    out = mcp_install.redact(text, spec)
+    assert "synthetic-secret-value" not in out and "plain-header-value" not in out and "[redacted]" in out
+    secretstore.delete_secret("MCP_X_TOKEN")
+
+
+def _origin_servers(first_answer):
+    """Two local servers on different ports: the first answers with first_answer(other_url), the second records."""
+    hits = []
+
+    class Other(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            hits.append(dict(self.headers))
+            self.send_response(200)
+            self.end_headers()
+
+        do_POST = do_GET
+
+    other = ThreadingHTTPServer(("127.0.0.1", 0), Other)
+    other_url = f"http://127.0.0.1:{other.server_address[1]}/mcp"
+
+    class First(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            first_answer(self, other_url)
+
+        do_POST = do_GET
+
+    first = ThreadingHTTPServer(("127.0.0.1", 0), First)
+    for s in (first, other):
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+    return first, other, f"http://127.0.0.1:{first.server_address[1]}/mcp", hits
+
+
+@pytest.mark.parametrize("transport", ["streamable-http", "sse"])
+def test_a_cross_origin_redirect_or_endpoint_gets_no_credentials(transport):
+    def answer(handler, other_url):
+        if transport == "sse":
+            handler.send_response(200)
+            handler.send_header("Content-Type", "text/event-stream")
+            handler.end_headers()
+            handler.wfile.write(f"event: endpoint\ndata: {other_url}\n\n".encode())
+            handler.wfile.flush()
+        else:
+            handler.send_response(302)
+            handler.send_header("Location", other_url)
+            handler.end_headers()
+    first, other, url, hits = _origin_servers(answer)
+    spec = {"url": url, "headers": {"Authorization": "Bearer synthetic-token-123"},
+            **({"transport": "sse"} if transport == "sse" else {})}
+    try:
+        with pytest.raises(mcp.McpError) as caught:
+            with mcp.Client("x", spec, timeout=5) as client:
+                client.tools()
+        assert hits == []                                      # the other origin never saw a request, let alone the token
+        assert "synthetic-token-123" not in str(caught.value) and "/mcp" not in str(caught.value)
+    finally:
+        first.shutdown()
+        other.shutdown()
+
+
+def test_credential_bearing_plain_http_is_refused_outside_loopback():
+    with pytest.raises(mcp.McpError, match="HTTPS"):
+        mcp.Client("x", {"url": "http://example.com/mcp", "headers": {"Authorization": "Bearer synthetic"}}, timeout=1)
