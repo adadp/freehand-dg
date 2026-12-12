@@ -16,6 +16,7 @@ import shutil
 import stat
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -95,22 +96,65 @@ def fetch_github(url: str, download: Any = None) -> tuple[bytes, str, str]:
 
 
 # ---- reading it ---------------------------------------------------------------------------------------------------- #
+def _portable_component(part: str) -> bool:
+    base = part.split(".", 1)[0].rstrip(" .").casefold()
+    return (bool(part) and part not in (".", "..") and not part.endswith((" ", "."))
+            and not any(ord(c) < 32 or c in '<>:"|?*\\/' for c in part)
+            and not re.search(r"~[0-9]", part)
+            and base not in {"con", "prn", "aux", "nul", "conin$", "conout$", "clock$"}
+            and not re.fullmatch(r"(com|lpt)[0-9¹²³]", base)
+            and part.casefold() != ".git")
+
+
 def _safe_parts(name: str) -> tuple[str, ...]:
-    """An archive entry's path, or SkillError when it could land anywhere but inside the folder it is unpacked in."""
-    if "\\" in name or name.startswith("/") or re.match(r"^[A-Za-z]:", name) or "\x00" in name:
-        raise SkillError(f"The archive has an unsafe path: {name[:200]}")
-    parts = tuple(p for p in PurePosixPath(name).parts if p not in ("", "."))
-    if any(p == ".." for p in parts):
-        raise SkillError(f"The archive has an unsafe path: {name[:200]}")
-    for p in parts:
-        if p.endswith((" ", ".")) or re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?", p) or \
-                any(c in p for c in '<>:"|?*'):
-            raise SkillError(f"The archive has a name Windows cannot use: {name[:200]}")
+    """Reject ambiguous or non-portable archive paths before extracting anything."""
+    parts = tuple(name.removesuffix("/").split("/"))
+    if not all(_portable_component(p) for p in parts):
+        raise SkillError(f"The archive has an unsafe path or name: {name[:200]}")
     return parts
 
 
+def _path_key(parts: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(unicodedata.normalize("NFC", p).upper().lower() for p in parts)
+
+
 def _is_link(info: zipfile.ZipInfo) -> bool:
-    return stat.S_ISLNK(info.external_attr >> 16)
+    kind = stat.S_IFMT(info.external_attr >> 16)
+    return (kind not in (0, stat.S_IFREG, stat.S_IFDIR)
+            or bool(info.external_attr & 0x400))
+
+
+def _is_reparse(path: Path) -> bool:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return (stat.S_ISLNK(info.st_mode)
+            or bool(getattr(info, "st_file_attributes", 0) & 0x400))
+
+
+def _archive_entries(infos: list[zipfile.ZipInfo]) -> list[tuple[tuple[str, ...], zipfile.ZipInfo]]:
+    entries = []
+    seen = set()
+    paths: dict[tuple[str, ...], tuple[tuple[str, ...], bool]] = {}
+    for info in infos:
+        parts = _safe_parts(info.orig_filename)
+        if _is_link(info):
+            raise SkillError(f"The archive has a link or special entry: {info.filename[:200]}")
+        key = _path_key(parts)
+        if key in seen:
+            raise SkillError(f"The archive has duplicate destinations: {info.filename[:200]}")
+        seen.add(key)
+        for length in range(1, len(parts) + 1):
+            prefix = parts[:length]
+            folded = _path_key(prefix)
+            directory = length < len(parts) or info.is_dir()
+            previous = paths.get(folded)
+            if previous is not None and previous != (prefix, directory):
+                raise SkillError(f"The archive has conflicting paths: {info.filename[:200]}")
+            paths[folded] = (prefix, directory)
+        entries.append((parts, info))
+    return entries
 
 
 def scan(data: bytes, subpath: str = "", github: bool = False) -> list[dict[str, Any]]:
@@ -126,13 +170,7 @@ def scan(data: bytes, subpath: str = "", github: bool = False) -> list[dict[str,
         raise SkillError(f"The archive has more than {MAX_FILES} files.")
     if sum(i.file_size for i in infos) > MAX_UNPACKED:
         raise SkillError(f"The archive unpacks to more than {MAX_UNPACKED // 1_000_000} MB.")
-    entries = []
-    for info in infos:
-        parts = _safe_parts(info.filename)
-        if _is_link(info):
-            raise SkillError(f"The archive has a link, which is not installed: {info.filename[:200]}")
-        if parts:
-            entries.append((parts, info))
+    entries = _archive_entries(infos)
     # GitHub's archives hold one folder, <repo>-<ref>, with the repository's own paths below it
     strip = 1 if github else 0
     want = tuple(p for p in PurePosixPath(subpath or "").parts if p not in ("", "."))
@@ -156,7 +194,7 @@ def scan(data: bytes, subpath: str = "", github: bool = False) -> list[dict[str,
             problems.append("SKILL.md does not open with front matter (--- name/description ---)")
         if not name:
             problems.append("the front matter has no name")
-        elif not SKILL_NAME.fullmatch(name):
+        elif not SKILL_NAME.fullmatch(name) or not _portable_component(name):
             problems.append("the name must be lowercase letters, digits, - or _ (at most 40, starting with a letter "
                             "or digit)")
         if not description:
@@ -166,10 +204,13 @@ def scan(data: bytes, subpath: str = "", github: bool = False) -> list[dict[str,
         size = sum(i.file_size for _, i in files)
         if size > MAX_SKILL:
             problems.append(f"the folder is larger than {MAX_SKILL // 1_000_000} MB")
-        exists = bool(name) and (root() / name).exists()
+        exists = not problems and (root() / name).exists()
         found.append({"folder": "/".join(folder[strip:]) or ".", "name": name, "description": description[:600],
                       "files": ["/".join(p[len(folder):]) for p, _ in files][:200], "count": len(files),
                       "bytes": size, "problems": problems, "exists": exists, "_folder": folder})
+    for skill in found:
+        if skill["name"] and sum(other["name"] == skill["name"] for other in found) > 1:
+            skill["problems"].append("more than one skill has this name")
     return found
 
 
@@ -204,7 +245,10 @@ def install(preview_id: str, names: list[str], replace: bool = False) -> dict[st
     held = _previews.get(preview_id)
     if not held:
         raise SkillError("This preview has expired; read the source again.")
-    _, data, held_info = held
+    when, data, held_info = held
+    if time.time() - when > KEEP_S:
+        _previews.pop(preview_id, None)
+        raise SkillError("This preview has expired; read the source again.")
     chosen = [s for s in held_info["skills"] if s["name"] in set(names)]
     if not chosen:
         raise SkillError("Choose a skill to install.")
@@ -213,12 +257,16 @@ def install(preview_id: str, names: list[str], replace: bool = False) -> dict[st
         raise SkillError(f"{bad[0]['name'] or bad[0]['folder']} cannot be installed: {bad[0]['problems'][0]}.")
     target_root = root()
     target_root.mkdir(parents=True, exist_ok=True)
+    if _is_reparse(target_root):
+        raise SkillError("The skills folder is a link or reparse point.")
     archive = zipfile.ZipFile(io.BytesIO(data))
     done = []
     for skill in chosen:
         target = target_root / skill["name"]
-        if target.is_symlink():
+        if _is_reparse(target):
             raise SkillError(f"{target} is a link; remove it yourself first.")
+        if target.exists() and not target.is_dir():
+            raise SkillError("The skill destination is not a folder.")
         if target.exists() and not replace:
             raise SkillError(f"A skill named {skill['name']} is installed already. Confirm replacing it.")
         folder = skill["_folder"]
@@ -241,11 +289,23 @@ def install(preview_id: str, names: list[str], replace: bool = False) -> dict[st
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as src, open(dest, "wb") as out:
                     shutil.copyfileobj(src, out)
+            old = None
             if target.exists():
-                old = target_root / f".{skill['name']}.old-{uuid.uuid4().hex[:6]}"
+                if _is_reparse(target) or not target.is_dir():
+                    raise SkillError("The skill destination changed during installation.")
+                old = target_root / f".{skill['name']}.old-{uuid.uuid4().hex}"
                 os.replace(target, old)
+            try:
+                os.replace(staging, target)
+            except OSError:
+                if old is not None:
+                    try:
+                        os.replace(old, target)
+                    except OSError:
+                        raise SkillError(f"Replacement failed; the original skill is preserved at {old}.") from None
+                raise
+            if old is not None:
                 shutil.rmtree(old, ignore_errors=True)
-            os.replace(staging, target)
         finally:
             if staging.exists():
                 shutil.rmtree(staging, ignore_errors=True)
@@ -262,6 +322,8 @@ def remove(name: str) -> None:
     if path.is_symlink():
         path.unlink()                                  # a linked skill: the link goes, what it points at stays
         return
+    if _is_reparse(path):
+        raise SkillError("The skill is a reparse point; remove it yourself first.")
     if not path.exists():
         raise SkillError("That skill was not found.")
     if path.resolve().parent != base:

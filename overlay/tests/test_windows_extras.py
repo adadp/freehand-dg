@@ -30,6 +30,7 @@ ANDROID_ZIP = Path(os.environ.get("FREEHAND_TEST_SKILL_ZIP", "") or "FREEHAND_TE
 @pytest.fixture(autouse=True)
 def file_secrets(monkeypatch):
     monkeypatch.setenv("FREEHAND_SECRET_STORE", "file")
+    monkeypatch.setenv("FREEHAND_TEST_FILE_SECRETS", "1")
     mcp_install._cache.clear()
 
 
@@ -603,3 +604,49 @@ def test_the_skill_name_slug_drops_extensions_and_lowercases():
     script += " 'SKILL.md', '__x.tar.zip', 'Ünïcode skill.md'].map(slugOf)));"
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ["android-kotlin-skill", "release-notes", "my-skill_v2", "", "x-tar", "n-code-skill"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows plaintext policy")
+def test_windows_plaintext_store_requires_explicit_test_opt_in(monkeypatch):
+    monkeypatch.delenv("FREEHAND_TEST_FILE_SECRETS")
+    with pytest.raises(secretstore.SecretError, match="tests only"):
+        secretstore.set_secret("TEST_ONLY", "synthetic")
+    assert not (auth.home() / "secrets.json").exists()
+
+
+@pytest.mark.parametrize("names", [("x/CONIN$.txt",), ("x/con .txt",), ("x/COM¹",),
+                                    ("x/a~1",), ("x/.git/config",), ("x/a:stream",),
+                                    ("x/Readme", "x/README"), ("x/Dir/a", "x/dir/b"),
+                                    ("x/file", "x/file/child"), ("x/café", "x/cafe\u0301")])
+def test_ambiguous_archive_paths_are_refused(names):
+    archive = zip_of({"x/SKILL.md": SKILL.format(name="x", description="d"),
+                      **{name: "data" for name in names}})
+    with pytest.raises(skill_install.SkillError):
+        skill_install.preview("unsafe.zip", archive)
+
+
+def test_duplicate_archive_entries_are_refused():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("x/SKILL.md", SKILL.format(name="x", description="d"))
+        z.writestr("x/file", "first")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            z.writestr("x/file", "second")
+    with pytest.raises(skill_install.SkillError, match="duplicate"):
+        skill_install.preview("duplicate.zip", buf.getvalue())
+
+
+def test_failed_skill_replacement_restores_original(monkeypatch):
+    got = skill_install.preview("x.zip", zip_of({"x/SKILL.md": SKILL.format(name="x", description="d")}))
+    skill_install.install(got["id"], ["x"])
+    target = auth.home() / "skills" / "x"
+    (target / "original.txt").write_text("keep me")
+    real_replace = os.replace
+    def fail_staging(src, dst):
+        if Path(dst) == target and ".old-" not in Path(src).name:
+            raise OSError("simulated replacement failure")
+        return real_replace(src, dst)
+    monkeypatch.setattr(skill_install.os, "replace", fail_staging)
+    with pytest.raises(OSError, match="simulated"):
+        skill_install.install(got["id"], ["x"], replace=True)
+    assert (target / "original.txt").read_text() == "keep me"
