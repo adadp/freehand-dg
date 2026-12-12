@@ -234,6 +234,7 @@ macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite
 
 - The model's shell is MSYS2 bash. Windows paths look like `/c/...` inside it.
 - Windows ACP sessions use an authenticated loopback MCP broker instead of Unix sockets.
+- Persistent MCP servers restart on every call, because Windows Python has no `AF_UNIX`.
 - You can't paste a clipboard image in the terminal UI.
 - The terminal colour theme can't detect the background colour.
 - **The MCP installer runs servers locally:**
