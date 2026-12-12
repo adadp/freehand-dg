@@ -16,12 +16,12 @@ Report problems here, not to the FreeHand project.
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand (Unofficial Windows), main screen in the Light theme"></a><br>
-      <sub>Light</sub>
-    </td>
-    <td align="center" width="50%">
       <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Freehand (Unofficial Windows), main screen in the Dark theme"></a><br>
       <sub>Dark</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand (Unofficial Windows), main screen in the Light theme"></a><br>
+      <sub>Light</sub>
     </td>
   </tr>
   <tr>
