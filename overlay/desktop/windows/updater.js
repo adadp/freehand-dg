@@ -33,6 +33,16 @@ function releaseNotes(body) {
 const within = (promise, ms, what) => Promise.race([promise,
   new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms))]);
 
+function validMetadata(info, version, expected) {
+  const file = info?.files?.[0];
+  const validHash = typeof file?.sha512 === "string" && /^[A-Za-z0-9+/]{86}==$/.test(file.sha512)
+    && Buffer.from(file.sha512, "base64").toString("base64") === file.sha512;
+  return info?.version === version && info.files?.length === 1 && file.url === expected &&
+    Number.isSafeInteger(file.size) && file.size > 0 && validHash &&
+    (info.path === undefined || info.path === expected) &&
+    (info.sha512 === undefined || info.sha512 === file.sha512);
+}
+
 function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, releases = publishedReleases,
   readState, remember, callService, saveDrafts, recoverService = async () => {}, onState = () => {},
   timers = { setTimeout, clearTimeout, setInterval, clearInterval }, everyMs = EVERY_MS, firstMs = FIRST_MS,
@@ -102,7 +112,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
           const found = await eng.checkForUpdates();
           if (!found || found.updateInfo.version !== version) throw new Error("Missing update metadata");
           const expected = installerNames(version, "win32", "x64", "")[0];
-          if (!found.updateInfo.files?.some((file) => file.url === expected && typeof file.sha512 === "string")) {
+          if (!validMetadata(found.updateInfo, version, expected)) {
             throw new Error("Missing update for this computer");
           }
           if (found.isUpdateAvailable === false) throw new Error("This update cannot be installed automatically");
@@ -222,4 +232,4 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   return { check, download, restart, beforeQuit, schedule, resumed, configure, settings, state: view, stop: stopTimers };
 }
 
-module.exports = { createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };
+module.exports = { validMetadata, createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };

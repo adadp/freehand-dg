@@ -116,7 +116,7 @@ Native Windows x64 build of [microsoft/FreeHand $UPSTREAM_TAG](https://github.co
 - SHA-256: \`$sha\`
 - Requires [Git for Windows](https://gitforwindows.org/).
 - The installer is not code-signed: Windows SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
-- Installed copies offer this update from **Help → Check for Updates…** and shortly after starting; they ask before downloading and again before installing.
+- Installed copies check and download updates automatically by default, and install a downloaded update on restart or quit when the service is idle. Both automatic checks and downloads can be disabled in Settings → General → Updates.
 NOTES
 # this version's entry in CHANGELOG.md, when it has one
 changes=$(awk -v v="## [$VERSION]" 'index($0, v) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md 2>/dev/null || true)
