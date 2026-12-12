@@ -1,0 +1,11 @@
+# Keeps the SHA-pinned GitHub Actions in the workflows current: Dependabot opens a pull request that changes the
+# pinned commit and its version comment. Nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+    open-pull-requests-limit: 5

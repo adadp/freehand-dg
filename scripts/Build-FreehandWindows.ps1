@@ -165,6 +165,9 @@ try {
 
   if (-not $SkipTests) {
     Step "Required tests: the Windows port and the updater"
+    # the skill archive test reads the port repository's own fixture (it is not part of the upstream tree)
+    $env:FREEHAND_TEST_SKILL_ZIP = Join-Path $repoRoot "tests\fixtures\android-kotlin-skill.zip"
+    if (-not (Test-Path -LiteralPath $env:FREEHAND_TEST_SKILL_ZIP)) { throw "Missing test fixture: $env:FREEHAND_TEST_SKILL_ZIP" }
     Run "Windows port tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_windows_port.py tests/test_windows_no_console.py tests/test_windows_extras.py tests/test_windows_acp.py } (Join-Path $Logs "tests-required.log")
     Run "ACP tests (upstream's, on Windows)" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_acp.py tests/test_acp_mcp.py } (Join-Path $Logs "tests-acp.log")
     Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js } (Join-Path $Logs "tests-required.log")

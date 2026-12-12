@@ -1,17 +1,60 @@
 # Freehand (Unofficial Windows)
 
+[![Latest release](https://img.shields.io/github/v/release/saharben/freehand-windows?label=release)](https://github.com/saharben/freehand-windows/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
+![Unofficial](https://img.shields.io/badge/build-unofficial-orange)
+
+**English** · [עברית](docs/FREEHAND-MANUAL.he.md) (the manual in Hebrew, with the install steps)
+
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
 
 This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds only a patch against an upstream release tag, the build scripts, and GitHub Actions workflows. The installers are on the [Releases](https://github.com/saharben/freehand-windows/releases) page.
 
 Report problems here, not to the FreeHand project.
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand (Unofficial Windows), main screen in the Light theme"></a><br>
+      <sub>Light</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Freehand (Unofficial Windows), main screen in the Dark theme"></a><br>
+      <sub>Dark</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Freehand (Unofficial Windows), main screen in the CAB Parchment theme"></a><br>
+      <sub>CAB Parchment</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Freehand (Unofficial Windows), main screen in the Omarchy (Tokyo Night) theme"></a><br>
+      <sub>Omarchy (Tokyo Night)</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>The main screen in the four themes (Settings → Appearance → Theme; <b>System</b> follows Windows, light or dark). Click a picture for the full size.</sub></p>
+
+**Contents:** [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+
 ## Install
 
 1. **Install Git for Windows.** It's required: FreeHand runs the model's commands, `!commands` and hooks with its `bash.exe`. Get it from [gitforwindows.org](https://gitforwindows.org/) or run `winget install --id Git.Git -e`.
-2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/saharben/freehand-windows/releases/latest). You can check it against `SHA256SUMS.txt` with `Get-FileHash .\Freehand-Unofficial-Windows-*.exe`.
-3. **Run it.** The installer is **not code-signed**, so Windows SmartScreen shows *"Windows protected your PC"*. Choose **More info**, then **Run anyway**. It installs per user and lets you choose the folder.
-4. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu, then sign in from the app or with `freehand login`.
+2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/saharben/freehand-windows/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
+3. **Check the download** (recommended). In PowerShell, in the folder with both files, this prints `True` when the installer's SHA-256 is the one in `SHA256SUMS.txt`:
+
+   ```powershell
+   $exe = Get-Item .\Freehand-Unofficial-Windows-*-x64-Setup.exe
+   $line = Get-Content .\SHA256SUMS.txt | Where-Object { $_.EndsWith("  " + $exe.Name) }
+   $line.Split(" ")[0] -ieq (Get-FileHash $exe -Algorithm SHA256).Hash
+   ```
+
+   If it prints `False`, don't run the file. The release page also shows each file's SHA-256, and the same value is in the release notes.
+4. **Run it.** The installer is **not code-signed**, so Windows SmartScreen shows *"Windows protected your PC"*. Choose **More info**, then **Run anyway**. It installs per user and lets you choose the folder.
+5. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu, then sign in from the app or with `freehand login`.
 
 Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
 
@@ -197,6 +240,12 @@ macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite
 1. Go to *Settings → Apps → Installed apps → Freehand (Unofficial Windows) → Uninstall*.
 2. Your data stays behind. To remove it, delete `%USERPROFILE%\.freehand` and `%APPDATA%\Freehand (Unofficial Windows)`.
 
-## License
+## Security
+
+Problems in the Windows port (the installer, the updater, the MCP and skill installers, the secret store) are reported **privately** through GitHub: *Security → Report a vulnerability* on this repository. Problems in FreeHand itself go to Microsoft. See [SECURITY.md](SECURITY.md). Every installer is published with its SHA-256 (see *Install*), and the build workflows use pinned actions and read-only tokens by default (see *How it's built*).
+
+## License and trademarks
 
 [MIT](LICENSE). FreeHand is Copyright (c) Microsoft Corporation. The Windows port is Copyright (c) 2026 ADADP AI LTD. See also [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+"Microsoft" and Microsoft's product and project names, including FreeHand, are trademarks or names of Microsoft Corporation. They are used here only to identify the upstream project. Authorized use of Microsoft trademarks or logos is subject to [Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general). This unofficial build does not use Microsoft logos and does not imply Microsoft sponsorship or endorsement.
