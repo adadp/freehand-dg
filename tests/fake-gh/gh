@@ -3,7 +3,9 @@
 # release list (and Git tags, state["tags"]) kept in $FAKE_GH_STATE. Fault switches: FAKE_GH_FAIL_LIST, FAKE_GH_FAIL_TAGS,
 # FAKE_GH_CORRUPT=<asset>, FAKE_GH_DROP=<asset>, FAKE_GH_CREATE_LOST (creates the draft, then errors), FAKE_GH_PATCH_LOST
 # (publishes, then errors), FAKE_GH_LATEST_FAIL, FAKE_GH_STATE_LOST (after publishing, release lookups fail),
-# FAKE_GH_TAG_SHA=<sha> (the tag a publication creates). Issues and labels (scripts/report-draft-issue.sh) live in
+# FAKE_GH_TAG_SHA=<sha> (the tag a publication creates). FAKE_GH_LIST_LAG=<n>: the release list leaves out a draft created
+# in this run for the first n list calls after it was created (GitHub's list can lag); lookup by id always sees it.
+# FAKE_GH_CREATE_REPLY=<text>: the create reply is this text instead of the release JSON. Issues and labels (scripts/report-draft-issue.sh) live in
 # state["issues"] and state["labels"]; FAKE_GH_FAIL_ISSUES makes every issue call fail.
 import hashlib, json, os, shutil, subprocess, sys
 state_dir = os.environ["FAKE_GH_STATE"]
@@ -42,12 +44,43 @@ if args[0] == "issue":
         issue = [i for i in state["issues"] if i["number"] == int(args[2])][0]
         issue["title"] = opt("--title"); issue["body"] = open(opt("--body-file")).read(); issue["edits"] += 1
         save(); sys.exit(0)
+if args[0] == "api" and "-X" in args and opt("-X") == "POST" and [a for a in args[1:] if a.startswith("repos/") and "/releases/" in a and "/assets?" in a]:
+    path = [a for a in args[1:] if a.startswith("repos/")][0]
+    rid = int(path.split("/releases/")[1].split("/")[0])
+    name = path.split("name=")[1]
+    from urllib.parse import unquote
+    name = unquote(name)
+    rel = [r for r in state["releases"] if r["id"] == rid][0]
+    data = open(opt("--input"), "rb").read()
+    if name == os.environ.get("FAKE_GH_DROP"): sys.exit(0)
+    if name == os.environ.get("FAKE_GH_CORRUPT"): data = bytes([data[0] ^ 1]) + data[1:]
+    state["next"] += 1
+    fpath = os.path.join(state_dir, "asset-%d" % state["next"])
+    open(fpath, "wb").write(data)
+    rel["assets"].append({"id": state["next"], "name": name, "size": len(data), "state": "uploaded",
+                          "digest": "sha256:" + hashlib.sha256(data).hexdigest(), "path": fpath})
+    save(); out({"id": state["next"], "name": name}); sys.exit(0)
+if args[0] == "api" and "-X" in args and opt("-X") == "POST" and [a for a in args[1:] if a.split("?")[0].endswith("/releases")]:
+    body = json.load(open(opt("--input")))
+    if find(body["tag_name"]): sys.exit("release exists")
+    state["next"] += 1
+    rel = {"id": state["next"], "tag_name": body["tag_name"], "draft": bool(body.get("draft")), "name": body.get("name"),
+           "body": body.get("body"), "target": body.get("target_commitish"), "assets": []}
+    state["releases"].append(rel)
+    state["created_ids"] = state.get("created_ids", []) + [rel["id"]]
+    state["lists_after_create"] = 0
+    save()
+    if os.environ.get("FAKE_GH_CREATE_LOST"): sys.exit("HTTP 502: Bad Gateway")
+    if "FAKE_GH_CREATE_REPLY" in os.environ: sys.stdout.write(os.environ["FAKE_GH_CREATE_REPLY"]); sys.exit(0)
+    out(rel); sys.exit(0)
 if args[:2] == ["release", "create"]:
     tag = args[2]
     if find(tag): sys.exit("release exists")
     state["next"] += 1
     state["releases"].append({"id": state["next"], "tag_name": tag, "draft": "--draft" in args, "name": opt("--title"),
                               "body": open(opt("--notes-file")).read(), "target": opt("--target"), "assets": []})
+    state["created_ids"] = state.get("created_ids", []) + [state["next"]]
+    state["lists_after_create"] = 0
     save()
     if os.environ.get("FAKE_GH_CREATE_LOST"): sys.exit("HTTP 502: Bad Gateway")
     sys.exit(0)
@@ -80,7 +113,15 @@ if args[0] == "api":
         sys.exit("HTTP 502: Bad Gateway")
     if parts[3:] == ["releases"]:
         if os.environ.get("FAKE_GH_FAIL_LIST"): sys.exit("HTTP 502: Bad Gateway")
-        out(state["releases"]); sys.exit(0)
+        if os.environ.get("FAKE_GH_FAIL_LIST_AFTER_CREATE") and state.get("created_ids"): sys.exit("HTTP 502: Bad Gateway")
+        lag = int(os.environ.get("FAKE_GH_LIST_LAG", "0"))
+        shown = state["releases"]
+        if lag and state.get("created_ids"):
+            state["lists_after_create"] = state.get("lists_after_create", 0) + 1
+            if state["lists_after_create"] <= lag:
+                shown = [r for r in shown if r["id"] not in state["created_ids"]]
+            save()
+        out(shown); sys.exit(0)
     if parts[3:] == ["releases", "latest"]:
         pub = [r for r in state["releases"] if not r["draft"] and r.get("latest")]
         if os.environ.get("FAKE_GH_LATEST_FAIL"): sys.exit("HTTP 502: Bad Gateway")
