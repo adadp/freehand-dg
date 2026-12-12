@@ -97,7 +97,7 @@ jobs:
         with:
           version: "0.13.14"
       - name: Our own script tests
-        run: node --test scripts/prepare-source.test.js scripts/source-identity.test.js scripts/next-version.test.js scripts/check-whatsnew.test.js scripts/publish-release.test.js
+        run: node --test scripts/prepare-source.test.js scripts/source-identity.test.js scripts/next-version.test.js scripts/check-whatsnew.test.js scripts/publish-release.test.js scripts/report-draft-issue.test.js
       - name: Release notes of this version (What's new and CHANGELOG)
         run: |
           set -euo pipefail

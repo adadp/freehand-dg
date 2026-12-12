@@ -1,6 +1,7 @@
 # Daily: if microsoft/FreeHand has a newer release than any we built, build and release it with the patch. If the
 # patch no longer applies or the tests fail, nothing is released and one issue here tracks it. A draft release is not
-# a built release: an upstream version whose only release here is an unresolved draft stops this job with an error.
+# a built release: an upstream version whose only release here is an unresolved draft stops the run with an error, and one
+# tracking issue (label release-draft-needs-attention) is opened, or updated in place if it is already open.
 name: Watch upstream
 
 on:
@@ -28,6 +29,8 @@ jobs:
     outputs:
       upstream_tag: ${{ steps.check.outputs.upstream_tag }}
       new: ${{ steps.check.outputs.new }}
+      draft: ${{ steps.check.outputs.draft }}
+      draft_info: ${{ steps.check.outputs.draft_info }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,16 +61,39 @@ jobs:
               echo "Upstream $tag: already released here" >> "$GITHUB_STEP_SUMMARY" ;;
             draft)
               # not a published release, and not something to build around: needs a maintainer
-              msg="Upstream $tag has no published Windows release, only an unresolved draft. $(cat "$RUNNER_TEMP/drafts.txt") Inspect it and publish it or remove it by hand; nothing was built, created or changed."
-              echo "::error::$msg"
+              msg="Upstream $tag has no published Windows release, only an unresolved draft. $(cat "$RUNNER_TEMP/drafts.txt"). Inspect it and publish it or remove it by hand; nothing was built, created or changed."
+              echo "::warning::$msg"
               echo "Upstream $tag: **needs maintainer attention.** $msg" >> "$GITHUB_STEP_SUMMARY"
               echo "new=false" >> "$GITHUB_OUTPUT"
-              exit 1 ;;
+              # handed to report-draft, which opens or updates the tracking issue and then fails the run
+              echo "draft=true" >> "$GITHUB_OUTPUT"
+              echo "draft_info=$(tr -d '\r\n' < "$RUNNER_TEMP/drafts.txt")" >> "$GITHUB_OUTPUT" ;;
             new)
               echo "new=true" >> "$GITHUB_OUTPUT"
               echo "Upstream $tag: not built yet, building" >> "$GITHUB_STEP_SUMMARY" ;;
             *) echo "::error::Unexpected release status: '$status'"; exit 1 ;;
           esac
+
+  # A leftover draft is not a failure of this job's own logic but it must not pass silently: one issue is opened or updated
+  # (never one per day), and this job then fails, so the run is red until a maintainer resolves the draft.
+  report-draft:
+    needs: check
+    if: needs.check.outputs.draft == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the tracking issue, then fail
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.upstream_tag }}
+          DRAFT_INFO: ${{ needs.check.outputs.draft_info }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash scripts/report-draft-issue.sh
 
   release:
     needs: check

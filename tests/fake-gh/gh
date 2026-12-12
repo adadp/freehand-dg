@@ -3,12 +3,15 @@
 # release list (and Git tags, state["tags"]) kept in $FAKE_GH_STATE. Fault switches: FAKE_GH_FAIL_LIST, FAKE_GH_FAIL_TAGS,
 # FAKE_GH_CORRUPT=<asset>, FAKE_GH_DROP=<asset>, FAKE_GH_CREATE_LOST (creates the draft, then errors), FAKE_GH_PATCH_LOST
 # (publishes, then errors), FAKE_GH_LATEST_FAIL, FAKE_GH_STATE_LOST (after publishing, release lookups fail),
-# FAKE_GH_TAG_SHA=<sha> (the tag a publication creates).
+# FAKE_GH_TAG_SHA=<sha> (the tag a publication creates). Issues and labels (scripts/report-draft-issue.sh) live in
+# state["issues"] and state["labels"]; FAKE_GH_FAIL_ISSUES makes every issue call fail.
 import hashlib, json, os, shutil, subprocess, sys
 state_dir = os.environ["FAKE_GH_STATE"]
 state_file = os.path.join(state_dir, "state.json")
 state = json.load(open(state_file)) if os.path.exists(state_file) else {"releases": [], "next": 100}
 state.setdefault("tags", {})
+state.setdefault("issues", [])
+state.setdefault("labels", [])
 args = sys.argv[1:]
 open(os.path.join(state_dir, "calls.log"), "a").write(" ".join(args) + "\n")
 def save(): json.dump(state, open(state_file, "w"))
@@ -22,6 +25,23 @@ def out(obj):
     sys.stdout.write(r.stdout); sys.stderr.write(r.stderr); sys.exit(r.returncode)
 def find(tag):
     return [r for r in state["releases"] if r["tag_name"] == tag]
+if args[0] == "label" and args[1] == "create":
+    if args[2] in state["labels"]: sys.exit("label exists")
+    state["labels"].append(args[2]); save(); sys.exit(0)
+if args[0] == "issue":
+    if os.environ.get("FAKE_GH_FAIL_ISSUES"): sys.exit("HTTP 502: Bad Gateway")
+    if args[1] == "list":
+        want = opt("--label")
+        out([{"number": i["number"]} for i in state["issues"] if i["state"] == "open" and want in i["labels"]]); sys.exit(0)
+    if args[1] == "create":
+        state["next"] += 1
+        state["issues"].append({"number": state["next"], "state": "open", "title": opt("--title"), "labels": [opt("--label")],
+                                "body": open(opt("--body-file")).read(), "edits": 0})
+        save(); print("https://github.com/o/r/issues/%d" % state["next"]); sys.exit(0)
+    if args[1] == "edit":
+        issue = [i for i in state["issues"] if i["number"] == int(args[2])][0]
+        issue["title"] = opt("--title"); issue["body"] = open(opt("--body-file")).read(); issue["edits"] += 1
+        save(); sys.exit(0)
 if args[:2] == ["release", "create"]:
     tag = args[2]
     if find(tag): sys.exit("release exists")
