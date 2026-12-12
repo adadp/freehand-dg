@@ -22,7 +22,9 @@ from freehand import jobs, mcp, mcp_install, secretstore, session, skill_install
 from freehand.runtime import auth
 
 ROOT = Path(__file__).resolve().parents[1]
-ANDROID_ZIP = Path(os.environ.get("FREEHAND_TEST_SKILL_ZIP", "/workspace/freehand-skills/android-kotlin-skill.zip"))
+# The skill archive is tests/fixtures/android-kotlin-skill.zip of the port repository (not part of the upstream tree this file
+# runs in): Build-FreehandWindows.ps1 points FREEHAND_TEST_SKILL_ZIP at it. Without the variable the test is skipped.
+ANDROID_ZIP = Path(os.environ.get("FREEHAND_TEST_SKILL_ZIP", "") or "FREEHAND_TEST_SKILL_ZIP-not-set")
 
 
 @pytest.fixture(autouse=True)
@@ -408,7 +410,7 @@ def zip_of(files: dict[str, str], links: tuple[str, ...] = ()) -> bytes:
 SKILL = "---\nname: {name}\ndescription: {description}\n---\n\nDo it well.\n"
 
 
-@pytest.mark.skipif(not ANDROID_ZIP.exists(), reason="the Android Kotlin skill archive")
+@pytest.mark.skipif(not ANDROID_ZIP.exists(), reason="FREEHAND_TEST_SKILL_ZIP (the Android Kotlin skill archive) is not set")
 def test_the_android_kotlin_skill_installs_whole_and_is_found_and_removed_whole():
     got = skill_install.preview("android-kotlin-skill.zip", ANDROID_ZIP.read_bytes())
     [skill] = got["skills"]

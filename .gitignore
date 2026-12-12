@@ -2,3 +2,28 @@ node_modules/
 out/
 release-files/
 *.log
+
+# Python and test caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# a failed patch apply, and backups
+*.orig
+*.rej
+*.bak
+*.tmp
+*.swp
+*~
+
+# editors and the OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# local build folders (see README: Build locally)
+freehand-win-build/
+dist/
+release-artifacts/
