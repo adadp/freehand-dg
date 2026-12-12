@@ -15,8 +15,10 @@
 <p align="center"><b><a href="docs/FREEHAND-MANUAL.md">English</a></b> · <a href="docs/FREEHAND-MANUAL.he.md">עברית</a> (the user manual, with the install steps)</p>
 
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
+>
+> **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. Installers and updates are unsigned. Checksums verify integrity against trusted release metadata, not independent publisher identity.
 
-This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds only a patch against an upstream release tag, the build scripts, and GitHub Actions workflows. The installers are on the [Releases](https://github.com/saharben/freehand-windows/releases) page.
+This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/saharben/freehand-windows/releases) page.
 
 Report problems here, not to the FreeHand project.
 
@@ -68,7 +70,7 @@ Shows:
 ### Settings → Appearance → Language → עברית (Hebrew)
 - Translates the interface text, using a table keyed by the English text (`src/freehand/web/i18n-he.js`, read by `i18n.js` the same way as the Chinese table). Names such as Freehand, MCP, GitHub, Git, gh, `SKILL.md`, `AGENTS.md`, Skills and model names stay in English.
 - Also in Hebrew (since 0.1.4-win.2): the desktop menu bar (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand** window (`desktop/windows/language.js`). They follow the page's language and are rebuilt when it changes. The manual has a Hebrew version, [`docs/FREEHAND-MANUAL.he.md`](docs/FREEHAND-MANUAL.he.md): the viewer opens it when the language is Hebrew (English if the file is missing) and lays it out right to left, with code and diagrams left to right.
-- **Not done:** right-to-left layout of the app's page and of the native About and update dialogs (they are laid out left to right, so lines that mix Hebrew and English can look odd), and some longer explanations of the GitHub, MCP and Skills installers. The conversation stays in English. The message box picks its text direction as you type.
+- The main page uses RTL in Hebrew; code, paths and terminals remain left-to-right. Some native recovery dialogs remain left-to-right.
 - **ACP** (`freehand acp`, new in FreeHand v0.1.4) works on Windows since 0.1.4-win.2: a thread reads stdin and writes block, because Windows pipes cannot be polled with `select()`.
 
 ### Settings → GitHub
@@ -91,7 +93,7 @@ Shows:
 3. **Fill in its settings.** Each environment variable, argument and header shows its description. Missing runtimes (Node.js, uv, Docker) are named, with an **Install with winget…** button.
 4. **Review and add.** Nothing runs until you confirm the exact command, the source repository and where secrets go. Freehand then adds the server to `mcp_servers` in `%USERPROFILE%\.freehand\config.json` and test-connects it by listing its tools.
 
-**Where secrets go:** values marked secret are saved in **Windows Credential Manager** as generic credentials named `Freehand/<NAME>`. You can see them under *Control Panel → Credential Manager → Windows Credentials*. `config.json` only holds a reference, `${secret:<NAME>}`, which is read when the server starts. Removing the server removes its secrets. Elsewhere, or with `FREEHAND_SECRET_STORE=file`, secrets go to `%USERPROFILE%\.freehand\secrets.json`, readable only by your account.
+**Where secrets go:** values marked secret are saved in **Windows Credential Manager** as generic credentials named `Freehand/<NAME>`. You can see them under *Control Panel → Credential Manager → Windows Credentials*. `config.json` only holds a reference, `${secret:<NAME>}`, which is read when the server starts. Removing the server removes its secrets. On Windows the plaintext file store is for explicit tests only; normal operation uses Credential Manager and does not silently fall back. On POSIX the file store uses owner-only permissions.
 
 **Config references** you can also write by hand in `config.json`:
 
@@ -152,10 +154,7 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 
 **When it checks:** 15 seconds after the app starts, then every hour while it stays open (and when the computer wakes from sleep, if the last check is an hour old), and whenever you choose **Help → Check for Updates…**. The quiet checks follow the **automatic checks** switch in Settings → General, never overlap a check or a download, stop once an update is downloaded and waiting, and stay silent when nothing is newer or the computer is offline.
 
-**How you're asked:** nothing happens without your say.
-- When a newer release exists, the app asks *"Freehand X is available — Download / Later"*.
-- After the download, it asks *"Restart and install / Later"*.
-- It won't install while tasks or integrated terminals are running.
+**Automatic updates:** checks and downloads are enabled by default. Disable either in Settings → General → Updates. With automatic downloads off, choose Download when offered. Downloaded updates are installed on Restart to update or when quitting, provided the service is idle; busy tasks postpone installation.
 
 **How the download is verified:** the installer is unsigned, so the updater doesn't check an Authenticode signature. electron-updater skips that check when no `publisherName` is configured. It does verify the SHA-512 recorded in `latest.yml`.
 
@@ -181,7 +180,7 @@ Build metadata (`+win.1`) would be ignored by SemVer precedence, and an invented
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`build.yml`](.github/workflows/build.yml) | Manual (upstream tag, default `latest`); called by `release.yml` | First a quick Linux preflight checks that the overlay and the integration patch apply to the exact tag, that the port's Python and JavaScript parse, and that our script tests pass. Then, on `windows-2025` (pinned, with Node.js, uv, Python and PyInstaller at exact versions), it does the following, but never publishes: <ol><li>Clones `microsoft/FreeHand` at the tag and prepares it with `scripts/prepare-source.js`: copies `overlay/` (the files the port adds) and applies `patches/freehand-windows-integration.patch` (its edits to upstream's files).</li><li>Runs the required tests (the Windows port tests, including `freehand acp` over real pipes, and the updater, language and manual tests), and upstream's ACP tests and whole Python suite for information.</li><li>Freezes the CLI (PyInstaller) and builds the NSIS installer with `--publish never`.</li><li>Verifies `latest.yml` against the installer.</li><li>Smoke-tests a silent install: `freehand.exe --version`, the background server (`/api/ping`, `/api/shutdown`), the desktop app's own smoke check, two ordinary starts watched for console windows (`scripts/Watch-ConsoleWindows.ps1`), Settings → Skills driven through the DevTools protocol (`scripts/smoke-skills-ui.js`: Import… and Install… with a .zip), `freehand acp` over pipes (`scripts/smoke-acp.js`), Hebrew in the page and the manual viewer (`scripts/smoke-hebrew-ui.js`, plus pictures of the menu bar and About window), closing the window (it must hide to the tray) and starting again (it must show), then a silent uninstall.</li><li>Uploads the files and logs.</li></ol> |
+| [`build.yml`](.github/workflows/build.yml) | Manual (upstream tag, default `latest`); called by `release.yml` | First a quick Linux preflight checks that the overlay and the integration patch apply to the exact tag, that the port's Python and JavaScript parse, and that our script tests pass. Then, on `windows-2025` (pinned, with Node.js, uv, Python and PyInstaller at exact versions), it does the following, but never publishes: <ol><li>Clones `microsoft/FreeHand` at the tag and prepares it with `scripts/prepare-source.js`: copies `overlay/` (the files the port adds) and applies `patches/freehand-windows-integration.patch` (its edits to upstream's files).</li><li>Runs the required tests (the Windows port tests, including `freehand acp` over real pipes, and the updater, language and manual tests), and upstream's mandatory ACP tests; the remaining full Python suite is informational.</li><li>Freezes the CLI (PyInstaller) and builds the NSIS installer with `--publish never`.</li><li>Verifies `latest.yml` against the installer.</li><li>Smoke-tests a silent install: `freehand.exe --version`, the background server (`/api/ping`, `/api/shutdown`), the desktop app's own smoke check, two ordinary starts watched for console windows (`scripts/Watch-ConsoleWindows.ps1`), Settings → Skills driven through the DevTools protocol (`scripts/smoke-skills-ui.js`: Import… and Install… with a .zip), `freehand acp` over pipes (`scripts/smoke-acp.js`), Hebrew in the page and the manual viewer (`scripts/smoke-hebrew-ui.js`, plus pictures of the menu bar and About window), closing the window (it must hide to the tray) and starting again (it must show), then a silent uninstall.</li><li>Uploads the files and logs.</li></ol> |
 | [`release.yml`](.github/workflows/release.yml) | Manual; called by `watch-upstream.yml` | Runs `build.yml` and verifies again. It then creates the release `v<version>` as a draft and uploads the installer, its `.blockmap`, `latest.yml` and `SHA256SUMS.txt`. It reads the draft back and checks each file's name, size and SHA-256 (re-downloaded). Only then does it publish the release (not a prerelease, marked latest). If anything fails, the job fails and reports the release's confirmed state (draft, published, or unknown) instead of assuming. It refuses an existing release or Git tag and never overwrites, deletes or moves one (`scripts/publish-release.sh`). |
 | [`watch-upstream.yml`](.github/workflows/watch-upstream.yml) | Daily at 04:17 UTC, and manually | Looks up FreeHand's newest release. If no release here was built from it, it runs `release.yml`. If the patch no longer applies, or a test or the build fails, nothing is released, and one issue (label `upstream-build-failure`) is opened or updated with the log tails. If an unresolved draft release is in the way, nothing is built, one issue (label `release-draft-needs-attention`) is opened or updated in place (never one per day), and the run fails until the draft is resolved. |
 
@@ -234,7 +233,7 @@ macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite
 ## Known limits
 
 - The model's shell is MSYS2 bash. Windows paths look like `/c/...` inside it.
-- Persistent MCP servers restart on every call, because Windows Python has no `AF_UNIX`.
+- Windows ACP sessions use an authenticated loopback MCP broker instead of Unix sockets.
 - You can't paste a clipboard image in the terminal UI.
 - The terminal colour theme can't detect the background colour.
 - **The MCP installer runs servers locally:**

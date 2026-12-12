@@ -4,9 +4,7 @@ Unofficial community build. Not affiliated with, sponsored or endorsed by Micros
 FreeHand is Microsoft's project.
 
 FreeHand (https://github.com/microsoft/FreeHand) is Copyright (c) Microsoft Corporation
-and licensed under the MIT License. This repository contains no copy of FreeHand's
-source: it holds a patch against a FreeHand release tag, the scripts and workflows that
-apply it and build a Windows installer, and the installers published as releases.
+and licensed under the MIT License. This repository holds a downstream source overlay, an integration patch against a FreeHand release tag, build scripts and workflows, and Windows installers published as releases.
 
 The Windows port (the patch, scripts and workflows) is Copyright (c) 2026 ADADP AI LTD
 and licensed under the MIT License (see LICENSE).
