@@ -1,11 +1,14 @@
 # Freehand (Unofficial Windows)
 
-[![Latest release](https://img.shields.io/github/v/release/saharben/freehand-windows?label=release)](https://github.com/saharben/freehand-windows/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
-![Unofficial](https://img.shields.io/badge/build-unofficial-orange)
+<p align="center">
+  <a href="https://github.com/saharben/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/saharben/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=FF8A2A"></a>
+  <a href="https://github.com/microsoft/FreeHand"><img alt="Upstream: microsoft/FreeHand" src="https://img.shields.io/badge/upstream-FreeHand-FF4A4A?style=for-the-badge&logo=github&logoColor=white&labelColor=0B0B0C"></a>
+  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0E9FD8?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
+  <a href="NOTICE"><img alt="Unofficial build" src="https://img.shields.io/badge/build-unofficial-D43DD0?style=for-the-badge&labelColor=0B0B0C"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
+</p>
 
-**English** · [עברית](docs/FREEHAND-MANUAL.he.md) (the manual in Hebrew, with the install steps)
+<p align="center"><b>English</b> · <a href="docs/FREEHAND-MANUAL.he.md">עברית</a> (the manual in Hebrew, with the install steps)</p>
 
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
 
