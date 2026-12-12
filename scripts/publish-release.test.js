@@ -204,7 +204,8 @@ test("uploads go to the draft by its id", { skip }, (t) => {
   assert.strictEqual(r.status, 0, r.stderr);
   const ups = r.calls.split("\n").filter((l) => l.includes("/assets?name="));
   assert.strictEqual(ups.length, 4);
-  for (const l of ups) assert.match(l, /--hostname uploads\.github\.com -X POST repos\/o\/r\/releases\/101\/assets\?name=/);
+  for (const l of ups) assert.match(l, /^api -X POST https:\/\/uploads\.github\.com\/repos\/o\/r\/releases\/101\/assets\?name=/);
+  assert.ok(!r.calls.includes("--hostname"), "never asks gh for another host");
 });
 
 test("a state lookup whose listing keeps failing is unknown, not absent", { skip }, (t) => {
@@ -212,6 +213,19 @@ test("a state lookup whose listing keeps failing is unknown, not absent", { skip
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /remote state of v0\.1\.5-win\.9 is UNKNOWN/);
   assert.doesNotMatch(r.stderr, /No release with the tag/);
+});
+
+test("the fake gh refuses a host that does not exist, so a wrong upload URL fails a test", { skip }, (t) => {
+  const f = setup(t);
+  const run = (...args) => spawnSync("gh", args, { encoding: "utf8", env: { ...process.env, PATH: path.join(ROOT, "tests", "fake-gh") + path.delimiter + process.env.PATH, FAKE_GH_STATE: f.state } });
+  const body = path.join(f.root, "body");
+  fs.writeFileSync(body, "x");
+  const wrongHost = run("api", "--hostname", "uploads.github.com", "-X", "POST", "repos/o/r/releases/2/assets?name=a", "--input", body);
+  assert.notStrictEqual(wrongHost.status, 0);
+  assert.match(wrongHost.stderr, /api\.uploads\.github\.com/);
+  assert.notStrictEqual(run("api", "-X", "POST", "repos/o/r/releases/2/assets?name=a", "--input", body).status, 0, "assets are not on api.github.com");
+  assert.notStrictEqual(run("api", "-X", "POST", "https://api.uploads.github.com/repos/o/r/releases/2/assets?name=a", "--input", body).status, 0);
+  assert.notStrictEqual(run("api", "-X", "POST", "https://example.com/repos/o/r/releases/2/assets?name=a", "--input", body).status, 0);
 });
 
 // The fixtures of a test (release files, fake gh state, working folder) are gone once that test has ended.

@@ -26,6 +26,15 @@ summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 fail() { echo "::error::$*" >&2; exit 1; }
 id=""; creating=false
 
+# Uploads one file to release $1 under the name $3. Assets are not on api.github.com: the endpoint is the full URL
+# https://uploads.github.com/repos/<owner>/<repo>/releases/<id>/assets?name=<name>. (gh's --hostname uploads.github.com
+# would ask api.uploads.github.com, which does not exist; that is how the second run of 0.1.5-win.5 failed.) Prints the
+# new asset's JSON. Tested against the real API on a private draft, with the fake gh refusing any other host.
+upload_asset() {
+  gh api -X POST "https://uploads.github.com/repos/$repo/releases/$1/assets?name=$(jq -rn --arg n "$3" '$n | @uri')" \
+    -H "Content-Type: application/octet-stream" --input "$2"
+}
+
 # What GitHub says the release of $tag is now: sets state to draft, published, absent or unknown (and id, once known).
 # Listing lookups are retried a few times with growing waits (5 tries, about 30 s in all), because the list can lag.
 # Retrying only delays an answer; it never turns "not found" into success for anything that publishes.
@@ -80,6 +89,9 @@ report_state() {
 }
 trap 'rc=$?; if [ "$rc" != 0 ] && [ "$creating" = true ]; then report_state; fi' EXIT
 
+# Sourced with PUBLISH_RELEASE_LIB=1, the script only defines its functions (used to try upload_asset against the real API)
+if [ "${PUBLISH_RELEASE_LIB:-}" = 1 ]; then return 0 2>/dev/null || exit 0; fi
+
 for name in "${assets[@]}"; do test -s "$dir/$name" || fail "missing or empty $dir/$name"; done
 
 # Any release with this tag, draft or not. An API failure stops here rather than reading as "none".
@@ -123,9 +135,7 @@ echo "Draft $tag created (id $id)"
 
 # Upload each file to the draft by its id (the asset upload endpoint), not by a tag or a listing
 for name in "${assets[@]}"; do
-  gh api --hostname uploads.github.com -X POST "repos/$repo/releases/$id/assets?name=$(jq -rn --arg n "$name" '$n | @uri')" \
-    -H "Content-Type: application/octet-stream" --input "$dir/$name" > /dev/null ||
-    fail "uploading $name to the draft $id failed"
+  upload_asset "$id" "$dir/$name" "$name" > /dev/null || fail "uploading $name to the draft $id failed"
 done
 
 # Read the draft back: exactly the expected assets, each uploaded, with the local size and SHA-256
