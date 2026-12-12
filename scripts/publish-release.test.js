@@ -45,7 +45,7 @@ function publish(t, env = {}) {
   const r = spawnSync("bash", [path.join(ROOT, "scripts", "publish-release.sh"), t.files], {
     cwd: work, encoding: "utf8",
     env: { ...process.env, PATH: path.join(ROOT, "tests", "fake-gh") + path.delimiter + process.env.PATH, FAKE_GH_STATE: t.state,
-      VERSION, UPSTREAM_TAG: "v0.1.5", GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "abc123", GITHUB_STEP_SUMMARY: "", ...env },
+      PUBLISH_RETRY_DELAYS: "0 0 0 0", VERSION, UPSTREAM_TAG: "v0.1.5", GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "abc123", GITHUB_STEP_SUMMARY: "", ...env },
   });
   const state = JSON.parse(fs.readFileSync(path.join(t.state, "state.json"), "utf8"));
   const calls = fs.existsSync(path.join(t.state, "calls.log")) ? fs.readFileSync(path.join(t.state, "calls.log"), "utf8") : "";
@@ -58,7 +58,9 @@ test("publishes only after every asset is verified, then marks it Latest", { ski
   assert.strictEqual(r.rel.draft, false);
   assert.strictEqual(r.rel.latest, true);
   assert.deepStrictEqual(r.rel.assets.map((a) => a.name).sort(), [EXE, EXE + ".blockmap", "SHA256SUMS.txt", "latest.yml"].sort());
-  assert.match(r.calls, /release create v0\.1\.5-win\.9 -R o\/r --draft --target abc123/);
+  assert.ok(r.calls.includes("api -X POST repos/o/r/releases --input create.json"), r.calls);
+  const created = JSON.parse(fs.readFileSync(path.join(path.dirname(r.notes), "create.json"), "utf8"));
+  assert.deepStrictEqual([created.tag_name, created.draft, created.target_commitish], ["v" + VERSION, true, "abc123"]);
   assert.ok(r.calls.indexOf("-X PATCH") > r.calls.lastIndexOf("releases/assets/"), "published after the downloads");
   assert.strictEqual((r.stdout.match(/^verified /gm) || []).length, 4);
   const notes = fs.readFileSync(r.notes, "utf8");
@@ -87,7 +89,7 @@ for (const kind of ["published", "draft"]) {
     const r = publish(setup(t, kind));
     assert.notStrictEqual(r.status, 0);
     assert.match(r.stderr, /already exists/);
-    assert.ok(!/release (create|upload)|PATCH/.test(r.calls), r.calls);
+    assert.ok(!/(-X POST|release create)|PATCH/.test(r.calls), r.calls);
   });
 }
 
@@ -103,7 +105,7 @@ test("an existing Git tag without a release stops publication, and the tag is le
   const r = publish(f);
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /Git tag v0\.1\.5-win\.9 already exists without a release/);
-  assert.ok(!/release (create|upload)|PATCH/.test(r.calls), r.calls);
+  assert.ok(!/(-X POST|release create)|PATCH/.test(r.calls), r.calls);
   assert.deepStrictEqual(r.state.tags, { ["v" + VERSION]: "0ld5ha" });
   assert.strictEqual(r.state.releases.length, 1);
 });
@@ -117,7 +119,7 @@ test("a failed Git tag lookup is not read as 'no tag'", { skip }, (t) => {
   const r = publish(setup(t), { FAKE_GH_FAIL_TAGS: "1" });
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /could not look up the Git tag/);
-  assert.ok(!/release (create|upload)|PATCH/.test(r.calls), r.calls);
+  assert.ok(!/(-X POST|release create)|PATCH/.test(r.calls), r.calls);
 });
 
 test("publication that GitHub accepted but whose reply was lost is reported as published", { skip }, (t) => {
@@ -161,6 +163,55 @@ test("a published release whose tag is not the expected commit fails loudly, wit
 test("the tag of a successful publication is the expected commit", { skip }, (t) => {
   const r = publish(setup(t));
   assert.strictEqual(r.state.tags["v" + VERSION], "abc123");
+});
+
+test("a release list that lags behind the new draft does not stop publishing", { skip }, (t) => {
+  const r = publish(setup(t), { FAKE_GH_LIST_LAG: "3" });
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.strictEqual(r.rel.draft, false);
+  assert.strictEqual(r.rel.latest, true);
+  assert.strictEqual((r.stdout.match(/^verified /gm) || []).length, 4);
+  assert.ok(!/expected one draft/.test(r.stderr));
+});
+
+test("a draft whose creation reply was lost is found by its tag even when the list lags", { skip }, (t) => {
+  const r = publish(setup(t), { FAKE_GH_CREATE_LOST: "1", FAKE_GH_LIST_LAG: "2" });
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /\(id 101\) is confirmed to be an unpublished draft/);
+  assert.ok(!r.calls.includes("-X PATCH"));
+});
+
+test("a draft that never shows up in the list is reported as absent only after the retries", { skip }, (t) => {
+  const f = setup(t);
+  const r = publish(f, { FAKE_GH_CREATE_LOST: "1", FAKE_GH_LIST_LAG: "99" });
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /No release with the tag v0\.1\.5-win\.9 exists/);
+  const lists = r.calls.split("\n").filter((l) => /^api .*releases\?per_page=100/.test(l)).length;
+  assert.ok(lists >= 6, "1 list before creating plus 5 retries, got " + lists);
+});
+
+test("a create reply without a usable id stops before uploading, and reports the draft by its tag", { skip }, (t) => {
+  const r = publish(setup(t), { FAKE_GH_CREATE_REPLY: "{}" });
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /did not name the new release's id/);
+  assert.match(r.stderr, /\(id 101\) is confirmed to be an unpublished draft/);
+  assert.ok(!/assets\?name=/.test(r.calls), "nothing uploaded");
+  assert.ok(!r.calls.includes("-X PATCH"));
+});
+
+test("uploads go to the draft by its id", { skip }, (t) => {
+  const r = publish(setup(t));
+  assert.strictEqual(r.status, 0, r.stderr);
+  const ups = r.calls.split("\n").filter((l) => l.includes("/assets?name="));
+  assert.strictEqual(ups.length, 4);
+  for (const l of ups) assert.match(l, /--hostname uploads\.github\.com -X POST repos\/o\/r\/releases\/101\/assets\?name=/);
+});
+
+test("a state lookup whose listing keeps failing is unknown, not absent", { skip }, (t) => {
+  const r = publish(setup(t), { FAKE_GH_CREATE_LOST: "1", FAKE_GH_FAIL_LIST_AFTER_CREATE: "1" });
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /remote state of v0\.1\.5-win\.9 is UNKNOWN/);
+  assert.doesNotMatch(r.stderr, /No release with the tag/);
 });
 
 // The fixtures of a test (release files, fake gh state, working folder) are gone once that test has ended.

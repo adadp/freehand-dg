@@ -4,7 +4,9 @@
 #
 # Publishes a verified release folder as the GitHub release v<version>, draft first:
 #   1. refuses if any release (published or draft) or any Git tag already has the name; a failed lookup also stops it;
-#   2. creates the release as a draft with the notes, then uploads exactly the four expected files;
+#   2. creates the release as a draft with the notes (POST /releases, which answers with the new release's id), then
+#      uploads exactly the four expected files to that id. The draft's id comes from the create reply, never from a
+#      listing: GitHub's release list can lag behind a new draft (this is why v0.1.5-win.5's first run stopped);
 #   3. reads the draft back and checks each asset's name, size and SHA-256 (re-downloaded) against the local file;
 #   4. only then publishes it and marks it Latest, and checks that GitHub agrees and that the tag is the expected commit.
 # Any failure stops it. A failed API call does not prove the release is still a draft (GitHub may have acted and the
@@ -25,13 +27,32 @@ fail() { echo "::error::$*" >&2; exit 1; }
 id=""; creating=false
 
 # What GitHub says the release of $tag is now: sets state to draft, published, absent or unknown (and id, once known).
+# Listing lookups are retried a few times with growing waits (5 tries, about 30 s in all), because the list can lag.
+# Retrying only delays an answer; it never turns "not found" into success for anything that publishes.
+retry_delays="${PUBLISH_RETRY_DELAYS:-2 4 8 16}"
+list_by_tag() {
+  local out="" try delay ok=false
+  for try in 1 2 3 4 5; do
+    if out=$(gh api --paginate "repos/$repo/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | [.id, .draft] | @tsv" 2>/dev/null); then
+      ok=true
+      if [ -n "$out" ]; then printf '%s\n' "$out"; return 0; fi
+    else
+      ok=false; out=""
+    fi
+    delay=$(echo "$retry_delays" | cut -d' ' -f"$try")
+    [ "$try" = 5 ] || sleep "${delay:-0}"
+  done
+  printf '%s' "$out"
+  [ "$ok" = true ]   # a lookup that kept failing is an error, never "no release"
+}
+
 remote_state() {
   local out
   state=unknown
   if [ -n "$id" ]; then
     out=$(gh api "repos/$repo/releases/$id" --jq .draft 2>/dev/null) || return 0
   else
-    out=$(gh api --paginate "repos/$repo/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | [.id, .draft] | @tsv" 2>/dev/null) || return 0
+    out=$(list_by_tag) || return 0
     if [ -z "$out" ]; then state=absent; return 0; fi
     [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] || return 0
     id=${out%%$'\t'*}; out=${out##*$'\t'}
@@ -90,14 +111,22 @@ changes=$(awk -v v="## [$VERSION]" 'index($0, v) == 1 { on = 1; next } on && /^#
 if [ -n "${changes//[[:space:]]/}" ]; then printf '\n## Changes\n%s\n' "$changes" >> notes.md; fi
 
 creating=true   # from here on a failure is reported with the release's real remote state
-gh release create "$tag" -R "$repo" --draft --target "$GITHUB_SHA" \
-  --title "Freehand (Unofficial Windows) $VERSION" --notes-file notes.md
-id=$(gh api --paginate "repos/$repo/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id")
-[ "$(printf '%s\n' "$id" | grep -c .)" = 1 ] || { id=""; fail "expected one draft $tag"; }
+jq -n --arg tag "$tag" --arg target "$GITHUB_SHA" --arg name "Freehand (Unofficial Windows) $VERSION" --rawfile body notes.md \
+  '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: true}' > create.json
+# the reply is the created release itself, so its id is known at once; a failed or unreadable reply leaves the id unknown
+created=$(gh api -X POST "repos/$repo/releases" --input create.json) || fail "creating the draft $tag failed or its reply was lost"
+id=$(printf '%s' "$created" | jq -r '.id // empty' 2>/dev/null) || id=""
+[[ "$id" =~ ^[0-9]+$ ]] || { id=""; fail "the create reply did not name the new release's id"; }
+[ "$(printf '%s' "$created" | jq -r .draft)" = true ] || fail "release $id was not created as a draft"
+[ "$(printf '%s' "$created" | jq -r .tag_name)" = "$tag" ] || fail "the new draft $id has the tag $(printf '%s' "$created" | jq -r .tag_name), not $tag"
 echo "Draft $tag created (id $id)"
 
-paths=(); for name in "${assets[@]}"; do paths+=("$dir/$name"); done
-gh release upload "$tag" -R "$repo" "${paths[@]}"
+# Upload each file to the draft by its id (the asset upload endpoint), not by a tag or a listing
+for name in "${assets[@]}"; do
+  gh api --hostname uploads.github.com -X POST "repos/$repo/releases/$id/assets?name=$(jq -rn --arg n "$name" '$n | @uri')" \
+    -H "Content-Type: application/octet-stream" --input "$dir/$name" > /dev/null ||
+    fail "uploading $name to the draft $id failed"
+done
 
 # Read the draft back: exactly the expected assets, each uploaded, with the local size and SHA-256
 gh api "repos/$repo/releases/$id" > release.json
