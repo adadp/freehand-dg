@@ -42,6 +42,15 @@ node --test scripts/prepare-source.test.js
   `git -c core.autocrlf=false -c core.abbrev=7 diff --no-color --no-ext-diff --binary > patches/freehand-windows-integration.patch`
 - **New upstream tag:** if the patch no longer applies, the error names the file and hunk. If upstream adds a file with the same path as an overlay file, preparation stops with a collision.
 
+## Build checks and pins
+
+`build.yml` runs a quick Linux **preflight** before the Windows build. The Windows build needs it and does not start without it.
+
+- **Release notes:** the preflight runs `node scripts/check-whatsnew.js "$VERSION"` for the version being built, so missing or inconsistent What's new or CHANGELOG notes stop the build before any Windows runner starts. (A local `-win.0` build skips the per-version check.)
+- **Source identity:** the preflight clones the upstream tag, records the upstream commit and, after `prepare-source.js`, the prepared tree's git ID (`node scripts/source-identity.js commit|tree --src <checkout>`), and passes both to the build job as outputs. The Windows build clones the tag again and stops with an error if the commit differs, right after the clone, and again if the prepared tree differs, right after preparation. Both happen before `uv sync` and `npm ci`. In CI the IDs are required (`-RequireIdentity`): missing, empty, malformed or different IDs fail the build. A standalone local build can leave them out, and then only prints them; an ID that is given must still be valid and match.
+- **If the two differ:** the tag moved (upstream force-pushed it), or preparation behaves differently on Windows. Do not re-run until you know which; compare the `patch-apply.log` of the preflight and of the build.
+- **Pins** (the versions the 0.1.5-win.4 release build resolved to; change them on purpose, not by accident): runner `windows-2025`, Node.js 22.23.5, uv 0.13.14, Python 3.12.10, PyInstaller 6.22.3, pyinstaller-hooks-contrib 2026.11. The build log lists the tool versions it used (`tool-versions.log`).
+
 ## Parity proof (v0.1.5, December 2026)
 
 Before the switch, the old monolith (`patches/freehand-windows-native.patch`, still in git history) and the new preparation ran on two separate fresh clones of `v0.1.5` (commit `50ffa8842478ff61982d1b2b543fe8486412566c`):

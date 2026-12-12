@@ -31,11 +31,21 @@ param(
   [switch] $InstallMissing,
   [switch] $SkipTests,
   # Also run upstream's whole Python suite, for information only (much of it was written for POSIX)
-  [switch] $FullSuite
+  [switch] $FullSuite,
+  # What the Linux preflight found (CI passes them, with -RequireIdentity). The build stops right after the clone if the
+  # upstream commit differs, and right after the source is prepared if the prepared tree differs, before any dependency is
+  # installed. A standalone local build may leave them out; a value that is given must be a valid, matching ID.
+  [string] $ExpectedUpstreamCommit = "",
+  [string] $ExpectedPreparedTree = "",
+  [switch] $RequireIdentity
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 $PSNativeCommandUseErrorActionPreference = $false
+# Exact versions, the ones the 0.1.5-win.4 release build resolved to, so a new release of one of them cannot change a
+# build unannounced
+$PythonVersion = "3.12.10"
+$PyInstallerPins = @("--with", "pyinstaller==6.22.3", "--with", "pyinstaller-hooks-contrib==2026.11")
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Run([string] $What, [scriptblock] $Block, [string] $Log = "") {
@@ -67,6 +77,11 @@ if (-not $Version) {
   $Version = if ($upstream -match '-') { "$upstream.win.0" } else { "$upstream-win.0" }
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+-([0-9A-Za-z.-]+\.)?win\.\d+$') { throw "Version must look like 0.1.3-win.1, not $Version" }
+if ($RequireIdentity) {
+  foreach ($pair in @(@("ExpectedUpstreamCommit", $ExpectedUpstreamCommit), @("ExpectedPreparedTree", $ExpectedPreparedTree))) {
+    if ($pair[1] -cnotmatch '^[0-9a-f]{40}\z') { throw "-$($pair[0]) is missing or not a 40-digit lowercase hex ID, and -RequireIdentity is set" }
+  }
+}
 
 Step "Checking prerequisites"
 Need git  "Git.Git"           "Install Git for Windows: https://gitforwindows.org/"
@@ -84,12 +99,25 @@ Step "Getting microsoft/FreeHand $Ref"
 $src = Join-Path $WorkDir "FreeHand-$Ref"
 if (Test-Path $src) { Remove-Item -Recurse -Force $src }
 Run "git clone" { git -c core.autocrlf=false -c advice.detachedHead=false clone --quiet --depth 1 --branch $Ref https://github.com/microsoft/FreeHand.git $src }
+# the same check on Linux (preflight) and here: the identity scripts/source-identity.js prints, and enforces when given one
+$identity = Join-Path $repoRoot "scripts\source-identity.js"
+$patchLog = Join-Path $Logs "patch-apply.log"
+Run "Upstream commit check" {
+  $idArgs = @("commit", "--src", $src)
+  if ($ExpectedUpstreamCommit) { $idArgs += @("--expect", $ExpectedUpstreamCommit) }
+  node $identity @idArgs
+} $patchLog
 Push-Location $src
 try {
   Step "Preparing the source: the overlay, then the integration patch"
-  $prepArgs = @("--src", $src, "--patch", $Patch, "--tree-digest")
+  $prepArgs = @("--src", $src, "--patch", $Patch)
   $prepArgs += if ($Overlay) { @("--overlay", $Overlay) } else { @("--no-overlay") }
-  Run "Preparing the source" { node (Join-Path $repoRoot "scripts\prepare-source.js") @prepArgs } (Join-Path $Logs "patch-apply.log")
+  Run "Preparing the source" { node (Join-Path $repoRoot "scripts\prepare-source.js") @prepArgs } $patchLog
+  Run "Prepared tree check" {
+    $idArgs = @("tree", "--src", $src)
+    if ($ExpectedPreparedTree) { $idArgs += @("--expect", $ExpectedPreparedTree) }
+    node $identity @idArgs
+  } $patchLog
 
   # The in-app manual (Help -> Freehand Manual): the viewer's libraries and the manual itself live in this repository, not
   # in the patch, so the patch stays small. They are checked against vendor\manual\SHA256SUMS and copied into the app.
@@ -116,12 +144,24 @@ try {
   Copy-Item (Join-Path $repoRoot "whatsnew\releases.json") (Join-Path $newsDir "releases.json") -Force
 
   $env:PYTHONUTF8 = "1"
-  Step "Installing Python dependencies (uv, Python 3.12)"
-  Run "uv sync" { uv sync --python 3.12 --extra dev } (Join-Path $Logs "uv-sync.log")
+  Step "Installing Python dependencies (uv, Python $PythonVersion)"
+  Run "uv sync" { uv sync --python $PythonVersion --extra dev } (Join-Path $Logs "uv-sync.log")
 
   Step "Installing Node dependencies"
   Push-Location desktop
   try { Run "npm ci" { npm ci --no-audit --no-fund } (Join-Path $Logs "npm-ci.log") } finally { Pop-Location }
+
+  Step "Tool versions"
+  Run "Tool versions" {
+    git --version
+    Write-Output "node $(node --version)"
+    Write-Output "npm $(npm --version)"
+    uv --version
+    uv run --no-sync python --version
+    Write-Output "PyInstaller $(uv run --no-sync @PyInstallerPins python -m PyInstaller --version)"
+    Push-Location desktop
+    try { Write-Output "electron-builder $(npx --no-install electron-builder --version)" } finally { Pop-Location }
+  } (Join-Path $Logs "tool-versions.log")
 
   if (-not $SkipTests) {
     Step "Required tests: the Windows port and the updater"
@@ -139,7 +179,7 @@ try {
   }
 
   Step "Freezing the CLI (PyInstaller)"
-  Run "PyInstaller bundle" { uv run --with pyinstaller python desktop/scripts/bundle-cli.py } (Join-Path $Logs "bundle-cli.log")
+  Run "PyInstaller bundle" { uv run --python $PythonVersion @PyInstallerPins python desktop/scripts/bundle-cli.py } (Join-Path $Logs "bundle-cli.log")
 
   Step "Building the installer (electron-builder, NSIS x64, $Version)"
   Push-Location desktop
