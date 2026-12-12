@@ -1,0 +1,61 @@
+name: Bug report (Windows build)
+description: Something does not work in Freehand (Unofficial Windows)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is an **unofficial** Windows build of Microsoft's FreeHand. Report problems here, not to the FreeHand project, unless the same problem also happens on macOS or Linux.
+        **Do not report security problems here.** Use the Security tab (Report a vulnerability); see SECURITY.md.
+        Do not paste API keys, tokens or other secrets.
+  - type: input
+    id: version
+    attributes:
+      label: Build version
+      description: Help → About Freehand, or the installer's file name.
+      placeholder: 0.1.5-win.5
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: For example Windows 11 24H2 x64 (run winver).
+    validations:
+      required: true
+  - type: dropdown
+    id: git
+    attributes:
+      label: Is Git for Windows installed?
+      description: Freehand needs its bash.exe to run the model's commands.
+      options:
+        - "Yes"
+        - "No"
+        - "Not sure"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Desktop app
+        - Browser (freehand web)
+        - Terminal (freehand)
+        - Installer or updater
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps to reproduce it help most. Add screenshots if they show the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or messages (optional)
+      description: Remove anything private first. Freehand's logs are in %USERPROFILE%\.freehand.
+      render: text

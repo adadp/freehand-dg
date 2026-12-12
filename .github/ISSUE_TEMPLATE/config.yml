@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/saharben/freehand-windows/security/advisories/new
+    about: Report a security problem in the Windows port privately. Do not use a public issue. Problems in FreeHand itself go to Microsoft (https://aka.ms/SECURITY.md).
+  - name: Problem in FreeHand itself (macOS, Linux, or the same on Windows)
+    url: https://github.com/microsoft/FreeHand/issues
+    about: This repository is an unofficial Windows build. Bugs that also happen on macOS or Linux belong to the FreeHand project.
