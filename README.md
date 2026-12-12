@@ -1,14 +1,18 @@
 # Freehand (Unofficial Windows)
 
+<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
+
 <p align="center">
-  <a href="https://github.com/saharben/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/saharben/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=FF8A2A"></a>
+  <a href="https://github.com/saharben/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/saharben/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
   <a href="https://github.com/microsoft/FreeHand"><img alt="Upstream: microsoft/FreeHand" src="https://img.shields.io/badge/upstream-FreeHand-FF4A4A?style=for-the-badge&logo=github&logoColor=white&labelColor=0B0B0C"></a>
-  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0E9FD8?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
-  <a href="NOTICE"><img alt="Unofficial build" src="https://img.shields.io/badge/build-unofficial-D43DD0?style=for-the-badge&labelColor=0B0B0C"></a>
+  <a href="https://pypi.org/project/freehand-ai/"><img alt="PyPI: freehand-ai" src="https://img.shields.io/pypi/v/freehand-ai?style=for-the-badge&logo=pypi&logoColor=white&label=pypi&labelColor=0B0B0C&color=0E9FD8"></a>
+  <a href="#how-its-built-github-actions"><img alt="Python 3.12 (bundled)" src="https://img.shields.io/badge/python-3.12_bundled-D43DD0?style=for-the-badge&logo=python&logoColor=white&labelColor=0B0B0C"></a>
+  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
+  <a href="NOTICE"><img alt="Unofficial build" src="https://img.shields.io/badge/build-unofficial-FF8A2A?style=for-the-badge&labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
-<p align="center"><b>English</b> · <a href="docs/FREEHAND-MANUAL.he.md">עברית</a> (the manual in Hebrew, with the install steps)</p>
+<p align="center"><b><a href="docs/FREEHAND-MANUAL.md">English</a></b> · <a href="docs/FREEHAND-MANUAL.he.md">עברית</a> (the user manual, with the install steps)</p>
 
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
 
@@ -16,32 +20,7 @@ This repository builds and publishes a native Windows x64 installer of [FreeHand
 
 Report problems here, not to the FreeHand project.
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Freehand (Unofficial Windows), main screen in the Dark theme"></a><br>
-      <sub>Dark</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand (Unofficial Windows), main screen in the Light theme"></a><br>
-      <sub>Light</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Freehand (Unofficial Windows), main screen in the CAB Parchment theme"></a><br>
-      <sub>CAB Parchment</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Freehand (Unofficial Windows), main screen in the Omarchy (Tokyo Night) theme"></a><br>
-      <sub>Omarchy (Tokyo Night)</sub>
-    </td>
-  </tr>
-</table>
-
-<p align="center"><sub>The main screen in the four themes (Settings → Appearance → Theme; <b>System</b> follows Windows, light or dark). Click a picture for the full size.</sub></p>
-
-**Contents:** [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+**Contents:** [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
 
 ## Install
 
@@ -139,6 +118,33 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
   - The CI smoke test watches two ordinary starts of the installed app and fails if any console window appears.
 - **The model picker no longer lists the same models twice.** Upstream shows each saved connection as a group. A legacy "OpenAI" connection with no API key falls back to the ChatGPT sign-in, so it listed the same models as the "ChatGPT" connection. A connection that reaches the same service with the same credentials and models as the default one is no longer shown as a group.
 - **Dropdown lists in Settings are readable in dark and light themes.** The options get the theme's opaque colours. Windows painted the open list white, behind the dark theme's light text.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Freehand (Unofficial Windows), main screen in the Dark theme"></a><br>
+      <sub>Dark</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand (Unofficial Windows), main screen in the Light theme"></a><br>
+      <sub>Light</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Freehand (Unofficial Windows), main screen in the CAB Parchment theme"></a><br>
+      <sub>CAB Parchment</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Freehand (Unofficial Windows), main screen in the Omarchy (Tokyo Night) theme"></a><br>
+      <sub>Omarchy (Tokyo Night)</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>The main screen in the four themes (Settings → Appearance → Theme; <b>System</b> follows Windows, light or dark). Click a picture for the full size.</sub></p>
 
 ## Updates
 
