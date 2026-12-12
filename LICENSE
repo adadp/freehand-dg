@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) Microsoft Corporation.
-Copyright (c) 2026 ADADP AI LTD (the Windows port: patches/, scripts/, .github/ and the changes they make)
+Copyright (c) 2026 ADADP AI LTD (the Windows port: patches/, overlay/, scripts/, .github/ and the changes they make)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

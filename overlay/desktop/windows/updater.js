@@ -1,0 +1,195 @@
+// Updates for the unofficial Windows build, the way desktop apps do it: a quiet check at startup and every few hours, a
+// silent download, then a small notice in the page ("Restart to update"); the update is installed when Freehand is
+// restarted from that notice or quit. Help -> Check for Updates… opens the update window (windows/update/) instead.
+// Settings -> General has the two switches (on by default); they are kept in the app's state.json as `updates`.
+//
+// Releases are found the same way as before (the GitHub API's latest release of this repository, desktop/updates.js),
+// and electron-updater reads latest.yml from that release's downloads and checks the installer's SHA-512, so an older
+// build that still has the old flow (0.1.5-win.2) gets this one the way it always did. The local service outlives the
+// app (main.js); it is stopped, once it is idle, before the installer runs, or the installer could not replace it.
+// Copyright (c) 2026 ADADP AI LTD, MIT License.
+"use strict";
+const { publishedReleases, latestRelease, installerNames, installerURL, RELEASES } = require("../updates");
+
+const EVERY_MS = 4 * 60 * 60 * 1000;                     // every four hours while the app is open
+const FIRST_MS = 15 * 1000;                              // and 15 seconds after it starts
+const PHASES = ["idle", "checking", "none", "available", "downloading", "ready", "installing", "error"];
+
+// the two switches, on unless turned off
+function updateSettings(state) {
+  const saved = state && state.updates && typeof state.updates === "object" ? state.updates : {};
+  return { autoCheck: saved.autoCheck !== false, autoDownload: saved.autoDownload !== false };
+}
+
+// a release's notes as plain text, short enough for the window
+function releaseNotes(body) {
+  const text = String(body || "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  return text.length > 4000 ? `${text.slice(0, 4000).trimEnd()}…` : text;
+}
+
+const within = (promise, ms, what) => Promise.race([promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms))]);
+
+function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, releases = publishedReleases,
+  readState, remember, callService, saveDrafts, recoverService = async () => {}, onState = () => {},
+  timers = { setTimeout, clearTimeout, setInterval, clearInterval }, everyMs = EVERY_MS, firstMs = FIRST_MS,
+  scheduled = true }) {
+  let state = { phase: "idle" }, engine = null, failed = null, checking = null, downloading = null;
+  let first = null, every = null, quitHandled = false;
+
+  const settings = () => updateSettings(readState());
+  const view = () => ({ ...state, current: currentVersion, settings: settings() });
+  const about = (s = state) => s.version ? { version: s.version, notes: s.notes || "", url: s.url, download: s.download } : {};
+  function set(next) { state = next; onState(view()); return view(); }
+
+  function updater() {
+    if (!engine) {
+      engine = getUpdater();
+      engine.logger = null;
+      engine.autoDownload = false;
+      // on while it downloads, so electron-updater adds its quit handler when the download is done; off once it is,
+      // and on again only when the service has been stopped for the installer (beforeQuit)
+      engine.autoInstallOnAppQuit = true;
+      engine.allowPrerelease = channel === "preview";
+      engine.channel = "latest";
+      engine.allowDowngrade = false;                      // setting channel allows downgrades in electron-updater
+      engine.on("error", (error) => { failed = error || new Error("Update failed"); });
+      engine.on("download-progress", (p) => {
+        if (state.phase !== "downloading") return;
+        set({ ...state, percent: Math.max(0, Math.min(100, Math.round(Number(p.percent) || 0))),
+          transferred: Number(p.transferred) || 0, total: Number(p.total) || 0 });
+      });
+    }
+    return engine;
+  }
+
+  // interactive: asked for (the window, Help, the tray); otherwise the quiet check, which never interrupts
+  function check({ interactive = false } = {}) {
+    if (["downloading", "ready", "installing"].includes(state.phase)) return Promise.resolve(view());
+    if (checking) return checking;
+    checking = (async () => {
+      const kept = state.phase === "available" ? state : null;
+      set({ phase: "checking", interactive, ...about(kept || {}) });
+      try {
+        const release = latestRelease(await releases(channel), currentVersion, channel);
+        if (!release) return set({ phase: "none", interactive });
+        const version = release.tag_name.slice(1);
+        const info = { version, notes: releaseNotes(release.body), url: `${RELEASES}/tag/${release.tag_name}`,
+          download: installerURL(release, "win32", "x64", "") || `${RELEASES}/tag/${release.tag_name}` };
+        try {
+          failed = null;
+          const eng = updater();
+          // the metadata and the download come from this release, not GitHub's stable-only /latest redirect
+          eng.setFeedURL({ provider: "generic", url: `${RELEASES}/download/${release.tag_name}/`, channel: "latest",
+            useMultipleRangeRequest: false });
+          const found = await eng.checkForUpdates();
+          if (!found || found.updateInfo.version !== version) throw new Error("Missing update metadata");
+          const expected = installerNames(version, "win32", "x64", "")[0];
+          if (!found.updateInfo.files?.some((file) => file.url === expected && typeof file.sha512 === "string")) {
+            throw new Error("Missing update for this computer");
+          }
+          if (found.isUpdateAvailable === false) throw new Error("This update cannot be installed automatically");
+        } catch (error) {
+          return set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...info });
+        }
+        set({ phase: "available", interactive, ...info });
+        if (settings().autoDownload) download();
+        return view();
+      } catch (error) {
+        return set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...about(kept || {}) });
+      } finally { checking = null; }
+    })();
+    return checking;
+  }
+
+  function download() {
+    if (["ready", "installing"].includes(state.phase)) return Promise.resolve(view());
+    if (downloading) return downloading;
+    if (state.phase !== "available") return check({ interactive: true });
+    const info = about();
+    set({ phase: "downloading", ...info, percent: 0, transferred: 0, total: 0 });
+    downloading = (async () => {
+      try {
+        failed = null;
+        const eng = updater();
+        eng.autoInstallOnAppQuit = true;
+        await eng.downloadUpdate();
+        if (failed) throw failed;
+        eng.autoInstallOnAppQuit = false;
+        quitHandled = false;
+        return set({ phase: "ready", ...info });
+      } catch (error) {
+        return set({ phase: "error", reason: "download", detail: String(error.message || error), ...info });
+      } finally { downloading = null; }
+    })();
+    return downloading;
+  }
+
+  // the service must be idle and stopped before the installer replaces it; drafts are saved first
+  async function stopService() {
+    const health = await within(callService("/api/ping"), 5000, "The service check");
+    if (health.busy !== false) return false;
+    await within(saveDrafts(), 5000, "Saving drafts").catch(() => {});
+    await within(callService("/api/shutdown", {}), 10000, "Stopping the service");
+    return true;
+  }
+
+  // Restart to update: install now (silently) and open Freehand again
+  async function restart() {
+    if (state.phase !== "ready") return view();
+    const info = about();
+    let stopped = false;
+    try {
+      if (!(await stopService())) return set({ phase: "ready", ...info, busy: true });
+      stopped = true;
+      set({ phase: "installing", ...info });
+      quitHandled = true;
+      updater().quitAndInstall(true, true);
+      if (failed) throw failed;
+      return view();
+    } catch (error) {
+      quitHandled = false;
+      if (stopped) { try { await recoverService(); } catch { /* Service Health offers recovery */ } }
+      return set({ phase: "ready", ...info, failedToStart: true, detail: String(error.message || error) });
+    }
+  }
+
+  // app.on("before-quit"): a downloaded update is installed as Freehand quits, once the service is idle and stopped;
+  // if it is busy (or does not answer), Freehand quits without it and offers it again next time
+  function beforeQuit(event, quit) {
+    if (state.phase !== "ready" || quitHandled) return false;
+    quitHandled = true;
+    event.preventDefault();
+    (async () => {
+      try { if (await stopService()) updater().autoInstallOnAppQuit = true; } catch { /* quits without installing */ }
+      quit();
+    })();
+    return true;
+  }
+
+  function schedule() {
+    if (first) timers.clearTimeout(first);
+    if (every) timers.clearInterval(every);
+    first = every = null;
+    if (!scheduled || !settings().autoCheck) return false;
+    first = timers.setTimeout(() => { first = null; check(); }, firstMs);
+    every = timers.setInterval(() => check(), everyMs);
+    return true;
+  }
+
+  function configure(changes) {
+    const now = settings(), next = { ...now };
+    if (changes && typeof changes.autoCheck === "boolean") next.autoCheck = changes.autoCheck;
+    if (changes && typeof changes.autoDownload === "boolean") next.autoDownload = changes.autoDownload;
+    remember({ updates: next });
+    if (next.autoCheck !== now.autoCheck) schedule();
+    if (next.autoDownload && !now.autoDownload && state.phase === "available") download();
+    onState(view());
+    return next;
+  }
+
+  return { check, download, restart, beforeQuit, schedule, configure, settings, state: view,
+    stop: () => { if (first) timers.clearTimeout(first); if (every) timers.clearInterval(every); first = every = null; } };
+}
+
+module.exports = { createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };

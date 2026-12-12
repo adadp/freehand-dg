@@ -1,0 +1,63 @@
+/* Two more themes, added by the unofficial Windows build (0.1.5-win.2): CAB Parchment and Omarchy (Tokyo Night).
+   Their palettes are ADADP CAB's own (src/styles/v091-appearance.css, "light" = CAB Parchment, and
+   src/styles/v092-tokyo-night.css, adapted there from Omarchy's Tokyo Night theme). Each one sits on the light or dark
+   base (data-theme), so everything written for that base still applies; data-palette only changes the colours.
+   Copyright (c) 2026 ADADP AI LTD, MIT License. */
+:root[data-palette="cab-parchment"] {
+  --bg: #eee5d5; --side: #e7dcc8; --raised: #f7f1e6; --ink: #182024; --soft: #2f3a3c; --muted: #545c59;
+  --faint: #82705b; --hair: #c8b79d; --hover: rgba(83, 65, 46, .08); --press: rgba(83, 65, 46, .14);
+  --violet: #76561f; --pink: #9b392e; --red: #9b392e; --ok: #00675c; --amber: #76561f; --codebg: #efe4d3;
+  --syntax-keyword: #9b392e; --syntax-string: #00675c; --syntax-number: #234d6a;
+  --syntax-function: #62468f; --syntax-type: #234d6a;
+  --add: #e2ece5; --del: #f5e2da; --select: rgba(0, 103, 92, .18);
+  --shadow: 0 1px 2px #53412e1f, 0 8px 24px #53412e32;
+  --fill: rgba(83, 65, 46, .07); --fill-strong: rgba(83, 65, 46, .13); --thumb: #fffbf4; --accent: #00675c;
+  --link: #00675c; --toast-bg: rgba(24, 32, 36, .94); --toast-ring: rgba(255, 249, 237, .08);
+  --chevron: url("data:image/svg+xml,\
+%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' \
+stroke='%2382705b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E\
+%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  color-scheme: light; accent-color: #00675c;
+}
+:root[data-palette="omarchy"] {
+  --bg: #1a1b26; --side: #13141c; --raised: #24283b; --ink: #c0caf5; --soft: #b4bee6; --muted: #a9b1d6;
+  --faint: #565f89; --hair: #292e42; --hover: rgba(65, 72, 104, .35); --press: rgba(65, 72, 104, .55);
+  --violet: #bb9af7; --pink: #f7768e; --red: #f7768e; --ok: #9ece6a; --amber: #e0af68; --codebg: #13141c;
+  --syntax-keyword: #bb9af7; --syntax-string: #9ece6a; --syntax-number: #e0af68;
+  --syntax-function: #7aa2f7; --syntax-type: #f7768e;
+  --add: color-mix(in srgb, #9ece6a 13%, #1a1b26); --del: color-mix(in srgb, #f7768e 13%, #1a1b26);
+  --select: rgba(122, 162, 247, .28);
+  --shadow: 0 1px 2px #0e0e1470, 0 10px 30px #0e0e1480;
+  --fill: rgba(65, 72, 104, .3); --fill-strong: rgba(65, 72, 104, .5); --thumb: #565f89; --accent: #7aa2f7;
+  --link: #7aa2f7; --toast-bg: rgba(36, 40, 59, .96); --toast-ring: rgba(65, 72, 104, .8);
+  --chevron: url("data:image/svg+xml,\
+%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' \
+stroke='%23a9b1d6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E\
+%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  color-scheme: dark; accent-color: #7aa2f7;
+}
+/* the system's own drop-down list takes the colours given here, so its options stay readable in each theme */
+:root[data-palette] select option, :root[data-palette] select optgroup { background-color: var(--raised); color: var(--ink); }
+:root[data-palette] ::selection { background: var(--select); }
+:root[data-palette="omarchy"] ::placeholder { color: var(--faint); opacity: 1; }
+:root[data-palette="omarchy"] :focus-visible { outline-color: #7aa2f7; }
+:root[data-palette="cab-parchment"] input, :root[data-palette="cab-parchment"] textarea { caret-color: #00675c; }
+
+/* the Windows build's update notice, above the sidebar's footer (update-notice.js) */
+.update-notice { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px;
+  margin: 8px 4px 0; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--hover);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.update-notice .update-text { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  padding-inline-end: 14px; }
+.update-notice .update-text b { color: var(--ink); font-size: 12.5px; font-weight: 600; }
+.update-notice .update-version { color: var(--muted); font-size: 11.5px; direction: ltr; unicode-bidi: isolate; text-align: start; }
+[dir="rtl"] .update-notice .update-version { text-align: right; }
+.update-notice .update-go { grid-column: 1 / -1; justify-self: stretch; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--accent, var(--ink)); background: var(--accent, var(--ink)); color: #fff;
+  font: inherit; font-size: 12.5px; font-weight: 600; }
+.update-notice .update-go:hover { filter: brightness(1.08); }
+.update-notice .update-bar { grid-column: 1 / -1; height: 5px; border-radius: 999px; background: var(--fill, var(--hair)); overflow: hidden; }
+.update-notice .update-bar span { display: block; height: 100%; background: var(--accent, var(--ink)); border-radius: inherit; }
+.update-notice .update-hide { position: absolute; inset-block-start: 4px; inset-inline-end: 6px; border: 0; background: none;
+  color: var(--faint); font-size: 15px; line-height: 1; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
+.update-notice .update-hide:hover { color: var(--ink); background: var(--hover); }

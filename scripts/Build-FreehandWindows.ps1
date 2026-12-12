@@ -5,7 +5,8 @@
   Builds the unofficial native Windows x64 installer of FreeHand (desktop app + frozen CLI), locally or in CI.
 
 .DESCRIPTION
-  Clones microsoft/FreeHand at -Ref, applies patches/freehand-windows-native.patch, runs the required tests,
+  Clones microsoft/FreeHand at -Ref, prepares it with scripts/prepare-source.js (copies overlay/, the files the port adds,
+  then applies patches/freehand-windows-integration.patch, its edits to upstream's files), runs the required tests,
   freezes the CLI with PyInstaller and builds the NSIS installer with electron-builder (--publish never).
   Writes to -OutDir: the installer, its .blockmap, latest.yml (the updater's metadata), SHA256SUMS.txt and logs/.
   Nothing is published or pushed. Unofficial community build; not affiliated with Microsoft.
@@ -21,7 +22,10 @@ param(
   # The app version: <upstream>-win.<n> for releases. Local builds default to <upstream>-win.0, which every release
   # of the same upstream version updates.
   [string] $Version = "",
-  [string] $Patch = (Join-Path $PSScriptRoot "..\patches\freehand-windows-native.patch"),
+  [string] $Patch = (Join-Path $PSScriptRoot "..\patches\freehand-windows-integration.patch"),
+  # The files the port adds, copied in before -Patch is applied. -Overlay "" applies -Patch on its own (for example an
+  # older self-contained patch).
+  [string] $Overlay = (Join-Path $PSScriptRoot "..\overlay"),
   [string] $WorkDir = (Join-Path $env:USERPROFILE "freehand-win-build"),
   [string] $OutDir = "",
   [switch] $InstallMissing,
@@ -51,6 +55,8 @@ function Need($name, $winget, $text) {
 }
 
 $Patch = (Resolve-Path $Patch).Path
+if ($Overlay) { $Overlay = (Resolve-Path $Overlay).Path }
+$repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $WorkDir "release-artifacts" }
 New-Item -ItemType Directory -Force -Path $WorkDir, $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
@@ -80,13 +86,14 @@ if (Test-Path $src) { Remove-Item -Recurse -Force $src }
 Run "git clone" { git -c core.autocrlf=false -c advice.detachedHead=false clone --quiet --depth 1 --branch $Ref https://github.com/microsoft/FreeHand.git $src }
 Push-Location $src
 try {
-  Step "Applying the Windows port patch"
-  Run "Applying the patch" { git -c core.autocrlf=false apply --verbose --whitespace=nowarn $Patch } (Join-Path $Logs "patch-apply.log")
+  Step "Preparing the source: the overlay, then the integration patch"
+  $prepArgs = @("--src", $src, "--patch", $Patch, "--tree-digest")
+  $prepArgs += if ($Overlay) { @("--overlay", $Overlay) } else { @("--no-overlay") }
+  Run "Preparing the source" { node (Join-Path $repoRoot "scripts\prepare-source.js") @prepArgs } (Join-Path $Logs "patch-apply.log")
 
   # The in-app manual (Help -> Freehand Manual): the viewer's libraries and the manual itself live in this repository, not
   # in the patch, so the patch stays small. They are checked against vendor\manual\SHA256SUMS and copied into the app.
   Step "Adding the manual viewer's libraries and the manual"
-  $repoRoot = Split-Path -Parent $PSScriptRoot
   $manualDir = Join-Path $src "desktop\windows\manual"
   $vendorDir = Join-Path $manualDir "vendor"
   New-Item -ItemType Directory -Force -Path $vendorDir | Out-Null

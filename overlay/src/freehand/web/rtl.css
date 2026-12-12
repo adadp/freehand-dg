@@ -1,0 +1,51 @@
+/* Hebrew reads right to left (the unofficial Windows build, 0.1.5-win.2). app.css, workbench.css and panels.css use
+   logical properties (margin-inline-start, inset-inline-end, text-align: start...), so the layout follows dir="rtl" on
+   <html> by itself: the sidebar moves to the right, rows and toolbars run from the right. What is left is here: the few
+   things a direction does not turn by itself, and the islands that always read left to right (code, terminals, paths,
+   commands, diagrams, model names). English and Chinese pages are not touched by anything below. */
+
+/* arrows that point along the line point the other way */
+[dir="rtl"] .i:is([data-icon="chev"], [data-icon="back"], [data-icon="side"], [data-icon="panel"]) { scale: -1 1; }
+/* "›" mirrors itself in right-to-left text (‹), so an open one turns the other way to point down */
+[dir="rtl"] :is(.turn[open] > summary::after, .work[open] > summary::after,
+  .step[data-description][open] > summary::after, .shortcut-settings[open] > summary::before,
+  .d-file[open] > summary::before, #outbox details[open] > summary::before) { transform: rotate(-90deg); }
+/* the drop-down arrow of a select sits at its end */
+[dir="rtl"] select { background-position: left 9px center; }
+[dir="rtl"] dialog.settings select { background-position: left 14px center; }
+/* a switch slides toward the end */
+[dir="rtl"] .switch[aria-checked="true"]::after { transform: translateX(-16px); }
+/* the sidebar and the drawer slide in from their own edges when the window is narrow */
+@media (max-width: 1320px) and (min-width: 761px) {
+  [dir="rtl"] #app.drawer #side { transform: translateX(100%); }
+  [dir="rtl"] #app.drawer.nav #side { transform: none; }
+}
+@media (max-width: 1000px) {
+  [dir="rtl"] #side, [dir="rtl"] #app.noside #side { transform: translateX(100%); }
+  [dir="rtl"] #app.nav #side { transform: none; }
+}
+@keyframes side-in-rtl { from { opacity: 0; transform: translateX(18px); } }
+@keyframes drawer-in-rtl { from { opacity: 0; transform: translateX(-18px); } }
+[dir="rtl"] #drawer { animation-name: drawer-in-rtl; }
+[dir="rtl"] #side.entering { animation-name: side-in-rtl; }
+
+/* islands that read left to right in every language */
+[dir="rtl"] :is(pre, code, kbd, samp, .math, .terminal-screen, .termdock .xterm, .xterm, .cmd:not(.description),
+  .diff, .d-body, .code-bar, .file-name, .commit-row, .path, .mermaid, .model-status, .diagnostic, .raw,
+  input[type="url"], input.mono, textarea.mono, .mono:not(.model-logo)) { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] pre, [dir="rtl"] pre code { text-align: left; }
+[dir="rtl"] :not(pre) > code { unicode-bidi: isolate; }
+/* paths and model names inside right-to-left text keep their own order */
+[dir="rtl"] :is(.where b, .model-name, .model, .cwd, .branch-name) { unicode-bidi: isolate; }
+
+/* what people and the model write: each paragraph takes the direction of its own first letters, in any page language */
+:is(#log .say, #log .you) :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dd, dt, .text) { unicode-bidi: plaintext; text-align: start; }
+#log .you, #log .say > p:only-child { unicode-bidi: plaintext; }
+/* a line cut with an ellipsis ends where its own text ends (an English list in a Hebrew page is cut on its right) */
+[dir="rtl"] .setup-tile .words span { unicode-bidi: plaintext; }
+/* a setting's name and description: each takes the direction of its own text, kept on the right edge, so a version and
+   a path ("2.103.0 · /usr/bin/gh") or a name ("GitHub CLI (gh)") read in their own order */
+[dir="rtl"] .card .what > :is(b, span) { unicode-bidi: plaintext; text-align: right; }
+/* what is typed takes its own direction: a command, a path, an address or JSON reads left to right, Hebrew right to left */
+[dir="rtl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea) { unicode-bidi: plaintext; }
+[dir="rtl"] textarea.wb-code, [dir="rtl"] .wb-command, [dir="rtl"] .wb-log { direction: ltr; text-align: left; }

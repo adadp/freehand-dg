@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.patch -text
 *.ps1 text eol=crlf
+# overlay/ holds upstream-relative files the build copies byte for byte: never convert their line endings
+overlay/** -text

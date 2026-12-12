@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's new in Freehand</title>
+<script src="../shared/boot.js"></script>
+<link rel="stylesheet" href="../shared/palette.css">
+<link rel="stylesheet" href="whatsnew.css">
+</head>
+<body>
+<main id="whatsnew">
+  <header class="identity">
+    <img id="icon" alt="" hidden>
+    <div class="names">
+      <h1 id="heading"></h1>
+      <p id="subtitle" class="detail"></p>
+    </div>
+  </header>
+  <div class="body" id="body">
+    <nav id="versions" aria-label="Release versions" hidden></nav>
+    <article id="article" aria-live="polite"></article>
+  </div>
+  <footer>
+    <label><input id="again" type="checkbox"><span id="again-label"></span></label>
+    <small id="anytime"></small>
+  </footer>
+</main>
+<script src="whatsnew.js"></script>
+</body>
+</html>

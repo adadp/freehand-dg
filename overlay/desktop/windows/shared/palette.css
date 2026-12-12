@@ -1,0 +1,16 @@
+/* The colours of the Windows build's own windows (the manual viewer, About), one set per theme of the page's
+   Settings -> Appearance -> Theme. CAB Parchment and Omarchy (Tokyo Night) are ADADP CAB's palettes
+   (src/styles/v091-appearance.css and src/styles/v092-tokyo-night.css in saharben/adadp-cab).
+   Copyright (c) 2026 ADADP AI LTD, MIT License. */
+:root { color-scheme: light; --bg: #ffffff; --fg: #1d1d22; --muted: #5d5d68; --line: #dcdce3; --soft: #f4f4f8;
+  --link: #0b5cd5; --code-bg: #f1f1f6; --toc-bg: #fafafc; --accent: #2f6fed; --accent-2: #6b3ff2; --on-accent: #ffffff; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0f0f11; --fg: #e8e8ee; --muted: #a0a0ad; --line: #2c2c34;
+  --soft: #18181c; --link: #7db2ff; --code-bg: #1c1c22; --toc-bg: #131316; --accent: #4f8cff; --accent-2: #a48bff;
+  --on-accent: #0f0f11; }
+:root[data-palette="cab-parchment"] { color-scheme: light; --bg: #eee5d5; --fg: #182024; --muted: #545c59;
+  --line: #c8b79d; --soft: #f7f1e6; --link: #00675c; --code-bg: #efe4d3; --toc-bg: #e7dcc8; --accent: #00675c;
+  --accent-2: #76561f; --on-accent: #fff9ed; }
+:root[data-palette="omarchy"] { color-scheme: dark; --bg: #1a1b26; --fg: #c0caf5; --muted: #a9b1d6; --line: #414868;
+  --soft: #24283b; --link: #7aa2f7; --code-bg: #13141c; --toc-bg: #13141c; --accent: #7aa2f7; --accent-2: #bb9af7;
+  --on-accent: #13141c; }
+html { background: var(--bg); }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Freehand</title>
+<script src="../shared/boot.js"></script>
+<link rel="stylesheet" href="../shared/palette.css">
+<link rel="stylesheet" href="about.css">
+</head>
+<body>
+<main id="about" aria-live="polite">
+  <header class="identity">
+    <img id="icon" alt="" hidden>
+    <div class="names">
+      <h1 id="product">Freehand</h1>
+      <span id="version" class="badge" dir="ltr"></span>
+    </div>
+  </header>
+  <dl id="rows"></dl>
+  <p id="built" class="built"></p>
+  <p id="note" class="note" role="note"></p>
+  <div id="copyright" class="copyright"></div>
+  <nav class="links" aria-label="Links">
+    <button type="button" class="link" data-action="repo" id="repo"></button>
+    <button type="button" class="link" data-action="license" id="license"></button>
+    <button type="button" class="link" data-action="third-party" id="third-party"></button>
+  </nav>
+</main>
+<script src="about.js"></script>
+</body>
+</html>

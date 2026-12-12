@@ -1,0 +1,58 @@
+// UNOFFICIAL Windows x64 build of the desktop app: `npx electron-builder --config electron-builder.win.js --win`.
+// Not a Microsoft build. A different appId and product name keep it apart from any future official Windows build.
+// It updates from its own GitHub releases (saharben/freehand-windows), never from Microsoft's: updates.js reads
+// freehandUpdateRepo below, and on Windows electron-updater only ever reads latest.yml from that repository.
+// FREEHAND_WIN_VERSION sets the version (<upstream>-win.<n>, see the repository's README); builds never publish
+// (`--publish never`): a separate release job uploads the installer, its .blockmap and latest.yml.
+const base = require("./package.json").build;
+const NAME = "Freehand (Unofficial Windows)";
+const OWNER = process.env.FREEHAND_WIN_OWNER || "saharben";
+const REPO = process.env.FREEHAND_WIN_REPO || "freehand-windows";
+const VERSION = process.env.FREEHAND_WIN_VERSION;
+// what Help -> About Freehand names as the upstream build (Build-FreehandWindows.ps1 sets both)
+const UPSTREAM = { tag: process.env.FREEHAND_UPSTREAM_TAG || "", commit: process.env.FREEHAND_UPSTREAM_COMMIT || "" };
+if (VERSION !== undefined && !/^\d+\.\d+\.\d+-(?:[0-9A-Za-z.-]+\.)?win\.\d+$/.test(VERSION)) {
+  throw new Error(`FREEHAND_WIN_VERSION must look like 0.1.3-win.1, not ${VERSION}`);
+}
+
+module.exports = {
+  ...base,
+  appId: "io.github.saharben.freehand-windows",
+  productName: NAME,
+  mac: undefined,
+  linux: undefined,
+  // electron-builder writes app-update.yml (resources) and latest.yml (next to the installer) from this
+  publish: [{ provider: "github", owner: OWNER, repo: REPO, releaseType: "release" }],
+  extraMetadata: { productName: NAME, freehandUnofficialWindows: true, freehandUpdateRepo: `${OWNER}/${REPO}`,
+                   freehandUpstream: UPSTREAM, ...(VERSION ? { version: VERSION } : {}) },
+  files: [...base.files.filter((name) => name !== "build/icon-mac.png"), "windows/about.js", "windows/tray.js", "windows/language.js", "windows/manual.js",
+    "windows/manual/**/*", "windows/themes.js", "windows/about/**/*", "windows/shared/**/*",
+    "windows/updater.js", "windows/updatewindow.js", "windows/update/**/*",
+    "windows/startup.js", "windows/whatsnew.js", "windows/whatsnew/**/*"],
+  extraResources: [{ from: "runtime/freehand", to: "freehand", filter: ["**/*"] }],
+  extraFiles: [
+    { from: "../LICENSE", to: "LICENSE.txt" },
+    { from: "windows/NOTICE-UNOFFICIAL.txt", to: "NOTICE-UNOFFICIAL.txt" },
+    { from: "../THIRD_PARTY_NOTICES.md", to: "THIRD_PARTY_NOTICES.txt" },
+    { from: "windows/manual/vendor/LICENSES.txt", to: "THIRD_PARTY_MANUAL_VIEWER.txt" },    // marked, DOMPurify, Mermaid
+  ],
+  directories: { output: "release-win" },
+  win: {
+    target: [{ target: "nsis", arch: ["x64"] }],
+    icon: "build/icon.png",
+    artifactName: "Freehand-Unofficial-Windows-${version}-x64-Setup.${ext}",
+    // a -win.<n> version must still get latest.yml, the file the app asks for, not win.yml
+    detectUpdateChannel: false,
+    // no publisherName: the build is unsigned, so electron-updater skips its Authenticode check and relies on the
+    // SHA-512 in latest.yml
+  },
+  nsis: {
+    oneClick: false,
+    perMachine: false,
+    allowToChangeInstallationDirectory: true,
+    license: "windows/NOTICE-UNOFFICIAL.txt",
+    shortcutName: NAME,
+    uninstallDisplayName: NAME,
+    deleteAppDataOnUninstall: false,
+  },
+};
