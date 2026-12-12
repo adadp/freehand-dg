@@ -2,6 +2,18 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.5-win.5] - 2026-12-12
+
+Still based on FreeHand v0.1.5. Behind-the-scenes release: nothing changes in how the app works. This release is about how the Windows build is prepared, checked and published.
+
+### Changed
+- **Source preparation.** The files the port adds now live in `overlay/` and a single, smaller integration patch changes upstream's own files. `scripts/prepare-source.js` applies both strictly, and refuses unsafe overlay paths before copying anything: paths outside the checkout, symlinks, `.git` and 8.3 short names such as `GIT~1`, Windows device names (`CON`, `NUL`, `CONIN$`, `COM¹` and the rest, also with spaces before the extension), and names that differ from another only in case. The prepared source is identical to the previous build's (tree `888b1e1b2cf321c2d4785a171c6393a429a54b44` for upstream v0.1.5).
+- **Checks before and during the build.** A quick Linux preflight runs first (release notes, source preparation, syntax checks, our own script tests). The Windows build then stops unless its own clone of the upstream tag and its prepared tree are exactly what the preflight saw.
+- **Pinned build tools.** The Windows runner image, Node.js, uv, Python and PyInstaller are pinned to exact versions, and their versions are printed in the log.
+- **Publishing.** A release is created as a draft, every uploaded file's name, size and SHA-256 are checked against the built files, and only then is it published and marked Latest. A failed run reports what GitHub confirms about the release instead of guessing, and an existing release or Git tag is never overwritten.
+- **Upstream watcher.** A failed release lookup now stops the run instead of reading as "no releases"; a leftover draft release stops the daily check and opens (or updates) one tracking issue instead of failing silently.
+- Tests: `scripts/prepare-source.test.js`, `source-identity.test.js`, `publish-release.test.js` and `report-draft-issue.test.js` (with a fake `gh`), and more cases in `next-version.test.js`.
+
 ## [0.1.5-win.4] - 2026-12-11
 
 Still based on FreeHand v0.1.5.

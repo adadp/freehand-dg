@@ -196,6 +196,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.2 | 11 Dec 2026 | Interface release: the Guide opens dark with no white flash, Hebrew for every string, the page right to left in Hebrew, the CAB Parchment and Omarchy (Tokyo Night) themes, and a designed About window |
 | 0.1.5-win.3 | 11 Dec 2026 | Quiet automatic updates (check, background download, Restart to update, install on quit) with two switches in Settings, and an update window instead of message boxes. The Hebrew model selector keeps a space after the icon; About is wider without a Close button |
 | 0.1.5-win.4 | 11 Dec 2026 | **Settings → General → Startup** (start maximized, start in full screen) and the window's place kept better; the **What's new** window after an update and from **Help → What's new**, with the original Freehand's changes and this build's for every release since yours; this manual brought up to date |
+| 0.1.5-win.5 | 12 Dec 2026 | Behind-the-scenes release: how updates are built, checked and published (overlay-based source preparation, source identity checks, pinned build tools, draft-first publishing). No change to how the app works |
 
 ### Where data and secrets live
 

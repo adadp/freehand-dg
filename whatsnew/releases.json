@@ -118,6 +118,19 @@
  },
  "releases": [
   {
+   "version": "0.1.5-win.5",
+   "date": "2026-12-12",
+   "base": "0.1.5",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "changed",
+     "en": "Behind-the-scenes improvements to how updates are built and published; no changes to how the app works.",
+     "he": "שיפורים מאחורי הקלעים באופן שבו העדכונים נבנים ומפורסמים; אין שינוי באופן שבו האפליקציה עובדת."
+    }
+   ]
+  },
+  {
    "version": "0.1.5-win.4",
    "date": "2026-12-11",
    "base": "0.1.5",
