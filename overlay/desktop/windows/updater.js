@@ -49,6 +49,8 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   scheduled = true, clock = Date.now }) {
   let state = { phase: "idle" }, engine = null, failed = null, checking = null, downloading = null;
   let first = null, every = null, quitHandled = false, lastCheckAt = 0;
+  // the version whose metadata electron-updater holds and that passed validMetadata; only that one can be downloaded
+  let validated = null;
 
   const settings = () => updateSettings(readState());
   const view = () => ({ ...state, current: currentVersion, settings: settings() });
@@ -105,6 +107,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
           download: installerURL(release, "win32", "x64", "") || `${RELEASES}/tag/${release.tag_name}` };
         try {
           failed = null;
+          validated = null;                                // the engine is about to hold new, unchecked metadata
           const eng = updater();
           // the metadata and the download come from this release, not GitHub's stable-only /latest redirect
           eng.setFeedURL({ provider: "generic", url: `${RELEASES}/download/${release.tag_name}/`, channel: "latest",
@@ -116,7 +119,10 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
             throw new Error("Missing update for this computer");
           }
           if (found.isUpdateAvailable === false) throw new Error("This update cannot be installed automatically");
+          validated = version;
         } catch (error) {
+          // an update offered earlier is no longer backed by checked metadata, so it stops being offered for download
+          if (silent) return set({ phase: "error", interactive: false, reason: "check", detail: String(error.message || error), ...info });
           return silent ? view() : set({ phase: "error", interactive, reason: "check", detail: String(error.message || error), ...info });
         }
         set({ phase: "available", interactive, ...info });
@@ -133,7 +139,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   function download() {
     if (["ready", "installing"].includes(state.phase)) return Promise.resolve(view());
     if (downloading) return downloading;
-    if (state.phase !== "available") return check({ interactive: true });
+    if (state.phase !== "available" || validated !== state.version) return check({ interactive: true });
     const info = about();
     set({ phase: "downloading", ...info, percent: 0, transferred: 0, total: 0 });
     downloading = (async () => {

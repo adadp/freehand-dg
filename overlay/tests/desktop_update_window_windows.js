@@ -423,3 +423,23 @@ test("metadata rejects extra files, conflicting paths, malformed hashes and size
     {...info,files:[{...file,size:0}]}, {...info,files:[{...file,sha512:"x"}]}])
     assert.equal(validMetadata(bad, info.version, NAME), false);
 });
+
+
+test("an offered update whose newer metadata fails validation can no longer be downloaded", async () => {
+  const win4 = { ...release, tag_name: "v0.1.5-win.4" };
+  let found = [release];
+  const engine = fakeEngine();
+  const good = engine.checkForUpdates;
+  engine.checkForUpdates = async function () {
+    if (found[0] === release) return good.call(this);
+    return { isUpdateAvailable: true, updateInfo: { version: "0.1.5-win.4", files: [{ url: NAME.replace("win.3", "win.4"), sha512: "x", size: 1 }] } };
+  };
+  const a = setup({ saved: { autoDownload: false }, engine, releases: async () => found });
+  await a.updates.check();
+  assert.equal(a.updates.state().phase, "available");
+  found = [win4];
+  a.updates.schedule(); tick(a.timers); await settle(); await settle();   // a quiet check finds win.4 with bad metadata
+  assert.equal(a.updates.state().phase, "error");
+  await a.updates.download();
+  assert.equal(engine.downloads, 0);                        // nothing is downloaded from the unchecked metadata
+});
