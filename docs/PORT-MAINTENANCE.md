@@ -72,7 +72,7 @@ find . -path ./.git -prune -o -type f -print0 | sort -z | xargs -0 sha256sum | s
 | File modes and paths (390 files) | `5e81f345…7aa729f5` | `5e81f345…7aa729f5` |
 | File contents | `6cf2b2fb…6649a668` | `6cf2b2fb…6649a668` |
 
-`--tree-digest` also printed `888b1e1b…a54b44`. The integration patch is byte for byte the monolith's 37 sections for existing files. The 60 overlay files were copied from a tree with the monolith applied.
+`--tree-digest` also printed `888b1e1b…a54b44`. That proof is of the switch itself and of v0.1.5 as of 0.1.5-win.4. 0.1.5-win.5 changes `overlay/desktop/windows/updater.js` (the hourly update check) and adds one hunk to `desktop/main.js` in the integration patch (sleep/wake), so its prepared tree is `224c7233e83fccd2e5c8cba729d4aeeca6dc6895`; the old monolith is no longer a comparison for it. The tree is not recorded anywhere that must be updated: the preflight computes it and the Windows build must reproduce it. The integration patch is byte for byte the monolith's 37 sections for existing files. The 60 overlay files were copied from a tree with the monolith applied.
 
 ## Releases: drafts, failures and tags
 

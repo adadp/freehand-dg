@@ -1,5 +1,5 @@
 // The unofficial Windows build's updates since 0.1.5-win.3 (desktop/windows/updater.js, windows/updatewindow.js,
-// windows/update/): the two switches and their defaults, the quiet schedule, the states the update window shows,
+// windows/update/): the two switches and their defaults, the quiet schedule (15 s after start, then hourly), the states the update window shows,
 // install on restart or quit only once the local service is idle and stopped, and that a build with the old flow
 // (0.1.5-win.2) still finds the new release the way it always did.
 const assert = require("node:assert/strict");
@@ -33,9 +33,9 @@ function fakeEngine({ metadata = true, failDownload = false } = {}) {
   return engine;
 }
 
-function setup({ saved = {}, busy = false, engine = fakeEngine(), found = [release], scheduled = true } = {}) {
+function setup({ saved = {}, busy = false, engine = fakeEngine(), found = [release], scheduled = true, everyMs, releases, clock } = {}) {
   let state = { updates: saved };
-  const calls = [], seen = [], timers = { made: [] };
+  const calls = [], seen = [], timers = { made: [] }, asked = { releases: 0 };
   Object.assign(timers, {
     setTimeout: (fn, ms) => { const id = { fn, ms, kind: "timeout" }; timers.made.push(id); return id; },
     setInterval: (fn, ms) => { const id = { fn, ms, kind: "interval" }; timers.made.push(id); return id; },
@@ -43,11 +43,11 @@ function setup({ saved = {}, busy = false, engine = fakeEngine(), found = [relea
     clearInterval: (id) => { timers.made = timers.made.filter((t) => t !== id); },
   });
   const updates = createWindowsUpdates({ currentVersion: "0.1.5-win.2", channel: "preview", getUpdater: () => engine,
-    releases: async () => found, readState: () => state, remember: (changes) => { state = { ...state, ...changes }; },
+    releases: releases || (async () => { asked.releases += 1; return found; }), everyMs, clock, readState: () => state, remember: (changes) => { state = { ...state, ...changes }; },
     callService: async (route) => { calls.push(route); return route === "/api/ping" ? { busy } : {}; },
     saveDrafts: async () => calls.push("drafts"), recoverService: async () => calls.push("recover"),
     onState: (view) => seen.push(view.phase), timers, scheduled });
-  return { updates, engine, calls, seen, timers, state: () => state };
+  return { updates, engine, calls, seen, timers, asked, state: () => state };
 }
 const settle = () => new Promise((r) => setImmediate(r));
 
@@ -62,11 +62,11 @@ test("both switches are on unless turned off, and are kept in the app's state", 
   assert.deepEqual(state().updates, { autoCheck: true, autoDownload: false });
 });
 
-test("a quiet check at startup and every four hours, only while automatic checks are on", () => {
+test("a quiet check at startup and every hour, only while automatic checks are on", () => {
   const on = setup();
   assert.equal(on.updates.schedule(), true);
   assert.deepEqual(on.timers.made.map((t) => [t.kind, t.ms]), [["timeout", 15000], ["interval", EVERY_MS]]);
-  assert.equal(EVERY_MS, 4 * 60 * 60 * 1000);
+  assert.equal(EVERY_MS, 60 * 60 * 1000);
   on.updates.configure({ autoCheck: false });          // turned off: the timers go
   assert.equal(on.timers.made.length, 0);
   on.updates.configure({ autoCheck: true });
@@ -258,4 +258,156 @@ test("a 0.1.5-win.2 app, with the old flow, still finds 0.1.5-win.3 and its inst
   assert.match(builder, /artifactName: "Freehand-Unofficial-Windows-\$\{version\}-x64-Setup\.\$\{ext\}"/);
   assert.match(builder, /provider: "github"/);
   assert.equal(releaseNotes("x".repeat(5000)).length, 4001);
+});
+
+// The hourly check (0.1.5-win.5). The timers here are fakes: a test runs a tick by calling the timer's function.
+const tick = (ticks) => ticks.made.find((x) => x.kind === "interval").fn();
+const firstCheck = (ticks) => ticks.made.find((x) => x.kind === "timeout").fn();
+const hanging = () => { let release; const gate = new Promise((resolve) => { release = resolve; }); return { gate, release }; };
+
+test("the hourly interval is a constant that a test (or a build) can override", () => {
+  assert.equal(EVERY_MS, 3600000);
+  const custom = setup({ everyMs: 1000 });
+  custom.updates.schedule();
+  assert.deepEqual(custom.timers.made.map((x) => [x.kind, x.ms]), [["timeout", 15000], ["interval", 1000]]);
+});
+
+test("an update that appears while the app is open is found by a later tick, and the Restart notice state follows", async () => {
+  let latest = [];
+  const a = setup({ releases: async () => latest });
+  a.updates.schedule();
+  firstCheck(a.timers); await settle();
+  assert.equal(a.updates.state().phase, "none");
+  latest = [release];                                   // published while the app is running
+  tick(a.timers); await settle(); await settle(); await settle();
+  assert.equal(a.updates.state().phase, "ready");
+  assert.ok(a.seen.includes("downloading") && a.seen.at(-1) === "ready", a.seen.join());
+});
+
+test("the tick follows the automatic-check switch, also one that was turned off after the timer was made", async () => {
+  const off = setup({ saved: { autoCheck: false } });
+  assert.equal(off.updates.schedule(), false);
+  assert.equal(off.timers.made.length, 0);
+  const on = setup();
+  on.updates.schedule();
+  const stale = on.timers.made.find((x) => x.kind === "interval").fn;
+  on.updates.configure({ autoCheck: false });          // the timers are cleared; a tick already queued does nothing
+  stale(); await settle();
+  assert.equal(on.asked.releases, 0);
+  // automatic downloads off: it still looks (to offer the update), and never downloads
+  const manual = setup({ saved: { autoDownload: false } });
+  manual.updates.schedule();
+  tick(manual.timers); await settle(); await settle();
+  assert.equal(manual.updates.state().phase, "available");
+  assert.equal(manual.engine.downloads, 0);
+});
+
+test("a tick never overlaps a check or a download", async () => {
+  const slow = hanging();
+  const a = setup({ releases: async () => { a.asked.releases += 1; await slow.gate; return [release]; } });
+  a.updates.schedule();
+  tick(a.timers); tick(a.timers); tick(a.timers); await settle();
+  assert.equal(a.asked.releases, 1, "one check at a time");
+  slow.release(); await settle(); await settle(); await settle();
+  // a download in progress: the download hangs, ticks do nothing
+  const hold = hanging();
+  const engine = fakeEngine();
+  engine.downloadUpdate = async function () { this.downloads += 1; await hold.gate; };
+  const b = setup({ engine });
+  b.updates.schedule();
+  tick(b.timers); await settle(); await settle();
+  assert.equal(b.updates.state().phase, "downloading");
+  const before = b.asked.releases;
+  tick(b.timers); tick(b.timers); await settle();
+  assert.equal(b.asked.releases, before, "no check while downloading");
+  assert.equal(engine.downloads, 1);
+  hold.release(); await settle(); await settle();
+  assert.equal(b.updates.state().phase, "ready");
+});
+
+test("once an update is downloaded and waiting, the timers are gone and nothing is checked or shown again", async () => {
+  const a = setup();
+  a.updates.schedule();
+  const staleTick = a.timers.made.find((x) => x.kind === "interval").fn;
+  tick(a.timers); await settle(); await settle(); await settle();
+  assert.equal(a.updates.state().phase, "ready");
+  assert.equal(a.timers.made.length, 0, "no timer left");
+  const asked = a.asked.releases, shown = a.seen.length;
+  staleTick(); await a.updates.resumed(); await settle();
+  assert.equal(a.asked.releases, asked);
+  assert.equal(a.seen.length, shown, "the Restart to update notice is not announced again");
+  assert.equal(a.engine.downloads, 1);
+  assert.equal(a.updates.schedule(), false, "scheduling again (a switch change) does not restart them");
+  a.updates.configure({ autoCheck: false }); a.updates.configure({ autoCheck: true });
+  assert.equal(a.timers.made.length, 0);
+});
+
+test("a failed check (offline) is silent and the next hour tries again", async () => {
+  let online = false;
+  const a = setup({ releases: async () => { a.asked.releases += 1; if (!online) throw new Error("getaddrinfo ENOTFOUND api.github.com"); return [release]; } });
+  a.updates.schedule();
+  tick(a.timers); await settle();
+  assert.equal(a.updates.state().interactive, false, "a quiet failure is not an interactive one");
+  assert.equal(a.updates.state().reason, "check");
+  const notice = a.updates.state();
+  assert.ok(!["ready", "available", "downloading"].includes(notice.phase), "nothing for the notice to draw");
+  online = true;
+  tick(a.timers); await settle(); await settle(); await settle();
+  assert.equal(a.updates.state().phase, "ready");
+  assert.equal(a.asked.releases, 2);
+});
+
+test("an offered update stays on screen through quiet checks, even failing ones", async () => {
+  let online = true;
+  const a = setup({ saved: { autoDownload: false }, releases: async () => { a.asked.releases += 1; if (!online) throw new Error("offline"); return [release]; } });
+  a.updates.schedule();
+  tick(a.timers); await settle(); await settle();
+  assert.equal(a.updates.state().phase, "available");
+  const shown = a.seen.length;
+  tick(a.timers); await settle(); await settle();             // same release again: nothing changes, nothing is announced
+  online = false;
+  tick(a.timers); await settle(); await settle();             // offline: still offered
+  assert.equal(a.updates.state().phase, "available");
+  assert.equal(a.seen.length, shown);
+  assert.equal(a.asked.releases, 3);
+});
+
+test("the timers never keep the app alive, and quitting clears them", () => {
+  const a = setup();
+  const unrefs = [];
+  const base = a.timers.setTimeout, baseI = a.timers.setInterval;
+  a.timers.setTimeout = (fn, ms) => Object.assign(base(fn, ms), { unref() { unrefs.push("timeout"); } });
+  a.timers.setInterval = (fn, ms) => Object.assign(baseI(fn, ms), { unref() { unrefs.push("interval"); } });
+  a.updates.schedule();
+  assert.deepEqual(unrefs, ["timeout", "interval"]);
+  assert.equal(a.timers.made.length, 2);
+  assert.equal(a.updates.beforeQuit({ preventDefault() {} }, () => {}), false);   // nothing waiting: quits at once
+  assert.equal(a.timers.made.length, 0, "before-quit clears the timers");
+  const b = setup(); b.updates.schedule(); b.updates.stop();
+  assert.equal(b.timers.made.length, 0);
+});
+
+test("when the computer wakes from sleep it checks if the last check is an interval old", async () => {
+  let time = 1.7e12;                                    // a real clock reads far more than an interval
+  const a = setup({ clock: () => time, everyMs: 3600000, found: [] });   // nothing newer, so it keeps looking
+  a.updates.schedule();
+  await a.updates.resumed(); await settle();
+  assert.equal(a.asked.releases, 1, "never checked yet: check now");
+  time += 10 * 60 * 1000;
+  await a.updates.resumed(); await settle();
+  assert.equal(a.asked.releases, 1, "ten minutes ago: not yet");
+  time += 61 * 60 * 1000;
+  await a.updates.resumed(); await settle();
+  assert.equal(a.asked.releases, 2, "over an hour ago: check");
+  const off = setup({ saved: { autoCheck: false }, clock: () => 9e12 });
+  await off.updates.resumed();
+  assert.equal(off.asked.releases, 0);
+  assert.equal((await setup({ scheduled: false, clock: () => 9e12 }).updates.resumed()).phase, "idle");
+});
+
+test("the app asks the updater on wake-up, and the first check is still 15 seconds after the start", () => {
+  const main = read("desktop", "main.js");
+  assert.match(main, /powerMonitor\.on\("resume", \(\) => \{[^}]*windowsUpdates\(\)\.resumed\(\)/);
+  assert.match(main, /windowsUpdates\(\)\.schedule\(\)/);
+  assert.equal(require("../desktop/windows/updater").FIRST_MS, 15000);
 });

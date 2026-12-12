@@ -15,7 +15,7 @@ index 459835c..d973646 100644
 +/desktop/windows/manual/FREEHAND-MANUAL.he.md
 +/desktop/windows/whatsnew/releases.json
 diff --git a/desktop/main.js b/desktop/main.js
-index 61579e0..de85de2 100644
+index 61579e0..342be96 100644
 --- a/desktop/main.js
 +++ b/desktop/main.js
 @@ -19,7 +19,12 @@ const SMOKE = process.env.FREEHAND_DESKTOP_SMOKE === "1";   // load the page, re
@@ -201,7 +201,7 @@ index 61579e0..de85de2 100644
      };
      win.once("ready-to-show", reveal);
      // a page that failed to load, or never drew, still gets its window
-@@ -326,12 +369,33 @@ if (SMOKE) app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "freeha
+@@ -326,12 +369,35 @@ if (SMOKE) app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "freeha
  if (!app.requestSingleInstanceLock()) {
    app.quit();
  } else {
@@ -225,18 +225,20 @@ index 61579e0..de85de2 100644
 +      if (whatsNewStart.fresh) remember({ whatsNew: news.acknowledged(null, app.getVersion(), false) });   // a new install has nothing to catch up on
 +    }
 +    if (WINDOWS && !SMOKE) {
-+      const { Tray, Notification, autoUpdater } = require("electron");
++      const { Tray, Notification, autoUpdater, powerMonitor } = require("electron");
 +      const image = nativeImage.createFromPath(ICON);
 +      tray = require("./windows/tray").createTray({ app, Tray, Menu, Notification,
 +        image: image.getSize().width > 32 ? image.resize({ width: 32, height: 32, quality: "best" }) : image,
 +        readState, remember, getWindow: () => win, t,
 +        checkUpdates: () => openUpdates(),
 +        onUpdateQuit: (mark) => autoUpdater.on("before-quit-for-update", mark) });
++      // after sleep the hourly ticks may have been missed: check at once if the last check is an hour old (windows/updater.js)
++      if (!DEVELOPMENT) powerMonitor.on("resume", () => { windowsUpdates().resumed(); });
 +    }
      await launchWithRecovery();
    });
  }
-@@ -399,22 +463,23 @@ async function launchWithRecovery() {
+@@ -399,22 +465,23 @@ async function launchWithRecovery() {
          await replayRecovery();
          createWindow(address + (readState().session || ""));
          keepServer(serviceBin);
@@ -267,7 +269,7 @@ index 61579e0..de85de2 100644
    }
  }
  ipcMain.handle("file-thumbnail", async (event, file) => {
-@@ -449,6 +514,43 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
+@@ -449,6 +516,43 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
    recovery.ack(recoveryPath(), changes);
  });
  let installedUpdates = null;
@@ -311,7 +313,7 @@ index 61579e0..de85de2 100644
  async function checkUpdates() {
    if (DEVELOPMENT) return { message: "Updates are available in installed releases, not development builds." };
    if (!installedUpdates) {
-@@ -463,7 +565,7 @@ async function checkUpdates() {
+@@ -463,7 +567,7 @@ async function checkUpdates() {
        channel: metadata.freehandUpdateChannel, macSigned: metadata.freehandMacSigned === true,
        platform: process.platform, arch: app.runningUnderARM64Translation ? "arm64" : process.arch, packageType,
        getUpdater: () => require("electron-updater").autoUpdater,
@@ -320,7 +322,7 @@ index 61579e0..de85de2 100644
        callService, prepareInstall: () => prepareMacInstall(require("electron").autoUpdater),
        recoverService: () => restartService(false), saveDrafts: async () => {
          if (!win || win.isDestroyed()) throw new Error("No window to save");
-@@ -473,10 +575,87 @@ async function checkUpdates() {
+@@ -473,10 +577,87 @@ async function checkUpdates() {
    }
    return installedUpdates();
  }
