@@ -63,7 +63,7 @@ test("the About window is translated line by line, and its facts stay as they we
   const he = lang.dialogOptions(info, "he");
   assert.match(he.title, /אודות Freehand/);
   assert.match(he.detail, /microsoft\/FreeHand v0\.1\.4 \([\u0590-\u05ff]+ abcdef123456\)/);
-  assert.match(he.detail, /https:\/\/github\.com\/saharben\/freehand-windows/);
+  assert.match(he.detail, /https:\/\/github\.com\/adadp\/freehand-windows/);
   assert.match(he.detail, /ADADP AI LTD/);
   assert.equal(he.buttons.length, 4);
   assert.ok(he.buttons.every((b) => HEBREW.test(b)));

@@ -2,6 +2,16 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.5-win.7] - 2026-12-15
+
+Still based on FreeHand v0.1.5. A small alignment release: the repository now lives in the `adadp` organization, the What's new window opened by an update is the full one, and scrollbars look the same everywhere.
+
+### Changed
+- **New home.** The repository moved from `saharben/freehand-windows` to [`adadp/freehand-windows`](https://github.com/adadp/freehand-windows). The README, the manuals, About, the installer notice and the update address point there; installed copies keep finding updates, because GitHub redirects the old address and the app's id (`io.github.saharben.freehand-windows`) is unchanged on purpose, so Windows still sees the update as the same app.
+- **What's new after an update.** It is now the same window as **Help → What's new**: every release listed on the left, the newest selected, the same look. Before, it showed only the releases since your old version and no list.
+- **Scrollbars.** Every scrollbar in the app and in its own windows (What's new, the manual, About, the update window) is now the thin, subtle one of the Settings navigation, with no arrow buttons, in every theme.
+- Tests: the About, manual, updates, language and What's new window tests follow the new owner and the single window.
+
 ## [0.1.5-win.6] - 2026-12-12
 
 Still based on FreeHand v0.1.5. A security hardening release: it makes the places where Freehand handles untrusted input stricter, and it corrects the security and update documentation. It adds no features.

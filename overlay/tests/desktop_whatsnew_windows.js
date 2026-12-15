@@ -114,7 +114,9 @@ test("the window opens hidden in the theme's colour, in Hebrew right to left, an
   const loaded = await handlers["whatsnew-load"](event);
   assert.equal(loaded.words.dir, "rtl");
   assert.equal(loaded.words.showAgain, "להציג שוב בהפעלה הבאה");
-  assert.deepEqual(loaded.view.releases.map((r) => r.version), ["0.1.5-win.4"]);
+  // the same window as Help -> What's new: every release in the left panel, the newest first (and selected by the page)
+  assert.deepEqual(loaded.view.releases.map((r) => r.version), ["0.1.5-win.4", "0.1.5-win.3", "0.1.5-win.1", "0.1.4-win.3"]);
+  assert.equal(loaded.view.mode, "all");
   await assert.rejects(async () => handlers["whatsnew-load"]({ sender: {} }), /Untrusted window/);
   assert.equal(w.visible, false, "shown when its page has drawn");
   await handlers["whatsnew-ready"](event);
@@ -158,7 +160,13 @@ test("every word of the window has Hebrew, and the menu, the page and the build 
   const main = read("desktop", "main.js");
   assert.match(main, /label: t\("What's new"\), click: \(\) => openWhatsNew\(\)/);
   assert.match(main, /whatsNewStart = news\.decide\(readState\(\), app\.getVersion\(\)\)/);
-  assert.match(main, /openWhatsNew\(\{ mode: "since", from: start\.from \}\)/);
+  assert.match(main, /openWhatsNew\(\{ mode: "since", from: start\.from \}\)/);   // still passed: it only says what closing remembers
+  // scrollbars: one thin, arrow-less style, in the page (themes.css) and in the Windows build's own windows (palette.css)
+  assert.match(read("src", "freehand", "web", "themes.css"), /^\* \{ scrollbar-width: thin; scrollbar-color: color-mix\(in srgb, var\(--faint\) 55%, transparent\) transparent; \}$/m);
+  assert.match(read("desktop", "windows", "shared", "palette.css"), /^\* \{ scrollbar-width: thin; scrollbar-color: color-mix\(in srgb, var\(--muted\) 55%, transparent\) transparent; \}$/m);
+  for (const page of ["about/about", "manual/viewer", "update/update", "whatsnew/whatsnew"]) {
+    assert.match(read("desktop", "windows", page + ".html"), /shared\/palette\.css/, page);
+  }
   assert.match(main, /ipcMain\.handle\("open-whats-new"/);
   assert.ok(read("desktop", "preload.js").includes('openWhatsNew: process.platform === "win32"'));
   const builder = read("desktop", "electron-builder.win.js");

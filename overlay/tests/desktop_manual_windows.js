@@ -12,7 +12,7 @@ const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8")
 const manualText = fs.readFileSync(MANUAL_FILE, "utf8");
 
 test("only web and mail links leave the viewer", () => {
-  assert.equal(externalUrl("https://github.com/saharben/freehand-windows"), "https://github.com/saharben/freehand-windows");
+  assert.equal(externalUrl("https://github.com/adadp/freehand-windows"), "https://github.com/adadp/freehand-windows");
   assert.equal(externalUrl("mailto:someone@example.com"), "mailto:someone@example.com");
   for (const bad of ["file:///C:/Windows/System32/cmd.exe", "javascript:alert(1)", "ms-msdt:/id", "#x", "", undefined, "not a url"]) {
     assert.equal(externalUrl(bad), null, String(bad));
@@ -31,8 +31,8 @@ test("the theme is the app's own, or the system's when it follows the system", (
 });
 
 test("heading ids match GitHub's, so every # link of the manual lands somewhere", () => {
-  assert.equal(lib.slug("2. The unofficial Windows build (saharben/freehand-windows)"),
-    "2-the-unofficial-windows-build-saharbenfreehand-windows");
+  assert.equal(lib.slug("2. The unofficial Windows build (adadp/freehand-windows)"),
+    "2-the-unofficial-windows-build-adadpfreehand-windows");
   const next = lib.slugger();
   assert.deepEqual([next("Install"), next("Install"), next("Install")], ["install", "install-1", "install-2"]);
   const next2 = lib.slugger();
@@ -106,6 +106,6 @@ test("the manual renders: sanitized, with every Mermaid block drawn as SVG, offl
   assert.equal(info.theme, "dark");
   assert.match(info.background, /^rgb\(15, 15, 17\)$/);
   assert.equal(info.title, "Freehand: overview and manual");
-  assert.deepEqual(opened, ["https://github.com/saharben/freehand-windows"]);   // the web link went to the browser
+  assert.deepEqual(opened, ["https://github.com/adadp/freehand-windows"]);   // the web link went to the browser
   assert.deepEqual(remote, []);                                                  // and nothing was fetched
 });

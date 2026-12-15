@@ -1,5 +1,6 @@
 // What's new (the unofficial Windows build): a window of its own, designed like About and the update window, that opens
-// on the first launch after an update and from Help -> What's new. It follows ADADP CAB's What's new dialog: the
+// on the first launch after an update and from Help -> What's new. Both open the same window: every release on the
+// left, the newest selected (0.1.5-win.7; before, an update opened only the releases since the old version). It follows ADADP CAB's What's new dialog: the
 // versions on one side, a release's changes on the other, and a footer checkbox, "Show again on next launch", which is
 // off every time the window opens. Closing the window (Esc, the title bar, quitting) acknowledges what was shown: it
 // is not shown again on the next launch, unless that box was ticked.
@@ -22,8 +23,7 @@ const WIDTH = 800, HEIGHT = 580;
 const ASSUMED_FROM = "0.1.5-win.3";
 
 const WORDS = {
-  title: "What's new in Freehand", windowTitle: "What's new", subtitleSince: "Changes since the version you came from.",
-  subtitleAll: "Changes in every release of this Windows build.", versions: "Release versions", loading: "Loading changes…",
+  title: "What's new in Freehand", windowTitle: "What's new", subtitleAll: "Changes in every release of this Windows build.", versions: "Release versions", loading: "Loading changes…",
   upstream: "The original Freehand (Microsoft)", port: "This Windows build",
   upstreamNew: "Freehand {v}, released {d}", upstreamNone: "No changes in the original Freehand: this release is still based on Freehand {v}.",
   portNone: "Nothing was recorded for this release.", unavailable: "The release notes are not available in this build.",
@@ -134,11 +134,13 @@ function createWhatsNewWindow({ BrowserWindow, ipcMain, nativeTheme, getParent, 
   // Esc asks the window to close through here: acknowledged first, then closed
   ipcMain.handle("whatsnew-close", (event) => { trusted(event); acknowledge(); window.close(); return true; });
   return {
-    // mode "since" opens with the releases after `from`, as an update does; "all" lists every release, from the menu
-    async open({ mode = "all", from = null } = {}) {
+    // One window for both ways in (0.1.5-win.7): after an update and from Help -> What's new it lists every release on
+    // the left, the newest one selected. `mode` is still accepted from callers that pass it, and ignored; `from` is
+    // only what closing remembers for "Show again on next launch".
+    async open({ from = null } = {}) {
       if (window && !window.isDestroyed()) { window.show(); window.focus(); return window; }
       again = false; acknowledgedOnce = false;
-      shown = { ...viewFor(data, { language: language(), current: currentVersion, mode, from }), from };
+      shown = { ...viewFor(data, { language: language(), current: currentVersion, mode: "all", from }), from };
       const look = resolveTheme(await pageTheme(), Boolean(nativeTheme?.shouldUseDarkColors));
       const parent = getParent ? getParent() : null;
       window = new BrowserWindow({

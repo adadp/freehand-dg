@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/saharben/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/saharben/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
+  <a href="https://github.com/adadp/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
   <a href="https://github.com/microsoft/FreeHand"><img alt="Upstream: microsoft/FreeHand" src="https://img.shields.io/badge/upstream-FreeHand-FF4A4A?style=for-the-badge&logo=github&logoColor=white&labelColor=0B0B0C"></a>
   <a href="https://pypi.org/project/freehand-ai/"><img alt="PyPI: freehand-ai" src="https://img.shields.io/pypi/v/freehand-ai?style=for-the-badge&logo=pypi&logoColor=white&label=pypi&labelColor=0B0B0C&color=0E9FD8"></a>
   <a href="#how-its-built-github-actions"><img alt="Python 3.12 (bundled)" src="https://img.shields.io/badge/python-3.12_bundled-D43DD0?style=for-the-badge&logo=python&logoColor=white&labelColor=0B0B0C"></a>
@@ -18,7 +18,7 @@
 >
 > **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. Installers and updates are unsigned. Checksums verify integrity against trusted release metadata, not independent publisher identity.
 
-This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/saharben/freehand-windows/releases) page.
+This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-windows/releases) page.
 
 Report problems here, not to the FreeHand project.
 
@@ -27,7 +27,7 @@ Report problems here, not to the FreeHand project.
 ## Install
 
 1. **Install Git for Windows.** It's required: FreeHand runs the model's commands, `!commands` and hooks with its `bash.exe`. Get it from [gitforwindows.org](https://gitforwindows.org/) or run `winget install --id Git.Git -e`.
-2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/saharben/freehand-windows/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
+2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
 3. **Check the download** (recommended). In PowerShell, in the folder with both files, this prints `True` when the installer's SHA-256 is the one in `SHA256SUMS.txt`:
 
    ```powershell
@@ -191,7 +191,7 @@ Permissions are set per job: `contents: read` almost everywhere. `contents: writ
 Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, and [uv](https://docs.astral.sh/uv/). `-InstallMissing` installs them with winget.
 
 ```powershell
-git clone https://github.com/saharben/freehand-windows.git
+git clone https://github.com/adadp/freehand-windows.git
 cd freehand-windows
 powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.5 -InstallMissing
 # -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-Unofficial-Windows-0.1.5-win.0-x64-Setup.exe

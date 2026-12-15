@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const path = require("node:path");
 const { aboutInfo, noticeFiles, showAbout, upstreamOf, DISCLAIMER } = require("../desktop/windows/about.js");
 
-const pkg = { productName: "Freehand (Unofficial Windows)", freehandUpdateRepo: "saharben/freehand-windows",
+const pkg = { productName: "Freehand (Unofficial Windows)", freehandUpdateRepo: "adadp/freehand-windows",
   freehandUpstream: { tag: "v0.1.3", commit: "0123456789abcdef0123456789abcdef01234567" } };
 const versions = { electron: "39.0.0", chrome: "142.0.0.0", node: "22.20.0" };
 
@@ -21,7 +21,7 @@ test("About names both versions, says it is unofficial, links the repository and
   assert.match(info.detail, /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
   assert.ok(info.detail.includes(DISCLAIMER));
   assert.match(DISCLAIMER, /^Unofficial Windows build, not affiliated with Microsoft/);
-  assert.match(info.detail, /https:\/\/github\.com\/saharben\/freehand-windows/);
+  assert.match(info.detail, /https:\/\/github\.com\/adadp\/freehand-windows/);
   assert.match(info.detail, /Electron 39\.0\.0 · Chromium 142\.0\.0\.0 · Node\.js 22\.20\.0/);
   assert.match(info.detail, /Copyright \(c\) Microsoft Corporation, MIT License/);
   assert.match(info.detail, /Copyright \(c\) 2026 ADADP AI LTD, MIT License/);
@@ -31,14 +31,14 @@ test("About names both versions, says it is unofficial, links the repository and
 test("without build metadata the upstream tag comes from the version and a bad repository is not linked", () => {
   const info = aboutInfo({ freehandUpdateRepo: "evil.example/../x y" }, "0.1.4-win.1", {});
   assert.match(info.detail, /microsoft\/FreeHand v0\.1\.4 with/);
-  assert.equal(info.repoUrl, "https://github.com/saharben/freehand-windows");
+  assert.equal(info.repoUrl, "https://github.com/adadp/freehand-windows");
 });
 
 test("each button opens what it says, from the install folder", async () => {
   const dir = path.join("C:", "Users", "sam", "AppData", "Local", "Programs", "freehand");
   const files = noticeFiles(dir);
   assert.equal(files.thirdParty, path.join(dir, "THIRD_PARTY_NOTICES.txt"));
-  for (const [response, expected] of [[0, []], [1, ["url https://github.com/saharben/freehand-windows"]],
+  for (const [response, expected] of [[0, []], [1, ["url https://github.com/adadp/freehand-windows"]],
     [2, [`path ${files.license}`]], [3, [`path ${files.thirdParty}`, `path ${files.chromium}`]]]) {
     const opened = [];
     let shown;
@@ -77,7 +77,7 @@ test("About shows the same facts in its own window, translated, with the Windows
   assert.equal(en.version, "0.1.3-win.2");
   assert.deepEqual(en.rows.map((r) => r[0]), ["Version", "Upstream version", "Repository and updates", "Runtime"]);
   assert.match(en.rows[1][1], /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
-  assert.equal(en.rows[2][1], "https://github.com/saharben/freehand-windows");
+  assert.equal(en.rows[2][1], "https://github.com/adadp/freehand-windows");
   assert.equal(en.note, DISCLAIMER);
   assert.match(en.copyright[0], /Copyright \(c\) 2026 ADADP AI LTD, MIT License/);
   assert.equal(en.close, undefined);                 // no Close button: Esc and the title bar's close button
@@ -115,7 +115,7 @@ test("the About window opens hidden in the theme's colour, wide, at the height o
   await handlers["about-action"](event, "repo");
   await handlers["about-action"](event, "license");
   await handlers["about-action"](event, "third-party");
-  assert.deepEqual(opened, ["url https://github.com/saharben/freehand-windows", `path ${path.join(dir, "NOTICE-UNOFFICIAL.txt")}`,
+  assert.deepEqual(opened, ["url https://github.com/adadp/freehand-windows", `path ${path.join(dir, "NOTICE-UNOFFICIAL.txt")}`,
     `path ${path.join(dir, "THIRD_PARTY_NOTICES.txt")}`]);
   let prevented = false;                              // Esc, before the page has its own listener
   win.webContents.emit("before-input-event", { preventDefault: () => { prevented = true; } }, { type: "keyDown", key: "Escape" });
