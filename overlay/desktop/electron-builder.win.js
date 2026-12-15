@@ -1,12 +1,12 @@
 // UNOFFICIAL Windows x64 build of the desktop app: `npx electron-builder --config electron-builder.win.js --win`.
 // Not a Microsoft build. A different appId and product name keep it apart from any future official Windows build.
-// It updates from its own GitHub releases (saharben/freehand-windows), never from Microsoft's: updates.js reads
+// It updates from its own GitHub releases (adadp/freehand-windows), never from Microsoft's: updates.js reads
 // freehandUpdateRepo below, and on Windows electron-updater only ever reads latest.yml from that repository.
 // FREEHAND_WIN_VERSION sets the version (<upstream>-win.<n>, see the repository's README); builds never publish
 // (`--publish never`): a separate release job uploads the installer, its .blockmap and latest.yml.
 const base = require("./package.json").build;
 const NAME = "Freehand (Unofficial Windows)";
-const OWNER = process.env.FREEHAND_WIN_OWNER || "saharben";
+const OWNER = process.env.FREEHAND_WIN_OWNER || "adadp";
 const REPO = process.env.FREEHAND_WIN_REPO || "freehand-windows";
 const VERSION = process.env.FREEHAND_WIN_VERSION;
 // what Help -> About Freehand names as the upstream build (Build-FreehandWindows.ps1 sets both)
@@ -17,6 +17,8 @@ if (VERSION !== undefined && !/^\d+\.\d+\.\d+-(?:[0-9A-Za-z.-]+\.)?win\.\d+$/.te
 
 module.exports = {
   ...base,
+  // The id stays as it was when the repository lived under saharben: installed copies are recognised by it (the update
+  // keeps their data, shortcuts and uninstall entry). It is an identifier, not an address; do not change it with the owner.
   appId: "io.github.saharben.freehand-windows",
   productName: NAME,
   mac: undefined,

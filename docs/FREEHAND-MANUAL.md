@@ -5,7 +5,7 @@ This manual has four parts: what Freehand is, what the unofficial Windows build 
 ## Contents
 
 1. [What Freehand is](#1-what-freehand-is)
-2. [The unofficial Windows build](#2-the-unofficial-windows-build-saharbenfreehand-windows)
+2. [The unofficial Windows build](#2-the-unofficial-windows-build-adadpfreehand-windows)
 3. [Recommended workflows](#3-recommended-workflows)
 4. [Troubleshooting](#4-troubleshooting)
 
@@ -99,16 +99,16 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 
 ---
 
-## 2. The unofficial Windows build (saharben/freehand-windows)
+## 2. The unofficial Windows build (adadp/freehand-windows)
 
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
 
-Upstream FreeHand supports macOS and Linux. [saharben/freehand-windows](https://github.com/saharben/freehand-windows) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
+Upstream FreeHand supports macOS and Linux. [adadp/freehand-windows](https://github.com/adadp/freehand-windows) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
 
 ### Install
 
 1. **Install Git for Windows**, which is required. Freehand runs the model's commands with its `bash.exe`: `winget install --id Git.Git -e`.
-2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/saharben/freehand-windows/releases/latest).
+2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
 4. **Run the installer.** It isn't code-signed, so SmartScreen shows *"Windows protected your PC"*. Choose **More info**, then **Run anyway**. It installs per user, in a folder you can choose.
 5. **Start Freehand (Unofficial Windows)** from the Start menu and sign in.
@@ -136,9 +136,9 @@ flowchart TD
     IN --> WN["First start of the new version:<br/>What's new opens once"]
 ```
 
-The app only reads releases from saharben/freehand-windows, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and so does quitting Freehand. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
+The app only reads releases from adadp/freehand-windows, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and so does quitting Freehand. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
 
-With automatic downloads off, the notice says **Update available** and offers **Download**. In the update window, **Later** keeps a downloaded update for the next start or quit. After an update, the **What's new** window opens once, by itself, with what changed since the version you came from (see the table below).
+With automatic downloads off, the notice says **Update available** and offers **Download**. In the update window, **Later** keeps a downloaded update for the next start or quit. After an update, the **What's new** window opens once, by itself: the same window as **Help → What's new**, with every release listed on the left and the newest one selected (see the table below).
 
 ### Native port specifics
 
@@ -159,7 +159,7 @@ With automatic downloads off, the notice says **Update available** and offers **
 | About | **Help → About Freehand** | A window of its own with the build's version, the upstream version and commit, the unofficial notice, the copyright, and links to the repository, the licence and the third-party notices. It follows the theme and the language, and closes with `Esc` or the title bar's close button. |
 | Updates | Automatic; **Help → Check for Updates…**; Settings → **General** → **Updates** | Checks quietly 15 seconds after start and then every hour while the app is open (and when the computer wakes from sleep), downloads in the background, and shows **Update ready → Restart to update** in the sidebar; the update is also installed when you quit. **Check for Updates…** opens the update window (checking, up to date, the new version and its notes, progress, restart, or what went wrong). Two switches, both on by default: automatic checks and automatic downloads. |
 | Startup options | Settings → **General** → **Startup** | Two switches, both **off by default**: **Start Freehand maximized** and **Start Freehand in full screen**. They apply at the next start; the window still opens hidden in the theme's colour and appears already maximized or full screen once its page has drawn. They can't both apply: turning one on turns the other off (full screen wins if a settings file has both). `F11` leaves full screen. The window's last ordinary place is remembered, so un-maximizing or leaving full screen puts it back, and a place on a screen that is no longer connected is dropped. |
-| What's new | Opens by itself on the first launch after an update; **Help → What's new**; Settings → **About** → **What's new** | A window like About and the update window (themed, right to left in Hebrew, no flash, closed with `Esc` or the title bar). For every release since the version you came from it lists two sections: **the original Freehand's changes** (shown with the first release based on each upstream version) and **this Windows build's changes** (added, changed, fixed). From the menu it lists every release. The footer checkbox **Show again on next launch** is off each time the window opens; closing the window in any way marks these notes as seen, and only if the box is ticked do they come up again at the next start. A new install shows nothing. |
+| What's new | Opens by itself on the first launch after an update; **Help → What's new**; Settings → **About** → **What's new** | A window like About and the update window (themed, right to left in Hebrew, no flash, closed with `Esc` or the title bar). It lists every release on the left, the newest first and selected, and for the release you pick it shows two sections: **the original Freehand's changes** (shown with the first release based on each upstream version) and **this Windows build's changes** (added, changed, fixed). It looks and works the same whether it opened by itself after an update or from the menu. The footer checkbox **Show again on next launch** is off each time the window opens; closing the window in any way marks these notes as seen, and only if the box is ticked do they come up again at the next start. A new install shows nothing. |
 | Freehand Manual | **Help → Freehand Manual** (`F1`), or Settings → **Freehand Manual** → **Open the manual** | Opens this manual in a window of its own. It works offline: the Markdown viewer and its Mermaid diagrams are bundled with the app, nothing is loaded from the internet. The Contents list on the left and the `#` links jump within the page, web links open in your default browser, and the colours follow the app's theme (the window opens in it, with no white flash). |
 | Hebrew | Settings → **Appearance** → **Language** → **עברית** | Translates the interface text (sidebar, settings, panels, buttons, tooltips). Names such as Freehand, MCP, GitHub, Git, gh, `SKILL.md` and `AGENTS.md` stay in English. The desktop menus (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand** window follow the language too, and the menus change at once when you switch. Since 0.1.5-win.2 the whole page is laid out right to left, the sidebar on the right, and it changes at once when you switch. Code, paths, terminals and diagrams stay left to right, and each chat message follows its own text, so an English reply reads left to right. The manual opens in Hebrew (`FREEHAND-MANUAL.he.md`), right to left; it falls back to English if the file is missing. In the model list and in the model chip beside the send button, a model's brand icon keeps a space before its name, in Hebrew and English alike. |
 | Themes | Settings → **Appearance** → **Theme** | Besides System, Light and Dark: **CAB Parchment**, a warm paper theme, and **Omarchy (Tokyo Night)**, a dark blue one, both with the colours of the ADADP CAB application. They colour the page, Settings, the dropdowns, the manual and its diagrams, and About. |
@@ -198,6 +198,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.4 | 11 Dec 2026 | **Settings → General → Startup** (start maximized, start in full screen) and the window's place kept better; the **What's new** window after an update and from **Help → What's new**, with the original Freehand's changes and this build's for every release since yours; this manual brought up to date |
 | 0.1.5-win.5 | 12 Dec 2026 | The app now checks for updates every hour while it is open (it was every four hours), and after sleep. Behind the scenes: how updates are built, checked and published (overlay-based source preparation, source identity checks, pinned build tools, draft-first publishing). No change to how the app works |
 | 0.1.5-win.6 | 12 Dec 2026 | Security hardening: remote MCP servers cannot receive your credentials at another address or over plain HTTP, adding an MCP server installs exactly what you confirmed, stricter skill imports, Windows secrets only in Credential Manager, stricter update metadata checks, and clearer notes that installers are unsigned. No new features |
+| 0.1.5-win.7 | 15 Dec 2026 | The repository moved to **adadp/freehand-windows** (links, About and the update address now point there; installed copies keep updating). The **What's new** window after an update is now the same full window as **Help → What's new**, with every release on the left. Every scrollbar in the app and its windows is now the thin, subtle one of the Settings navigation. No other changes |
 
 ### Where data and secrets live
 
@@ -284,7 +285,7 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 
 1. Do nothing: the app checks quietly 15 seconds after it starts and then every hour while it is open, and downloads a new release in the background (both switches are in Settings → **General** → **Updates**). To look now, use **Help → Check for Updates…**.
 2. When the download is ready, a notice above the sidebar's footer says **Update ready**. Choose **Restart to update**, or just quit Freehand: the update is installed then. It waits while tasks or terminals are running, and your drafts are saved first. With automatic downloads off, the notice says **Update available** and offers **Download**.
-3. After the update, **What's new** opens once with what changed since your version. Open it again from **Help → What's new**.
+3. After the update, **What's new** opens once, listing every release with the newest selected. Open it again from **Help → What's new**.
 4. Check the version in **Help → About Freehand**.
 
 ---

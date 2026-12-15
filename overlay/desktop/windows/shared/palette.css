@@ -14,3 +14,6 @@
   --soft: #24283b; --link: #7aa2f7; --code-bg: #13141c; --toc-bg: #13141c; --accent: #7aa2f7; --accent-2: #bb9af7;
   --on-accent: #13141c; }
 html { background: var(--bg); }
+/* Scrollbars (0.1.5-win.7): thin, with no arrow buttons and a transparent track, the thumb in the window's muted colour.
+   This is the style of the Settings navigation in the main window (themes.css says the same there), in every window. */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent; }

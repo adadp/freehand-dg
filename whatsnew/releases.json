@@ -118,6 +118,29 @@
  },
  "releases": [
   {
+   "version": "0.1.5-win.7",
+   "date": "2026-12-15",
+   "base": "0.1.5",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "changed",
+     "en": "The What's new window that opens after an update is now the same full window as Help → What's new: every release is listed on the left, with the newest selected.",
+     "he": "חלון מה חדש שנפתח אחרי עדכון הוא עכשיו אותו חלון מלא כמו עזרה ← מה חדש: כל הגרסאות מופיעות ברשימה שבצד, והחדשה ביותר נבחרת."
+    },
+    {
+     "kind": "changed",
+     "en": "Every scrollbar in the app and its windows now looks like the thin, subtle one in the Settings navigation, with no arrow buttons.",
+     "he": "כל פסי הגלילה באפליקציה ובחלונות שלה נראים עכשיו כמו הפס הדק והעדין שבתפריט ההגדרות, בלי חיצים."
+    },
+    {
+     "kind": "changed",
+     "en": "The project moved to github.com/adadp/freehand-windows. Links, About and the update address point there; installed copies keep updating without any action.",
+     "he": "הפרויקט עבר אל github.com/adadp/freehand-windows. הקישורים, אודות וכתובת העדכונים מצביעים לשם; עותקים מותקנים ממשיכים להתעדכן בלי שום פעולה."
+    }
+   ]
+  },
+  {
    "version": "0.1.5-win.6",
    "date": "2026-12-12",
    "base": "0.1.5",

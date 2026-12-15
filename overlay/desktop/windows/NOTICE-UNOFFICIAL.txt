@@ -5,9 +5,9 @@ FreeHand is Microsoft's project.
 
 This is an unofficial native Windows build of the Freehand desktop app and CLI, made
 from the MIT-licensed source at https://github.com/microsoft/FreeHand with a community
-Windows port patch applied (https://github.com/saharben/freehand-windows). Do not report
+Windows port patch applied (https://github.com/adadp/freehand-windows). Do not report
 problems with this build to the Freehand project; use
-https://github.com/saharben/freehand-windows/issues instead.
+https://github.com/adadp/freehand-windows/issues instead.
 
 Freehand is Copyright (c) Microsoft Corporation and is licensed under the MIT License
 (see LICENSE.txt, installed next to this file). The Windows port changes are
@@ -16,7 +16,7 @@ Copyright (c) 2026 ADADP AI LTD and are offered under the same MIT License.
 What differs from the official macOS and Linux builds:
 - Commands the model runs use Git for Windows' bash.exe, which must be installed
   separately (https://gitforwindows.org/).
-- Updates come from https://github.com/saharben/freehand-windows/releases, never from
+- Updates come from https://github.com/adadp/freehand-windows/releases, never from
   Microsoft's release feeds. Automatic checks and downloads are enabled by default and configurable in Settings. Downloaded updates install on restart or quit when the service is idle.
 - The installer and the app are not code-signed, so Windows SmartScreen warns on first
   run. Updates are checked against the SHA-512 published with each release.

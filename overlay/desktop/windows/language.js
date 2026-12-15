@@ -113,7 +113,7 @@ const HE = {
   "The service check timed out": "בדיקת השירות לא הגיבה בזמן", "Saving drafts timed out": "שמירת הטיוטות לא הסתיימה בזמן",
   "Stopping the service timed out": "עצירת השירות לא הסתיימה בזמן",
   // the What's new window (windows/whatsnew.js, 0.1.5-win.4)
-  "What's new in Freehand": "מה חדש ב-Freehand", "Changes since the version you came from.": "שינויים מאז הגרסה שממנה עדכנתם.",
+  "What's new in Freehand": "מה חדש ב-Freehand",
   "Changes in every release of this Windows build.": "שינויים בכל הגרסאות של גרסת Windows הזו.",
   "Release versions": "גרסאות", "Loading changes…": "טוען שינויים…",
   "The original Freehand (Microsoft)": "Freehand המקורי (Microsoft)", "This Windows build": "גרסת Windows הזו",

@@ -21,7 +21,7 @@ function upstreamOf(version) {
 
 function aboutInfo(pkg, version, versions = process.versions) {
   const repo = /^[\w.-]+\/[\w.-]+$/.test(pkg.freehandUpdateRepo || "") ? pkg.freehandUpdateRepo
-    : "saharben/freehand-windows";
+    : "adadp/freehand-windows";
   const upstream = pkg.freehandUpstream || {};
   const tag = upstream.tag || `v${upstreamOf(version)}`;
   const commit = /^[0-9a-f]{7,40}$/.test(upstream.commit || "") ? upstream.commit.slice(0, 12) : "";

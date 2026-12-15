@@ -60,7 +60,7 @@
 
   function render() {
     $("heading").textContent = words.title;
-    $("subtitle").textContent = view.mode === "all" ? words.subtitleAll : words.subtitleSince;
+    $("subtitle").textContent = words.subtitleAll;
     $("versions").setAttribute("aria-label", words.versions);
     $("again-label").textContent = words.showAgain;
     $("anytime").textContent = words.anytime;
