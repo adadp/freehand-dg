@@ -22,7 +22,11 @@
   <p id="spinner" class="spinner" hidden><span></span><span></span><span></span></p>
   <section id="notes-box" class="notes-box" hidden>
     <h2 id="notes-title"></h2>
-    <div id="notes" class="notes" dir="auto"></div>
+    <div class="notes-frame">
+      <div id="notes-scroll" class="notes-scroll" role="region" aria-labelledby="notes-title" tabindex="0">
+        <div id="notes" class="notes" dir="auto"></div>
+      </div>
+    </div>
   </section>
   <p id="note" class="note" role="note" hidden></p>
   <p id="error-detail" class="error-detail" dir="auto" hidden></p>

@@ -2,6 +2,11 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## Unreleased
+
+### Fixed
+- **Software update.** The release-notes pane uses the shared slim scrollbar, clear of the rounded card edge. It keeps its scroll position while the download progresses.
+
 ## [0.1.5-win.8] - 2026-12-15
 
 Still based on FreeHand v0.1.5. This release fixes scrollbar styling and layout.

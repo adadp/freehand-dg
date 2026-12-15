@@ -227,6 +227,24 @@ const HEBREW = "/[\\u0590-\\u05ff]/";
       check(`the update window draws "${s.phase}" and it fits (${lang})`, fits === true);
       await quick(shot(win, `update-${lang}-${s.phase}.png`), 8000);
     }
+    const longNotes = Array.from({ length: 30 }, (_, i) => `- Release note ${i + 1}`).join("\n");
+    const download = { phase: "downloading", version: "0.1.6-win.1", notes: longNotes, percent: 20 };
+    const scroll = await quick(win.evaluate(`(() => {
+      window.freehandUpdateRender(${JSON.stringify(download)});
+      const pane = document.querySelector("#notes-scroll");
+      const first = document.querySelector("#notes > p");
+      pane.scrollTop = 80;
+      const before = pane.scrollTop;
+      window.freehandUpdateRender(${JSON.stringify({ ...download, percent: 42 })});
+      const css = getComputedStyle(pane, "::-webkit-scrollbar");
+      return { before, after: pane.scrollTop, focusable: pane.tabIndex === 0,
+        same: first === document.querySelector("#notes > p"), dir: getComputedStyle(pane).direction,
+        progress: document.querySelector("#amount").textContent.includes("42%"),
+        themed: css.width === "5px" && getComputedStyle(pane, "::-webkit-scrollbar-button").display === "none" };
+    })()`), 3000) || {};
+    check(`long update notes keep their ${lang === "he" ? "RTL" : "LTR"} scrollbar and reading position during download`,
+      scroll.before > 0 && scroll.before === scroll.after && scroll.same && scroll.focusable && scroll.progress && scroll.themed
+      && scroll.dir === (lang === "he" ? "rtl" : "ltr"), JSON.stringify(scroll));
     check(`the update window closes with Escape (${lang})`, await escClose(win, /update\.html/));
   };
   await updatesPart("he");

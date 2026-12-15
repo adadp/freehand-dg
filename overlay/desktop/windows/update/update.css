@@ -21,8 +21,11 @@ h1 { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.3; }
 @media (prefers-reduced-motion: reduce) { .spinner span { animation: none; opacity: .7; } .bar span { transition: none; } }
 .notes-box { display: flex; flex-direction: column; gap: 6px; }
 h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-.notes { max-height: 200px; overflow-y: auto; padding: 8px 12px; overflow-wrap: anywhere;
-  background: var(--soft); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; unicode-bidi: plaintext; text-align: start; }
+.notes-frame { padding: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
+/* Keep the shared scrollbar clear of the rounded card edge. The pane follows the window’s
+   direction; only the notes text below derives its direction from the release. */
+.notes-scroll { max-height: 186px; overflow-y: auto; }
+.notes { padding: 2px 5px; overflow-wrap: anywhere; font-size: 13px; unicode-bidi: plaintext; text-align: start; }
 .note { margin: 0; padding: 10px 12px; border-inline-start: 3px solid var(--accent-2); background: var(--soft); border-radius: 6px; }
 .error-detail { margin: 0; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
 footer { margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }

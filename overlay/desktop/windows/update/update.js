@@ -4,7 +4,7 @@
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
-  let words = null;
+  let words = null, shownNotes, shownVersion;
   const act = (name) => window.freehandUpdate.action(name).catch(() => {});
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") act("close"); });
   // a version or an amount inside a right-to-left sentence keeps its own order
@@ -39,7 +39,7 @@
     $("update").dataset.phase = phase;
     const show = (id, on) => { $(id).hidden = !on; };
     let heading = "", detail = "", note = "", buttons = [];
-    show("progress", false); show("spinner", false); show("notes-box", false); show("error-detail", false);
+    show("progress", false); show("spinner", false); show("error-detail", false);
     if (phase === "checking") {
       heading = words.checking; detail = words.checkingDetail; show("spinner", true);
     } else if (phase === "none") {
@@ -65,8 +65,14 @@
       if (s.detail) { $("error-detail").textContent = s.detail; show("error-detail", true); }
       buttons = [button("openDownload", "open-download", "link"), button("retry", s.reason === "download" ? "download" : "check", "primary")];
     }
-    if (s.notes && ["available", "downloading", "ready"].includes(phase)) {
-      $("notes").replaceChildren(...notesLines(s.notes)); show("notes-box", true);
+    const hasNotes = Boolean(s.notes) && ["available", "downloading", "ready"].includes(phase);
+    show("notes-box", hasNotes);
+    // Progress events carry the same notes. Keep their DOM and scroll position while reading.
+    if (hasNotes && (s.notes !== shownNotes || s.version !== shownVersion)) {
+      $("notes").replaceChildren(...notesLines(s.notes));
+      $("notes-scroll").scrollTop = 0;
+      shownNotes = s.notes;
+      shownVersion = s.version;
     }
     $("heading").textContent = heading;
     $("detail").textContent = detail; show("detail", Boolean(detail));
