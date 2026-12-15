@@ -2,18 +2,24 @@
    Settings -> Appearance -> Theme. CAB Parchment and Omarchy (Tokyo Night) are ADADP CAB's palettes
    (src/styles/v091-appearance.css and src/styles/v092-tokyo-night.css in saharben/adadp-cab).
    Copyright (c) 2026 ADADP AI LTD, MIT License. */
-:root { color-scheme: light; --bg: #ffffff; --fg: #1d1d22; --muted: #5d5d68; --line: #dcdce3; --soft: #f4f4f8;
+:root { color-scheme: light; --bg: #ffffff; --fg: #1d1d22; --muted: #5d5d68; --faint: #a1a1aa; --line: #dcdce3; --soft: #f4f4f8;
   --link: #0b5cd5; --code-bg: #f1f1f6; --toc-bg: #fafafc; --accent: #2f6fed; --accent-2: #6b3ff2; --on-accent: #ffffff; }
-:root[data-theme="dark"] { color-scheme: dark; --bg: #0f0f11; --fg: #e8e8ee; --muted: #a0a0ad; --line: #2c2c34;
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0f0f11; --fg: #e8e8ee; --muted: #a0a0ad; --faint: #6b6b75; --line: #2c2c34;
   --soft: #18181c; --link: #7db2ff; --code-bg: #1c1c22; --toc-bg: #131316; --accent: #4f8cff; --accent-2: #a48bff;
   --on-accent: #0f0f11; }
-:root[data-palette="cab-parchment"] { color-scheme: light; --bg: #eee5d5; --fg: #182024; --muted: #545c59;
+:root[data-palette="cab-parchment"] { color-scheme: light; --bg: #eee5d5; --fg: #182024; --muted: #545c59; --faint: #82705b;
   --line: #c8b79d; --soft: #f7f1e6; --link: #00675c; --code-bg: #efe4d3; --toc-bg: #e7dcc8; --accent: #00675c;
   --accent-2: #76561f; --on-accent: #fff9ed; }
-:root[data-palette="omarchy"] { color-scheme: dark; --bg: #1a1b26; --fg: #c0caf5; --muted: #a9b1d6; --line: #414868;
+:root[data-palette="omarchy"] { color-scheme: dark; --bg: #1a1b26; --fg: #c0caf5; --muted: #a9b1d6; --faint: #565f89; --line: #414868;
   --soft: #24283b; --link: #7aa2f7; --code-bg: #13141c; --toc-bg: #13141c; --accent: #7aa2f7; --accent-2: #bb9af7;
   --on-accent: #13141c; }
 html { background: var(--bg); }
-/* Scrollbars (0.1.5-win.7): thin, with no arrow buttons and a transparent track, the thumb in the window's muted colour.
-   This is the style of the Settings navigation in the main window (themes.css says the same there), in every window. */
-* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent; }
+/* Electron on Windows can retain the arrow buttons with scrollbar-width: thin.
+   Style both axes explicitly. Keep the native controls in Windows contrast themes. */
+@media (forced-colors: none) {
+  *::-webkit-scrollbar { width: 5px; height: 5px; }
+  *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--faint) 55%, transparent); border-radius: 999px; }
+  *::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--faint) 85%, transparent); }
+  *::-webkit-scrollbar-button { display: none; }
+}

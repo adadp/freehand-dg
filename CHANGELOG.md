@@ -2,6 +2,14 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.5-win.8] - 2026-12-15
+
+Still based on FreeHand v0.1.5. This release fixes scrollbar styling and layout.
+
+### Fixed
+- **Scrollbars.** Slim, arrow-free scrollbars now render throughout the app and its own windows, not just Settings. Windows contrast themes keep their native scrollbars.
+- **What's new.** The details scrollbar sits against the window edge, with more space between the release list and its scrollbar.
+
 ## [0.1.5-win.7] - 2026-12-15
 
 Still based on FreeHand v0.1.5. A small alignment release: the repository now lives in the `adadp` organization, the What's new window opened by an update is the full one, and scrollbars look the same everywhere.

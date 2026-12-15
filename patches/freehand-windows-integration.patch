@@ -1821,7 +1821,7 @@ index 93ec412..c6a5ec8 100644
                  sys.stdout.write("\x1b[?1049h")
                  sys.stdout.flush()
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index 41b8477..25cad39 100644
+index 41b8477..8d02059 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -61,6 +61,13 @@ stroke='%239b9ba4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -2147,7 +2147,7 @@ index 41b8477..25cad39 100644
  .turn[open] { border-bottom: 1px solid var(--hair); padding-bottom: 10px; margin-bottom: 16px; }
  .turn > .body { max-height: min(320px, 50vh); overflow: auto; overscroll-behavior: contain;
 -                scrollbar-width: thin; padding-right: 10px; }
-+                scrollbar-width: thin; padding-inline-end: 10px; }
++                padding-inline-end: 10px; }
  /* Work opens directly onto readable steps, not another command-count disclosure. */
  .work.cmds > summary { display: none; }
  
@@ -2168,7 +2168,7 @@ index 41b8477..25cad39 100644
                                               bottom: -12px; background: var(--hair); }
  .step.failed::before { border-color: var(--red); background: var(--red); }
  .step.running::before { border-color: var(--pink); background: var(--pink);
-@@ -508,7 +515,7 @@ code.math.display.m-src { display: block; text-align: left; padding: 8px 12px; b
+@@ -508,14 +515,14 @@ code.math.display.m-src { display: block; text-align: left; padding: 8px 12px; b
  .step[data-description] > summary::after { content: "›"; color: var(--faint); align-self: center;
                                           transition: transform .12s; }
  .step[data-description][open] > summary::after { transform: rotate(90deg); }
@@ -2177,6 +2177,14 @@ index 41b8477..25cad39 100644
  .step[open] .cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
  .step .status { font-size: 12px; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
  .step.failed .status { color: var(--red); }
+ .step.running .status { color: var(--pink); }
+ .step pre { font: 12px/1.55 var(--mono); background: var(--codebg); border: 1px solid var(--hair);
+             border-radius: 8px; padding: 8px 12px; margin: 2px 0 8px; max-height: min(200px, 35vh); overflow: auto;
+-            overscroll-behavior: contain; scrollbar-width: thin;
++            overscroll-behavior: contain;
+             white-space: pre-wrap; overflow-wrap: anywhere; color: var(--soft); }
+ .step pre:empty { display: none; }
+ .step.shell::before { border-color: var(--ink); }
 @@ -534,7 +541,7 @@ code.math.display.m-src { display: block; text-align: left; padding: 8px 12px; b
  
  .receipt, .note { font-size: 12.5px; color: var(--faint); margin-top: 8px; margin-bottom: 8px; display: flex;
@@ -2438,9 +2446,12 @@ index 41b8477..25cad39 100644
  .timeline-marks { position: relative; max-height: 100%; width: 100%; overflow-y: auto;
                    overscroll-behavior: contain; scrollbar-width: none; padding: 3px 0; }
  /* dots for single turns and short bars for folded runs, on a pitch timeline.js counts with (DOT, BAR) */
-@@ -949,7 +956,7 @@ dialog.picture .picture-error { color: inherit; }
+@@ -947,9 +954,9 @@ dialog.picture .picture-error { color: inherit; }
+ .timeline-title { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3;
+                   -webkit-box-orient: vertical; overflow-wrap: anywhere; flex-shrink: 0; }
  .timeline-meta { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; flex-shrink: 0; }
- .timeline-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+-.timeline-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
++.timeline-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain;
                   max-height: 280px; margin: 0 -4px; padding: 2px 4px; }
 -.timeline-row { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left;
 +.timeline-row { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: start;
@@ -2568,7 +2579,17 @@ index 41b8477..25cad39 100644
    background: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%),
                linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
  input[type="search"]::-webkit-search-cancel-button:hover { color: var(--ink); }
-@@ -1255,19 +1262,19 @@ dialog.settings::backdrop { background: rgba(8, 8, 12, .55); -webkit-backdrop-fi
+@@ -1227,9 +1234,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { color: var(--ink); }
+ /* "New session" is where you are only while no session is open; otherwise it is one more place to go */
+ .new { background: none; color: var(--soft); }
+ .new[aria-current="page"] { background: var(--press); color: var(--ink); }
+-/* scrollbars in the page's greys where the system does not overlay its own */
+-#log, #sessions, #drawer-body, .tabs .pane, .tabs nav, .palette-results, .pop, .menu { scrollbar-width: thin;
+-  scrollbar-color: color-mix(in srgb, var(--faint) 55%, transparent) transparent; }
+ /* the reduced-motion rule above comes before these in the file; said again so it still wins */
+ @media (prefers-reduced-motion: reduce) {
+   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+@@ -1255,19 +1259,19 @@ dialog.settings::backdrop { background: rgba(8, 8, 12, .55); -webkit-backdrop-fi
  dialog.settings[open] { display: flex; flex-direction: column; }
  .settings-select { display: none; }
  dialog.settings .tabs { flex: 1; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
@@ -2591,7 +2612,7 @@ index 41b8477..25cad39 100644
  .page-head h2 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.022em;
    color: var(--ink); }
  .page-head p { margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); white-space: normal; }
-@@ -1276,7 +1283,7 @@ dialog.settings .pane { margin-top: 40px; padding: 0; overflow: visible; display
+@@ -1276,7 +1280,7 @@ dialog.settings .pane { margin-top: 40px; padding: 0; overflow: visible; display
  dialog.settings .pane .workbench, dialog.settings .settings-more .workbench { display: block; padding: 0; }
  .settings-more { margin-top: 40px; }
  .settings-more:first-child { margin-top: 0; }
@@ -2600,7 +2621,7 @@ index 41b8477..25cad39 100644
    color: var(--muted); z-index: 1; transition: background-color .12s ease, color .12s ease; }
  .settings-close:hover { background: var(--fill); color: var(--ink); }
  .settings-close .i { width: 18px; height: 18px; }
-@@ -1298,19 +1305,19 @@ dialog.settings .fine-print { font-size: 12.5px; color: var(--faint); }
+@@ -1298,19 +1302,19 @@ dialog.settings .fine-print { font-size: 12.5px; color: var(--faint); }
  dialog.settings :is(.card, .wb-field, .appearance-row) { display: flex; align-items: center; gap: 20px;
    min-height: 64px;
    margin: 0; padding: 14px 20px; background: var(--set-card); border: 1px solid var(--set-line);
@@ -2624,7 +2645,7 @@ index 41b8477..25cad39 100644
    font-variant-numeric: tabular-nums; }
  dialog.settings .card .has { display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
    color: var(--muted);
-@@ -1325,7 +1332,7 @@ dialog.settings .card.link .what b { font-weight: 400; color: var(--muted); font
+@@ -1325,7 +1329,7 @@ dialog.settings .card.link .what b { font-weight: 400; color: var(--muted); font
  dialog.settings .card.link:hover .what b { color: var(--ink); }
  dialog.settings .card.link > .i { color: var(--faint); width: 15px; height: 15px; }
  dialog.settings .card .count { color: var(--muted); font-size: 13px; }
@@ -2633,7 +2654,7 @@ index 41b8477..25cad39 100644
  dialog.settings div.tools { font: 12px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
    margin: 0; padding: 0 20px; background: var(--set-card); border: 1px solid var(--set-line); border-top: 0; }
  dialog.settings div.tools:empty { display: none; }
-@@ -1339,7 +1346,7 @@ dialog.settings .wb-field:has(textarea) { flex-direction: column; align-items: s
+@@ -1339,7 +1343,7 @@ dialog.settings .wb-field:has(textarea) { flex-direction: column; align-items: s
  dialog.settings .appearance-row > span { flex: 1; font-weight: 500; }
  
  /* controls in a row: pills of one height */
@@ -2642,7 +2663,7 @@ index 41b8477..25cad39 100644
    border: 0; border-radius: 10px; background-color: var(--fill); background-position: right 14px center;
    color: var(--ink); font-size: 13.5px; flex: none; cursor: pointer; transition: background-color .12s ease; }
  dialog.settings select:hover { background-color: var(--fill-strong); }
-@@ -1349,7 +1356,7 @@ dialog.settings :is(input[type="text"], input[type="number"], input[type="passwo
+@@ -1349,7 +1353,7 @@ dialog.settings :is(input[type="text"], input[type="number"], input[type="passwo
    transition: border-color .12s ease, box-shadow .12s ease, background-color .12s ease; }
  dialog.settings :is(input[type="text"], input[type="number"], input[type="password"], input[type="url"]):hover {
    background: var(--fill-strong); }
@@ -2651,7 +2672,7 @@ index 41b8477..25cad39 100644
  dialog.settings textarea { width: 100%; min-height: 104px; margin: 0; padding: 11px 14px;
    border: 1px solid var(--hair); border-radius: 14px; background: var(--bg); color: var(--ink);
    font: 12.5px/1.6 var(--mono); resize: vertical; }
-@@ -1382,19 +1389,19 @@ dialog.settings .seg button.glyph .i { display: block; width: 17px; height: 17px
+@@ -1382,19 +1386,19 @@ dialog.settings .seg button.glyph .i { display: block; width: 17px; height: 17px
  .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
    clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
  .settings-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 18px; }
@@ -2676,7 +2697,7 @@ index 41b8477..25cad39 100644
    color: var(--faint); transition: transform .15s; }
  dialog.settings details.more-settings[open] > summary .i { transform: rotate(90deg); }
  /* what it holds sits in the same card: its rows lose their own frame and keep a line between them */
-@@ -1410,7 +1417,7 @@ dialog.settings .keys-button.recording { box-shadow: var(--ring); background: va
+@@ -1410,7 +1414,7 @@ dialog.settings .keys-button.recording { box-shadow: var(--ring); background: va
  .switch { position: relative; flex: none; width: 40px; height: 24px; border-radius: 999px;
    background: var(--fill-strong);
    transition: background-color .18s ease; }
@@ -2685,7 +2706,7 @@ index 41b8477..25cad39 100644
    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .06);
    transition: transform .2s cubic-bezier(.3, .7, .4, 1); }
  .switch[aria-checked="true"] { background: var(--accent); }
-@@ -1428,13 +1435,13 @@ dialog.settings .keys-button.recording { box-shadow: var(--ring); background: va
+@@ -1428,13 +1432,13 @@ dialog.settings .keys-button.recording { box-shadow: var(--ring); background: va
    dialog.settings :is(.progress-scope, .suggestion-scope) { flex-direction: column; align-items: stretch; gap: 8px; }
    dialog.settings :is(.progress-scope, .suggestion-scope) select { width: 100%; max-width: none; min-width: 0; }
    dialog.settings { width: calc(100vw - 16px); height: calc(100dvh - 16px); border-radius: 14px; }
@@ -2701,7 +2722,7 @@ index 41b8477..25cad39 100644
  }
  /* usage: one quiet card, the total large, the period as bars under it, then the models ranked */
  dialog.settings .usage-overview { position: relative; overflow: hidden; border-radius: 16px;
-@@ -1516,7 +1523,7 @@ dialog.settings .usage-limit-hint code { font: 12px/1.5 var(--mono); padding: 4p
+@@ -1516,7 +1520,7 @@ dialog.settings .usage-limit-hint code { font: 12px/1.5 var(--mono); padding: 4p
  dialog.settings .usage-limit-group > .fine-print { margin: 12px 0 0; }
  dialog.settings .usage-limit-group > .fine-print a { color: var(--accent); }
  dialog.settings .usage-stat { padding: 14px 24px 16px; min-width: 0; }
@@ -2710,7 +2731,7 @@ index 41b8477..25cad39 100644
  dialog.settings .usage-stat span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap;
    overflow: hidden; text-overflow: ellipsis; }
  dialog.settings .usage-stat b { display: block; margin-top: 4px; font-size: 15px; font-weight: 500;
-@@ -1547,9 +1554,9 @@ dialog.settings .usage-model .what b { display: block; font-size: 13.5px; font-w
+@@ -1547,9 +1551,9 @@ dialog.settings .usage-model .what b { display: block; font-size: 13.5px; font-w
    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
  dialog.settings .usage-model .what span { display: block; margin-top: 2px; font-size: 12px; color: var(--muted);
    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2722,7 +2743,7 @@ index 41b8477..25cad39 100644
    font-variant-numeric: tabular-nums; }
  @media (max-width: 760px) {
    dialog.settings .usage-models { grid-template-columns: minmax(0, 1fr); justify-items: center;
-@@ -1560,7 +1567,7 @@ dialog.settings .usage-model .amount { text-align: right; font-size: 13.5px; fon
+@@ -1560,7 +1564,7 @@ dialog.settings .usage-model .amount { text-align: right; font-size: 13.5px; fon
    dialog.settings .usage-total b { font-size: 34px; }
    dialog.settings .usage-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
    dialog.settings .usage-stat { padding: 12px 18px 14px; }
@@ -2731,7 +2752,7 @@ index 41b8477..25cad39 100644
    dialog.settings .usage-stat:nth-child(n + 3) { border-top: 1px solid var(--hair); }
    dialog.settings .usage-chart .axis { padding: 10px 18px 0; }
  }
-@@ -1575,10 +1582,10 @@ dialog.settings .usage-model .amount { text-align: right; font-size: 13.5px; fon
+@@ -1575,10 +1579,10 @@ dialog.settings .usage-model .amount { text-align: right; font-size: 13.5px; fon
  .pop.models .model-groups button .name { flex: 1; }
  .pop.models :is(.model-list, .model-groups) button .source { flex: none; font-size: 11.5px; color: var(--faint);
    white-space: nowrap; }
@@ -2746,7 +2767,7 @@ index 41b8477..25cad39 100644
  .pop.models .model-heading { font-size: 11.5px; font-weight: 500; color: var(--faint); margin: 8px 10px 3px; }
  .pop.models .seg { background: var(--fill); border-radius: 9px; }
  .pop.models .seg button.on { background: var(--thumb); box-shadow: 0 1px 2px rgba(0, 0, 0, .1),
-@@ -1651,17 +1658,17 @@ dialog.settings .model-conn .chevron { flex: none; width: 15px; height: 15px; co
+@@ -1651,17 +1655,17 @@ dialog.settings .model-conn .chevron { flex: none; width: 15px; height: 15px; co
  dialog.settings .model-conn.open .chevron { transform: rotate(180deg); }
  dialog.settings .card .what .svc-line .state.ok { color: var(--ok); }
  /* an open connection's own rows: set in a little, on a slightly deeper ground, so they read as its */
@@ -2769,7 +2790,7 @@ index 41b8477..25cad39 100644
    border: 1px solid var(--set-line); border-radius: 14px; background: var(--set-card); color: var(--ink);
    transition: border-color .12s ease, background-color .12s ease, transform .12s ease; }
  dialog.settings .service-tile:hover { border-color: color-mix(in srgb, var(--ink) 22%, transparent);
-@@ -1690,7 +1697,7 @@ dialog.settings .card.svc { gap: 14px; min-height: 60px; }
+@@ -1690,7 +1694,7 @@ dialog.settings .card.svc { gap: 14px; min-height: 60px; }
  dialog.settings .card .what .svc-line { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; }
  dialog.settings .card .what .svc-line > span { display: inline-flex; margin: 0; min-width: 0; }
  dialog.settings .card .what .svc-line .has { color: var(--soft); flex: none; }
@@ -2778,7 +2799,7 @@ index 41b8477..25cad39 100644
    color: var(--faint); font-family: var(--sans); }
  dialog.settings .card .what .svc-detail { color: var(--muted); overflow: hidden; text-overflow: ellipsis;
    white-space: nowrap; display: block; }
-@@ -1700,7 +1707,7 @@ dialog.settings .card:is(:hover, :focus-within) .reveal { opacity: 1; }
+@@ -1700,7 +1704,7 @@ dialog.settings .card:is(:hover, :focus-within) .reveal { opacity: 1; }
  dialog.settings .card.svc .btn.remove:hover { color: var(--red);
    background: color-mix(in srgb, var(--red) 9%, transparent); }
  dialog.settings .svc-default { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px;
@@ -2787,7 +2808,7 @@ index 41b8477..25cad39 100644
    color: var(--soft); background: var(--fill); }
  dialog.settings .svc-default .i { width: 13px; height: 13px; stroke-width: 2.4; color: var(--ok); }
  dialog.settings .card.svc.current { background: var(--set-card); }
-@@ -1710,23 +1717,23 @@ dialog.settings .connection-row[tabindex]:hover { background: color-mix(in srgb,
+@@ -1710,23 +1714,23 @@ dialog.settings .connection-row[tabindex]:hover { background: color-mix(in srgb,
  dialog.settings .connection-row[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
  dialog.settings .connection-row.selected { background: color-mix(in srgb, var(--ink) 5%, var(--set-card)); }
  dialog.settings .card .what .svc-line .state { flex: none; color: var(--soft); font-size: 12px; }
@@ -2815,7 +2836,7 @@ index 41b8477..25cad39 100644
  dialog.settings .card.just-set { animation: svc-set 1.4s var(--ease, ease-out); }
  @keyframes svc-set {
    0%, 25% { background: color-mix(in srgb, var(--accent) 14%, var(--raised)); }
-@@ -1750,7 +1757,7 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.danger:hover { background: c
+@@ -1750,7 +1754,7 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.danger:hover { background: c
  /* welcome-motion.js: a drawing over the logo and the lettering while they are written, the images hidden under it */
  .welcome-brand, .welcome-tagline { position: relative; }
  .welcome-brand.writing > img, .welcome-tagline.writing > img { visibility: hidden; }
@@ -2824,7 +2845,7 @@ index 41b8477..25cad39 100644
                    pointer-events: none; }
  
  .turn.live > summary > .shimmer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@@ -1767,11 +1774,11 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.danger:hover { background: c
+@@ -1767,11 +1771,11 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.danger:hover { background: c
  #outbox summary::-webkit-details-marker { display: none; }
  #outbox summary::before { content: "›"; text-align: center; font-size: 16px; line-height: 20px; height: 20px;
    color: var(--faint); }
@@ -3188,7 +3209,7 @@ index 3860cc3..e2f204f 100644
  </body>
  </html>
 diff --git a/src/freehand/web/panels.css b/src/freehand/web/panels.css
-index bb151ef..7b817e2 100644
+index bb151ef..a60f109 100644
 --- a/src/freehand/web/panels.css
 +++ b/src/freehand/web/panels.css
 @@ -27,7 +27,7 @@
@@ -3252,7 +3273,13 @@ index bb151ef..7b817e2 100644
  }
  
  /* A document is the panel, not a card nested below a path and a second toolbar. */
-@@ -123,12 +123,12 @@ dialog.stacked { z-index: 2; }
+@@ -118,17 +118,17 @@ dialog.stacked { z-index: 2; }
+ #drawer.document-preview #drawer-close { flex: none; }
+ #drawer.document-preview #drawer-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+ .document-preview .file-tabs { display: flex; overflow-x: auto; flex: 1; min-width: 0; margin: 0; padding: 6px 0;
+-  gap: 4px; scrollbar-width: thin; -webkit-app-region: no-drag; }
++  gap: 4px; -webkit-app-region: no-drag; }
+ .document-preview .file-tab { display: flex; align-items: center; flex: none; color: var(--muted); border: 0;
    border-radius: 7px; max-width: min(280px, 70vw); height: 32px; }
  .document-preview .file-tab.current { background: var(--hover); color: var(--ink); }
  .document-preview .tab-name { display: flex; align-items: center; gap: 7px; min-width: 0;

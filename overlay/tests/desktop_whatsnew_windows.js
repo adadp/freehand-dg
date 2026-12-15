@@ -161,9 +161,6 @@ test("every word of the window has Hebrew, and the menu, the page and the build 
   assert.match(main, /label: t\("What's new"\), click: \(\) => openWhatsNew\(\)/);
   assert.match(main, /whatsNewStart = news\.decide\(readState\(\), app\.getVersion\(\)\)/);
   assert.match(main, /openWhatsNew\(\{ mode: "since", from: start\.from \}\)/);   // still passed: it only says what closing remembers
-  // scrollbars: one thin, arrow-less style, in the page (themes.css) and in the Windows build's own windows (palette.css)
-  assert.match(read("src", "freehand", "web", "themes.css"), /^\* \{ scrollbar-width: thin; scrollbar-color: color-mix\(in srgb, var\(--faint\) 55%, transparent\) transparent; \}$/m);
-  assert.match(read("desktop", "windows", "shared", "palette.css"), /^\* \{ scrollbar-width: thin; scrollbar-color: color-mix\(in srgb, var\(--muted\) 55%, transparent\) transparent; \}$/m);
   for (const page of ["about/about", "manual/viewer", "update/update", "whatsnew/whatsnew"]) {
     assert.match(read("desktop", "windows", page + ".html"), /shared\/palette\.css/, page);
   }
@@ -178,6 +175,25 @@ test("every word of the window has Hebrew, and the menu, the page and the build 
   assert.match(read("desktop", "windows", "whatsnew", "whatsnew.js"), /event\.key === "Escape"/);
   assert.match(read("src", "freehand", "web", "workbench.js"), /desktop\?\.openWhatsNew/);
   assert.match(read(".gitignore"), /desktop\/windows\/whatsnew\/releases\.json/);
+});
+
+test("visible scrollbars share one arrowless style without overriding hidden bars", () => {
+  // Non-auto standard properties suppress Chromium’s custom scrollbar pseudo-elements.
+  // Assert equal renderer styles and keep intentional hidden scrollbars distinct.
+  const primary = read("src", "freehand", "web", "themes.css");
+  const auxiliary = read("desktop", "windows", "shared", "palette.css");
+  const rules = (css) => css.split("@media (forced-colors: none) {").at(-1).trim();
+  for (const css of [primary, auxiliary]) {
+    assert.match(css, /@media \(forced-colors: none\) \{/);
+    assert.match(rules(css), /\*::-webkit-scrollbar \{ width: 5px; height: 5px; \}/);
+    assert.match(rules(css), /\*::-webkit-scrollbar-button \{ display: none; \}/);
+  }
+  assert.equal(rules(primary), rules(auxiliary));
+  for (const css of [primary, auxiliary, read("src", "freehand", "web", "app.css"),
+    read("src", "freehand", "web", "panels.css"), read("desktop", "windows", "whatsnew", "whatsnew.css")]) {
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /scrollbar-(?:width:\s*thin|color:)/);
+  }
+  assert.match(read("src", "freehand", "web", "app.css"), /\.timeline-marks \{[^}]*scrollbar-width: none/);
 });
 
 test("a 0.1.5-win.3 app, with the new flow, finds 0.1.5-win.4 and its installer", () => {

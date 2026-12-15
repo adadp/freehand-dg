@@ -62,8 +62,12 @@ stroke='%23a9b1d6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
   color: var(--faint); font-size: 15px; line-height: 1; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
 .update-notice .update-hide:hover { color: var(--ink); background: var(--hover); }
 
-/* Scrollbars (0.1.5-win.7): every scrollbar in the page looks like the one in the Settings navigation (upstream's
-   "page's greys" rule in app.css): thin, no arrow buttons, a transparent track and a thumb in the page's faint colour.
-   Upstream names some panes one by one; this covers the others, such as Settings' content, dialogs and code blocks.
-   Elements that hide their scrollbar (scrollbar-width: none) keep doing so: a rule on * has the lowest priority. */
-* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--faint) 55%, transparent) transparent; }
+/* Electron on Windows can retain the arrow buttons with scrollbar-width: thin.
+   Style both axes explicitly. Keep the native controls in Windows contrast themes. */
+@media (forced-colors: none) {
+  *::-webkit-scrollbar { width: 5px; height: 5px; }
+  *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--faint) 55%, transparent); border-radius: 999px; }
+  *::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--faint) 85%, transparent); }
+  *::-webkit-scrollbar-button { display: none; }
+}

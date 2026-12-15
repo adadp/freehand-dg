@@ -118,6 +118,24 @@
  },
  "releases": [
   {
+   "version": "0.1.5-win.8",
+   "date": "2026-12-15",
+   "base": "0.1.5",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "fixed",
+     "en": "Scrollbars throughout Freehand and its own windows are now slimmer and have no arrow buttons. Windows contrast themes keep their native scrollbars.",
+     "he": "פסי הגלילה ברחבי Freehand ובחלונות שלה דקים יותר וללא כפתורי חצים. בערכות נושא לניגודיות של Windows נשמרים פסי הגלילה של המערכת."
+    },
+    {
+     "kind": "changed",
+     "en": "In What's new, the details scrollbar sits against the window edge, with more space between the release list and its scrollbar.",
+     "he": "בחלון ״מה חדש״ פס הגלילה של אזור הפרטים צמוד לשפת החלון, ויש יותר מרווח בין רשימת הגרסאות לפס הגלילה שלה."
+    }
+   ]
+  },
+  {
    "version": "0.1.5-win.7",
    "date": "2026-12-15",
    "base": "0.1.5",
