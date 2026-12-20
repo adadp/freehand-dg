@@ -1912,7 +1912,7 @@ index 78a1d081b17ed72b4008e5a616f3d4d24b895c80..c080e6e489cda18e945ee9fe2a2eb19a
                  agent._resp = resp
                  try:
 diff --git a/src/freehand/server.py b/src/freehand/server.py
-index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77bdff12e3 100644
+index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..b90db171b2503de638250e5dc81711b0bcef3db8 100644
 --- a/src/freehand/server.py
 +++ b/src/freehand/server.py
 @@ -40,6 +40,7 @@ from freehand import (__version__, attachments, connections, export, mcp, modeli
@@ -1993,6 +1993,27 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
  
      def expand(self, c: Controller, text: str) -> str:
          """A message that starts with the name of a command (`/review this`): the text it stands for. Anything else
+@@ -736,7 +750,7 @@ class Hub:
+             found.append((str(name), path.read_bytes()))
+         return found
+ 
+-    def create(self, cwd: Path | None, worktree: Any = None) -> Controller:
++    def create(self, cwd: Path | None, worktree: Any = None, *, title: str = "") -> Controller:
+         """A new session in *cwd*, started as the terminal interface starts one: whether the folder's AGENTS.md and
+         skills are loaded follows whether it is trusted, and a folder nobody has decided about is asked about first
+         (code "needs_trust")."""
+@@ -752,9 +766,9 @@ class Hub:
+             base = str(worktree.get("base") or "")
+             target = gitflow.new_worktree(cwd, worktree.get("branch"), base)
+             d = session.create(target, interactive=True, worktree={"project": cwd, "branch": worktree["branch"],
+-                                                                   "base": base}, web=True)
++                                                                   "base": base}, web=True, title=title)
+         else:
+-            d = session.create(cwd, interactive=True, web=True)
++            d = session.create(cwd, interactive=True, web=True, title=title)
+         if str(cwd) in ((session.load_settings().get("web_projects") or {}).get("hidden") or []):
+             self.list_project(cwd, True)              # worked in again: it is a project of the sidebar again
+         with self.lock:
 @@ -974,10 +988,16 @@ class Handler(BaseHTTPRequestHandler):
                  if page is None:
                      raise ApiError(409, "Conversation changed. Reopen it to see earlier messages.", "history_changed")
@@ -2038,7 +2059,17 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
          hub = self.hub
          if parts == ["api", "model-icons"]:          # the brand icons of model names, asked for in one batch
              asked = data.get("models") if isinstance(data.get("models"), list) else []
-@@ -1186,7 +1210,8 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1152,7 +1176,8 @@ class Handler(BaseHTTPRequestHandler):
+             session.set_trust(hub.folder(data.get("cwd")), bool(data.get("trusted")))
+             return {"ok": True}
+         if parts == ["api", "sessions"]:
+-            return {"id": hub.create(hub.location(data), data.get("worktree")).dir.name}
++            title = " ".join(str(data.get("title") or "").split())[:200]
++            return {"id": hub.create(hub.location(data), data.get("worktree"), title=title).dir.name}
+         if parts == ["api", "projects"]:
+             return {"path": hub.list_project(data.get("path"), not data.get("remove"))}
+         if parts == ["api", "settings"]:
+@@ -1186,7 +1211,8 @@ class Handler(BaseHTTPRequestHandler):
              name, raw = str(data.get("name") or ""), session.read_settings().get("mcp_servers")
              raw = raw if isinstance(raw, dict) else {}
              if data.get("remove"):
@@ -2048,7 +2079,7 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
                  return hub.settings(hub.location(data))
              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                  raise ApiError(400, "A server's name is letters, digits, `_`, `.` and `-`.")
-@@ -1212,6 +1237,32 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1212,6 +1238,32 @@ class Handler(BaseHTTPRequestHandler):
                  linked_file_action(path, action, browser_url=url, editor=str(data.get("editor", "code")))
                  return {"ok": True}
              if action == "message":
@@ -2081,7 +2112,7 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
                  images = []
                  for img in (data.get("images") or [])[:IMAGES_MAX]:
                      try:
-@@ -1225,7 +1276,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1225,7 +1277,7 @@ class Handler(BaseHTTPRequestHandler):
                  mode = data.get("mode", "steer")
                  if mode not in ("steer", "queue"):
                      raise ApiError(400, "Message mode must be steer or queue.")
@@ -2091,7 +2122,7 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
              if action == "shell":
                  return c.shell(str(data.get("command") or ""), share=data.get("share") is not False)
 diff --git a/src/freehand/session.py b/src/freehand/session.py
-index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4a93cca3a 100644
+index a0d4133e66868e6908b41184344dd60ea85585b1..93f2c5e2c7d629ec9fba0796cd11cc0cce513558 100644
 --- a/src/freehand/session.py
 +++ b/src/freehand/session.py
 @@ -9,17 +9,21 @@ import contextlib
@@ -2127,7 +2158,26 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
  
  
  def write_settings(data: dict[str, Any]) -> None:
-@@ -612,6 +616,37 @@ def project_path(info: dict[str, Any]) -> str | None:
+@@ -577,7 +581,8 @@ def new_config(cwd: Path, *, interactive: bool, overrides: dict[str, Any] | None
+ 
+ 
+ def create(cwd: Path | None, *, interactive: bool, overrides: dict[str, Any] | None = None,
+-           project: bool = True, worktree: dict[str, Any] | None = None, web: bool = False) -> Path:
++           project: bool = True, worktree: dict[str, Any] | None = None, web: bool = False,
++           title: str = "") -> Path:
+     sid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+     d = sessions_dir() / sid
+     d.mkdir(parents=True)
+@@ -600,6 +605,8 @@ def create(cwd: Path | None, *, interactive: bool, overrides: dict[str, Any] | N
+     (d / "config.json").write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
+     info = {"id": sid, "cwd": str(cwd), "project": str(cwd) if project else None,
+             "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "interactive": interactive}
++    if title:
++        info.update(title=title, title_kind="manual")
+     if worktree and project:
+         info.update(project=str(worktree["project"]), worktree={k: str(worktree.get(k) or "")
+                                                                  for k in ("branch", "base")})
+@@ -612,6 +619,37 @@ def project_path(info: dict[str, Any]) -> str | None:
      return info.get("project", info.get("cwd"))
  
  
@@ -2165,7 +2215,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
  def info(d: Path) -> dict[str, Any]:
      try:
          data = json.loads((d / "session.json").read_text(encoding="utf-8"))
-@@ -634,8 +669,19 @@ def info(d: Path) -> dict[str, Any]:
+@@ -634,8 +672,19 @@ def info(d: Path) -> dict[str, Any]:
          data["has_messages"] = bool(records)
      except (FileNotFoundError, ValueError, KeyError, TypeError, IndexError):
          data["asked"], data["has_messages"] = 0.0, False
@@ -2187,7 +2237,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      data["path"] = d
      data["meta"] = meta
      return data
-@@ -681,14 +727,18 @@ def clip_title(line: str, limit: int = 80) -> str:
+@@ -681,14 +730,18 @@ def clip_title(line: str, limit: int = 80) -> str:
      return cut.rstrip(" ,;:-") + "…"
  
  
@@ -2209,7 +2259,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
                    reverse=True)
  
  
-@@ -720,7 +770,8 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
+@@ -720,7 +773,8 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
              shutil.copytree(d / name, new / name)
      (new / "log").mkdir(exist_ok=True)
      if (d / "log" / "journal.jsonl").exists():
@@ -2219,7 +2269,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      meta = {}
      try:
          meta = json.loads((d / ".state" / "meta.json").read_text(encoding="utf-8"))
-@@ -746,7 +797,7 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
+@@ -746,7 +800,7 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
      copy.save_transcript()
      copy.save_meta()
      title = src.get("title") or "Untitled"
@@ -2228,7 +2278,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      return new
  
  
-@@ -758,8 +809,15 @@ def locked(d: Path) -> Iterator[None]:
+@@ -758,8 +812,15 @@ def locked(d: Path) -> Iterator[None]:
          return
      # A session that never ran has no lock yet. Create it only inside the managed session folder.
      lock = safepath.check_within(sessions_dir(), d / ".state" / "session.lock")
@@ -2246,7 +2296,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
          try:
              fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
          except BlockingIOError:
-@@ -787,10 +845,11 @@ def _move_to_trash(d: Path) -> Path:
+@@ -787,10 +848,11 @@ def _move_to_trash(d: Path) -> Path:
      return target
  
  
@@ -2259,7 +2309,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      _atomic_write_json(path, data)
  
  
-@@ -838,7 +897,7 @@ def auto_title(d: Path) -> str | None:
+@@ -838,7 +900,7 @@ def auto_title(d: Path) -> str | None:
      title = clean_title(reply)
      if not title or calls or json.loads((d / "session.json").read_text(encoding="utf-8")).get("title"):
          return None                                   # named by the person meanwhile: theirs stays
@@ -2268,7 +2318,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      return title
  
  
-@@ -939,7 +998,7 @@ def for_cwd(cwd: Path, interactive_only: bool = True) -> list[dict[str, Any]]:
+@@ -939,7 +1001,7 @@ def for_cwd(cwd: Path, interactive_only: bool = True) -> list[dict[str, Any]]:
      if not root.is_dir():
          return []
      found = [info(d) for d in root.iterdir() if d.is_dir()]
@@ -2277,7 +2327,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
                     and (s.get("interactive") or not interactive_only)), key=lambda s: s["asked"], reverse=True)
  
  
-@@ -952,7 +1011,7 @@ GIT = ("git", "-c", "core.fsmonitor=false")
+@@ -952,7 +1014,7 @@ GIT = ("git", "-c", "core.fsmonitor=false")
  def git_root(cwd: Path) -> Path | None:
      try:
          out = subprocess.run([*GIT, "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
@@ -2286,7 +2336,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      except (OSError, subprocess.SubprocessError):
          return None
      return Path(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip() else None
-@@ -998,7 +1057,10 @@ def environment(cwd: Path) -> str:
+@@ -998,7 +1060,10 @@ def environment(cwd: Path) -> str:
      system = platform.system()
      os_name = f"macOS {platform.mac_ver()[0]}" if system == "Darwin" else f"{system} {platform.release()}"
      shell = Path(os.environ.get("SHELL") or "sh").name
@@ -3847,7 +3897,7 @@ index f8b4c9b496cfeafd2889d2a4c09fd359482ce739..6cddc72f0b5d459f4ca3df7aa6b66747
 +  .dg-modes .btn { padding-inline: 7px; }
 +}
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d88a8030fa 100644
+index 8dc52877883a480b908de9077cf9ee8e41c43033..dd321360e9919022fc252632cd729e99ff118cb7 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -3936,11 +3986,12 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    box.addEventListener("pointerdown", start);
    box.addEventListener("pointerup", finish);
    box.addEventListener("pointercancel", cancel);
-@@ -656,6 +689,225 @@ function stackedDialog(build, cls) {
+@@ -656,6 +689,226 @@ function stackedDialog(build, cls) {
    });
  }
  
 +// The examples are renderer data only; eligibility and execution belong to the host.
++const dgCommand = "/adadp-delivery-guard";
 +const dgExamples = Object.freeze({
 +  probe: "/adadp-delivery-guard DG/1 probe",
 +  probeAlternate: "DG/1 invoke=adadp-delivery-guard probe",
@@ -4012,7 +4063,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +  if (dialog.open) return;
 +  const button = $("dg-composer-toggle");
 +  const key = draftKey(), generation = sessionLoad, folder = folderLoad;
-+  let mode = "review", epoch = 0, inserted = false;
++  let mode = "probe", epoch = 0, inserted = false;
 +  const current = () => dialog.open && dialog.classList.contains("dg-composer")
 +    && generation === sessionLoad && folder === folderLoad && key === draftKey();
 +  const problem = () => {
@@ -4133,7 +4184,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +    };
 +    button.setAttribute("aria-expanded", "true");
 +    position();
-+    draw("review");
++    draw(mode);
 +    queueMicrotask(() => {
 +      if (!current()) return;
 +      dgPanelSync?.();
@@ -4162,7 +4213,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  function choose(title, text, options) {
    return openDialog((box, done) => {
      box.append(el("h2", "", title));
-@@ -800,7 +1052,8 @@ function feed(p, delta) {
+@@ -800,7 +1053,8 @@ function feed(p, delta) {
  // *now*: shown in full at once, as when a reply is stopped
  function closePaced(p, now = false) {
    p.closed = true;
@@ -4172,7 +4223,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      view.paced.delete(p);
      p.shown = p.drawn = p.raw.length;
      p.end();
-@@ -1720,6 +1973,38 @@ function show(ev) {
+@@ -1720,6 +1974,38 @@ function show(ev) {
    if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
  }
  
@@ -4211,7 +4262,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  function showEvent(ev) {
    if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
      view.editing.remove();                            // the command did not edit the context after all
-@@ -1741,6 +2026,7 @@ function showEvent(ev) {
+@@ -1741,6 +2027,7 @@ function showEvent(ev) {
      case "hello":
      case "idle":
        setState(ev.state);
@@ -4219,7 +4270,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (!ev.state?.retry) { view.retry = null; drawRetry(); }
        if (ev.state?.retry && atWork(ev.state)) retryState(ev.state.retry);
        if (ev.state?.transport_notice && atWork(ev.state)) transportNotice(ev.state.transport_notice);
-@@ -1804,7 +2090,7 @@ function showEvent(ev) {
+@@ -1804,7 +2091,7 @@ function showEvent(ev) {
        endGroup();
        add(el("div", "note", "Shared with the model: " + (ev.text.split("\n")[1] || ev.text.split("\n")[0])));
        break;
@@ -4228,7 +4279,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (document.activeElement !== $("title")) setState({ ...view.state, title: ev.title });
        loadOverview().catch(() => {});
        break;
-@@ -1851,7 +2137,11 @@ function showEvent(ev) {
+@@ -1851,7 +2138,11 @@ function showEvent(ev) {
      case "assistant":
        closeBlocks();
        endGroup();
@@ -4241,7 +4292,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        break;
      case "reasoning":
      case "thought":
-@@ -1978,8 +2268,21 @@ function showEvent(ev) {
+@@ -1978,8 +2269,21 @@ function showEvent(ev) {
        transportNotice(ev);
        working("thinking");
        break;
@@ -4263,7 +4314,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
        view.callNodes = new Set();
        const cut = ev.status === "interrupted" && view.text && !view.replaying ? view.text.node : null;
-@@ -2004,7 +2307,8 @@ function showEvent(ev) {
+@@ -2004,7 +2308,8 @@ function showEvent(ev) {
        view.workDescription = "";
        const text = good ? "" : ev.summary || ENDINGS[ev.status] || "The turn failed.";
        if (text) {
@@ -4273,7 +4324,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          if (ev.status === "error" && view.asked) {      // as ChatGPT has it: the same message once more
            const again = el("button", "link again", "Try again");
            again.type = "button";
-@@ -2559,7 +2863,9 @@ function commandPalette() {
+@@ -2559,7 +2864,9 @@ function commandPalette() {
        const q = search.value.trim().toLowerCase();
        const matches = (text) => text.toLowerCase().includes(q);
        const projects = view.overview?.projects || [];
@@ -4284,7 +4335,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          .sort((a, b) => (b.updated || 0) - (a.updated || 0));
        const groups = [
          ["Sessions", sessions.filter((s) => found || matches(s.title || "")).slice(0, 40).map((s) => ({
-@@ -2719,6 +3025,7 @@ function initPanelResize() {
+@@ -2719,6 +3026,7 @@ function initPanelResize() {
  // One button: send; while the model works and the input is empty, stop. With something typed it sends that to the
  // model as it works (steering it where the service can, else for its next step).
  function drawSendButton() {
@@ -4292,7 +4343,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const busy = Boolean(view.state && view.state.busy);
    const stopping = Boolean(busy && view.state && view.state.stopping);
    const typed = Boolean($("input").value.trim() || view.images.length || view.files.length
-@@ -2756,7 +3063,7 @@ function setState(state) {
+@@ -2756,7 +3064,7 @@ function setState(state) {
    queueMicrotask(() => dispatchEvent(new Event("freehand-state")));   // workspace tools follow the current session
    const busy = atWork(state);
    if (!$("title").isContentEditable) {                // being renamed: what the person types stays
@@ -4301,7 +4352,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
-@@ -2923,12 +3230,12 @@ function paintService() {
+@@ -2923,12 +3231,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
  }
@@ -4316,7 +4367,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    serviceLimits.asking = true;
    try {
      const found = await api("/api/workbench/limits");
-@@ -2939,7 +3246,7 @@ async function drawService(name, fresh = false) {
+@@ -2939,7 +3247,7 @@ async function drawService(name, fresh = false) {
    } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
  }
  
@@ -4325,7 +4376,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const from = view.state || (view.overview && view.overview.ready ? view.overview : {});
    const chip = $("model");
    // what was chosen while the model works shows as what the next message gets
-@@ -2955,7 +3262,7 @@ function drawModel() {
+@@ -2955,7 +3263,7 @@ function drawModel() {
    view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
    chip.append(icon("down"));
    // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
@@ -4334,7 +4385,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    chip.hidden = !from.model;
  }
  
-@@ -2973,7 +3280,7 @@ function hint() {
+@@ -2973,7 +3281,7 @@ function hint() {
  // ---- the sidebar --------------------------------------------------------------------------------------------------
  // Projects past the first few dozen, and the sessions of a project past its first few dozen, are asked for when the
  // person asks to see them ("Show more"): the list is complete, and what is polled stays small.
@@ -4343,7 +4394,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const req = (loadOverview.req = (loadOverview.req || 0) + 1);
    const where = cwd === undefined ? view.cwd : cwd;
    const query = new URLSearchParams();
-@@ -2997,10 +3304,15 @@ async function loadOverview(cwd, current = () => true) {
+@@ -2997,10 +3305,15 @@ async function loadOverview(cwd, current = () => true) {
    const moved = view.cwd !== data.cwd;
    view.cwd = data.cwd;
    if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
@@ -4361,7 +4412,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    $("about").textContent = "";                        // the version is in Settings, About
    drawSessions();
    return data;
-@@ -3434,12 +3746,16 @@ const flagSession = guard(async (id, name, on, undone = false) => {
+@@ -3434,12 +3747,36 @@ const flagSession = guard(async (id, name, on, undone = false) => {
    name === "archived" && on && !undone ? ["Undo", () => flagSession(id, name, false, true)] : null);
  });
  
@@ -4378,10 +4429,30 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +const renameSession = guard(async (id, title) => {
 +  const name = await askText("Rename", "A title for this session.", title || "", { action: "Rename" });
 +  if (name) await saveSessionTitle(id, name);
++});
++
++const nameCurrentConversation = guard(async () => {
++  if (view.session) return renameSession(view.session, view.state?.title);
++  if (dialog.open || view.opening || dgLoadingSession !== null || view.sending) return;
++  const worktreeSelected = () => Boolean(window.freehandNewSession?.()?.worktree);
++  const worktreeNotice = () => toast("Clear the pending worktree selection before naming this conversation.");
++  if (worktreeSelected()) { worktreeNotice(); return; }
++  const generation = sessionLoad, folder = folderLoad;
++  const stillCurrent = () => sessionLoad === generation && folderLoad === folder && !view.opening && !view.session;
++  const name = await askText("Rename", "A title for this session.", "", { action: "Rename" });
++  if (!name || !stillCurrent() || view.sending) return;
++  if (worktreeSelected()) { worktreeNotice(); return; }
++  if (pendingAttachments().length) { toast("Wait for the attached files to finish reading"); return; }
++  view.sending = true;
++  try {
++    await ensureSession({ initialTitle: name, stillCurrent, folder });
++  } finally {
++    view.sending = false;
++  }
  });
  
  const deleteSession = guard(async (id, title) => {
-@@ -3619,8 +3935,11 @@ function pickProject(anchor) {
+@@ -3619,8 +3956,11 @@ function pickProject(anchor) {
  // ---- sessions -----------------------------------------------------------------------------------------------------
  let sessionLoad = 0;
  let sessionReady = null;
@@ -4393,13 +4464,18 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    sessionLoad += 1;                                  // even two loads of the same session can finish out of order
    clearTimeout(view.assetTimer);
    view.assetTimer = null;
-@@ -3737,6 +4056,18 @@ async function openSession(id, carry = false) {
+@@ -3733,10 +4073,22 @@ function clearSession(loading = false) {
+ 
+ // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
+ // stay where they are, instead of the input showing the new session's empty draft
+-async function openSession(id, carry = false) {
++async function openSession(id, carry = false, expectedFolder = null) {
    window.freehandSuggestions?.leave();
    const focusStart = typeof document === "undefined" ? null : document.activeElement;
    const load = stopListening();
 +  dgLoadingSession = load;
 +  try {
-+    return await loadSessionView(id, carry, focusStart, load);
++    return await loadSessionView(id, carry, focusStart, load, expectedFolder);
 +  } finally {
 +    if (dgLoadingSession === load) {
 +      dgLoadingSession = null;
@@ -4408,11 +4484,21 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +  }
 +}
 +
-+async function loadSessionView(id, carry, focusStart, load) {
++async function loadSessionView(id, carry, focusStart, load, expectedFolder) {
    const current = () => load === sessionLoad;
    let data;
    try {
-@@ -3751,6 +4082,8 @@ async function openSession(id, carry = false) {
+@@ -3747,10 +4099,18 @@ async function openSession(id, carry = false) {
+     throw err;
+   }
+   if (!current()) return false;
++  if (expectedFolder !== null && expectedFolder !== folderLoad) return false;
++  // Do not move a draft while an attachment read is still tied to its previous key.
++  if (expectedFolder !== null && pendingAttachments().length) {
++    window.freehandSuggestions?.resume();
++    return false;
++  }
+   if (!data.asset_ticket) throw new Error("This page is from a server that does not issue session tickets; reload it.");
    view.assetTicket = String(data.asset_ticket);
    scheduleAssetTicket(id, data.asset_ticket_expires_in);
    if (view.session !== id) {
@@ -4421,7 +4507,70 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      closeDrawer();
      if (carry) {
        const from = draftKey();
-@@ -4398,28 +4731,31 @@ async function send(mode = "steer") {
+@@ -3848,16 +4208,18 @@ function watchServer(id, stream) {
+   setTimeout(check, 1000);
+ }
+ 
+-async function createSession() {
+-  const extra = window.freehandNewSession?.() || {};      // a worktree of its own, chosen under the message
++async function createSession(initialTitle = "", stillCurrent = () => true) {
++  const extra = initialTitle ? {} : (window.freehandNewSession?.() || {});      // a worktree of its own, chosen under the message
++  const body = { ...locationBody(), ...extra, ...(initialTitle ? { title: initialTitle } : {}) };
+   const made = (id) => {
+     dispatchEvent(new CustomEvent("freehand-session-created", { detail: { id, ...extra } }));
+     return id;
+   };
+   try {
+-    return made((await api("/api/sessions", { ...locationBody(), ...extra })).id);
++    return made((await api("/api/sessions", body)).id);
+   } catch (err) {
+     if (err.code !== "needs_trust") throw err;
++    if (!stillCurrent()) return null;
+     // the folder on a line of its own, where it can be read, and what trusting it does and does not mean
+     const about = el("div");
+     const folder = el("div", "trust-folder");
+@@ -3868,26 +4230,33 @@ async function createSession() {
+     const trusted = await choose("Do you trust the files in this folder?", about, [
+       { value: true, label: "Yes, I trust this folder", detail: "Its AGENTS.md and project skills are loaded" },
+       { value: false, label: "No", detail: "Its AGENTS.md and project skills are left out" }]);
+-    if (trusted === null) return null;
++    if (trusted === null || !stillCurrent()) return null;
+     await api("/api/trust", { cwd: view.cwd, trusted });
+-    return made((await api("/api/sessions", { ...locationBody(), ...extra })).id);
++    if (!stillCurrent()) return null;
++    return made((await api("/api/sessions", body)).id);
+   }
+ }
+ 
+-async function ensureSession() {
++async function ensureSession({ initialTitle = "", stillCurrent = () => true, folder = null } = {}) {
+   if (view.session) return true;
+   if (view.opening) await view.opening.catch(() => {});   // the project just chosen, not the one before it
+   if (view.session) return true;
+-  const id = await createSession();
+-  if (!id) return false;
+-  if (!(await openSession(id, true))) return false;
++  if (!stillCurrent()) return false;
++  const id = await createSession(initialTitle, stillCurrent);
++  if (!id || !stillCurrent()) return false;
++  if (!(await openSession(id, true, folder))) return false;
++  const active = () => view.session === id && (folder === null || (!view.opening && folder === folderLoad));
++  if (initialTitle && !active()) return false;
++  if (initialTitle) loadOverview(view.cwd, active).catch(() => {});  // discoverable without a message
+   const chosen = view.next || {};                     // picked on the new-session page: now the session's
+   view.next = null;
+   keep("next", null);
+   for (const key of ["model", "reasoning_effort"]) {
+     if (chosen[key] && chosen[key] !== view.state[key]
+         && (key !== "model" || chosen.models_scope === view.state.models_scope)) {
+-      setState((await api(at("config"), { key, value: chosen[key] })).state);
++      const { state } = await api(`/api/sessions/${id}/config`, { key, value: chosen[key] });
++      if (!active()) return false;
++      setState(state);
+     }
+   }
+   return true;
+@@ -4398,28 +4767,31 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -4457,7 +4606,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -4446,7 +4782,7 @@ async function send(mode = "steer") {
+@@ -4446,7 +4818,7 @@ async function send(mode = "steer") {
    view.sending = true;
    view.sentAt = Date.now();
    const images = view.images, files = view.files;
@@ -4466,7 +4615,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    input.value = "";
    view.images = [];
    view.files = [];
-@@ -4456,7 +4792,8 @@ async function send(mode = "steer") {
+@@ -4456,7 +4828,8 @@ async function send(mode = "steer") {
      if (!(await ensureSession())) { giveBack(); return; }
      log.querySelector(".welcome")?.remove();
      view.sentPics = images.length ? images.map((i) => i.url) : null;
@@ -4476,7 +4625,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -4472,14 +4809,14 @@ async function send(mode = "steer") {
+@@ -4472,14 +4845,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -4493,7 +4642,17 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      view.sending = false;
-@@ -4535,6 +4872,7 @@ const COMMANDS = [
+@@ -4514,8 +4887,7 @@ const COMMANDS = [
+   ["/undo", "put the files back as they were before your last message", () => undo()],
+   ["/rewind", "go back to before one of your messages", () => pickRewind()],
+   ["/context", "look inside the model's context", () => showContext()],
+-  ["/rename", "give this session a title",
+-   () => (view.session ? renameSession(view.session, view.state.title) : toast("there is no session yet"))],
++  ["/rename", "give this session a title", nameCurrentConversation],
+   ["/export", "save this session as a web page",
+    () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
+   ["/copy", "copy the model's last reply", () => copyLast()],
+@@ -4535,6 +4907,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -4501,7 +4660,40 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -5097,7 +5435,9 @@ function pickModelAndEffort() {
+@@ -4581,11 +4954,19 @@ async function suggest() {
+   const before = input.value.slice(0, input.selectionStart);
+   if (/^\/[\w-]*$/.test(before)) {
+     const word = before.toLowerCase();
+-    const items = [...COMMANDS.filter((c) => c[0].startsWith(word)).map(([key, detail, run]) => ({ key, detail, run })),
+-                   ...view.commands.filter((c) => `/${c.name}`.startsWith(word))
++    const items = [...(dgCommand.startsWith(word) ? [{
++      key: dgCommand, detail: "Open Delivery Guard without sending", guardPanel: true,
++    }] : []), ...COMMANDS.filter((c) => c[0].startsWith(word)).map(([key, detail, run]) => ({ key, detail, run })),
++                   ...view.commands.filter((c) => c.name.toLowerCase() !== dgCommand.slice(1)).filter((c) => `/${c.name}`.startsWith(word))
+                      .map((c) => ({ key: `/${c.name}`, detail: c.description, message: true }))];
+     showPopup(items, (item) => {
+       hidePopup();
++      if (item.guardPanel) {
++        if (dialog.open) return;
++        if (input.value === before) setInput("", 0);
++        openDeliveryGuardComposer();
++        return;
++      }
+       if (item.message) {                             // a command that is a message: written out, for its words
+         const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
+         setInput(`${item.key} ${rest}`, item.key.length + 1);
+@@ -4640,7 +5021,9 @@ function help() {
+                   ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
+                   ["@", "mention a file"], ["!command", "run in your own shell and share it"],
+                   ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
+-                  ...view.commands.map((c) => [`/${c.name}`, `${c.description} (sent to the model)`])];
++                  ...view.commands.filter((c) => c.name.toLowerCase() !== dgCommand.slice(1))
++                     .map((c) => [`/${c.name}`, `${c.description} (sent to the model)`])];
++    rows.push([dgCommand, "Open Delivery Guard without sending"]);
+     for (const [key, detail] of rows) {
+       const row = el("button");
+       row.type = "button";
+@@ -5097,7 +5480,9 @@ function pickModelAndEffort() {
        if (!current()) return;
        // Every overview item is a real connection (Settings' "Your connections" lists them all, the legacy
        // "current" profile included); only the active one is already the default list above.
@@ -4512,7 +4704,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (!others.length) return;                     // one connection: the panel is exactly as before
        mainName = (overview.items || []).find((item) => item.id === overview.active)?.name || mainName;
        groupOrder = others;
-@@ -5207,57 +5547,92 @@ function setChanges(data) {
+@@ -5207,57 +5592,92 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -4636,7 +4828,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -5266,12 +5641,13 @@ function drawChanges(preserve = true) {
+@@ -5266,12 +5686,13 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
@@ -4654,7 +4846,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -5289,9 +5665,9 @@ function drawChanges(preserve = true) {
+@@ -5289,9 +5710,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -4666,7 +4858,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          tools.append(back);
        }
        n.append(tools);
-@@ -5319,7 +5695,7 @@ function drawChanges(preserve = true) {
+@@ -5319,7 +5740,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -4675,7 +4867,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -5344,9 +5720,9 @@ function drawChanges(preserve = true) {
+@@ -5344,9 +5765,9 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
@@ -4687,7 +4879,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -5374,7 +5750,10 @@ function drawChanges(preserve = true) {
+@@ -5374,7 +5795,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -4698,7 +4890,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -5384,13 +5763,13 @@ const undo = guard(async () => {
+@@ -5384,13 +5808,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -4715,7 +4907,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -5697,7 +6076,9 @@ const showContext = guard(async () => {
+@@ -5697,7 +6121,9 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
@@ -4726,7 +4918,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  const SETTINGS_GROUPS = { mcp: "Tools", usage: "Data", about: "Freehand" };
  // what each page is for, under its title: one line, in the person's terms
  const SETTINGS_HEADS = {
-@@ -5708,13 +6089,15 @@ const SETTINGS_HEADS = {
+@@ -5708,13 +6134,15 @@ const SETTINGS_HEADS = {
    context: ["Context", "What happens when a long conversation outgrows the model's context window."],
    mcp: ["MCP servers", "Tools from MCP servers. The model reaches them from bash with freehand mcp."],
    skills: ["Skills", "Instructions you keep for particular kinds of task, read by the model when one matches."],
@@ -4743,7 +4935,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -5987,6 +6370,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -5987,6 +6415,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -4816,7 +5008,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -6065,6 +6514,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -6065,6 +6559,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -4829,7 +5021,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        },
        skills() {
          // the person's own skills are listed (and edited) above, by the workbench; a project's come from its folder
-@@ -6083,6 +6538,13 @@ async function openSettings(tab = null, adding = null) {
+@@ -6083,6 +6583,13 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -4843,7 +5035,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        about() {
          const hero = el("div", "about-hero");
          const mark = el("img");
-@@ -6141,6 +6603,7 @@ async function openSettings(tab = null, adding = null) {
+@@ -6141,6 +6648,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -4851,7 +5043,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -6200,7 +6663,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
+@@ -6200,7 +6708,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -4865,7 +5057,17 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -6449,9 +6917,8 @@ $("title").addEventListener("click", () => {
+@@ -6440,7 +6953,8 @@ $("title").addEventListener("keydown", (event) => {
+ });
+ $("title").addEventListener("click", () => {
+   const title = $("title");
+-  if (!view.session || title.isContentEditable) return;
++  if (title.isContentEditable) return;
++  if (!view.session) { void nameCurrentConversation(); return; }
+   title.contentEditable = "true";
+   title.focus();
+   document.getSelection().selectAllChildren(title);
+@@ -6449,9 +6963,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -4877,7 +5079,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -6472,12 +6939,28 @@ $("title").addEventListener("click", () => {
+@@ -6472,12 +6985,28 @@ $("title").addEventListener("click", () => {
  // there (ensureSession), and the conversation it opens is left open; what is typed meanwhile stays in the input.
  // Before, the message went to the project before, and the page went back to the new one's start, empty.
  let folderLoad = 0;
@@ -4907,7 +5109,16 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    if (load !== folderLoad) return;                    // another project was chosen since
    if (desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next time
    if (view.session || view.sending) return;           // a message sent meanwhile: its conversation is the page
-@@ -6711,6 +7194,7 @@ window.addEventListener("hashchange", () => {
+@@ -6551,7 +7080,7 @@ document.addEventListener("keydown", (event) => {
+   } else if (mod && (event.key === "/" || event.code === "Slash")) {
+     event.preventDefault();
+     help();
+-  } else if (event.key === "F2" && view.session && !$("title").isContentEditable) {
++  } else if (event.key === "F2" && !$("title").isContentEditable) {
+     event.preventDefault();
+     $("title").click();
+   }
+@@ -6711,6 +7240,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {

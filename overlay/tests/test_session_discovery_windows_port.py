@@ -138,3 +138,18 @@ def test_ordinary_and_guard_still_discoverable_without_broadening_search(client)
     branch = session.fork(guard.dir)
     assert branch.name != guard.dir.name and not session.info(branch)["has_manual_title"]
     assert not query(client, marker) and not local.entries(branch, "Demo")
+
+@pytest.mark.parametrize("in_project", [False, True])
+def test_create_with_title_before_a_message(client, in_project):
+    where = client.hub.cwd if in_project else None
+    if where is not None:
+        session.set_trust(where, True)
+    status, data = client.request("/api/sessions", {"project": str(where) if where else None,
+                                                   "title": "  Initial \t\u05e9\u05dc\u05d5\u05dd  "})
+    assert status == 200
+    sid = data["id"]
+    c = client.hub.controller(sid)
+    assert session.info(c.dir)["title_kind"] == "manual"
+    assert session.project_path(session.info(c.dir)) == (str(where) if where else None)
+    assert query(client, "Initial \u05e9\u05dc\u05d5\u05dd") == {sid}
+    assert not c.messages()

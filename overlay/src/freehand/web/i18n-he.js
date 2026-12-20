@@ -7,6 +7,8 @@ window.freehandHebrew = {
   table: {
     "Delivery Guard": "Delivery Guard",
     "Delivery Guard mode": "מצב פעולה של Delivery Guard",
+    "Clear the pending worktree selection before naming this conversation.": "כדי לתת לשיחה שם כעת, יש לבטל תחילה את בחירת ה־worktree.",
+    "Open Delivery Guard without sending": "פתיחת Delivery Guard ללא שליחה",
     "Probe": "בדיקת יכולות",
     "Review": "סקירה",
     "Work": "עבודה",

@@ -56,7 +56,9 @@ flowchart TD
 
 ### Keep a conversation before sending a message
 
-Give it a title or pin it. It will appear in its usual section in the sidebar, and you can find it in **Search** or **Go anywhere**. An untouched empty conversation stays out of history. Archived conversations still appear in search. A **No project** conversation retains its original working folder when you copy or move its contents to a project; to open that folder, use **Files → Folder actions → Open working folder**.
+Click the title of a new conversation, press **F2**, or use `/rename` to name it before sending anything. This saves it locally without sending a message. If a new Git worktree is queued, clear that choice before naming the conversation without sending.
+
+Give a conversation a title or pin it. It will appear in its usual section in the sidebar, and you can find it in **Search** or **Go anywhere**. An untouched empty conversation stays out of history. Archived conversations still appear in search. A **No project** conversation retains its original working folder when you copy or move its contents to a project; to open that folder, use **Files → Folder actions → Open working folder**.
 
 ### Settings sections
 
@@ -216,7 +218,7 @@ Example configuration with cache refresh off:
 
 ### Delivery Guard 0.3.0
 
-Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. Start with Probe for a local capability check, or expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
+Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. The shield opens on Probe, a local capability check. Selecting `/adadp-delivery-guard` from the slash menu opens the same panel without sending. Expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
 
 Use Delivery Guard to check a plan, spot a missing requirement, or try and verify a small text change without touching your files. It's bundled and off by default. Only a command you send directly from the chat box starts it. Ordinary chat is unchanged; each command applies to one turn.
 
