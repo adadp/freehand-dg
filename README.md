@@ -1,24 +1,24 @@
 # Freehand (Unofficial Windows)
 
-<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
-
 <p align="center">
   <a href="https://github.com/adadp/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
-  <a href="https://github.com/microsoft/FreeHand"><img alt="Upstream: microsoft/FreeHand" src="https://img.shields.io/badge/upstream-FreeHand-FF4A4A?style=for-the-badge&logo=github&logoColor=white&labelColor=0B0B0C"></a>
-  <a href="https://pypi.org/project/freehand-ai/"><img alt="PyPI: freehand-ai" src="https://img.shields.io/pypi/v/freehand-ai?style=for-the-badge&logo=pypi&logoColor=white&label=pypi&labelColor=0B0B0C&color=0E9FD8"></a>
-  <a href="#how-its-built-github-actions"><img alt="Python 3.12 (bundled)" src="https://img.shields.io/badge/python-3.12_bundled-D43DD0?style=for-the-badge&logo=python&logoColor=white&labelColor=0B0B0C"></a>
   <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
   <a href="NOTICE"><img alt="Unofficial build" src="https://img.shields.io/badge/build-unofficial-FF8A2A?style=for-the-badge&labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
-<p align="center"><b><a href="docs/FREEHAND-MANUAL.md">English</a></b> · <a href="docs/FREEHAND-MANUAL.he.md">עברית</a> (the user manual, with the install steps)</p>
-
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
 >
 > **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. The GitHub release notes identify the installer's signing status. Checksums establish integrity against trusted release metadata, not publisher identity.
 
-This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-windows/releases) page.
+Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand)'s AI coding agent natively on Windows x64, without WSL: desktop app, browser and CLI, with English and Hebrew (RTL), GitHub, MCP and skills. Unofficial community build by ADADP AI LTD.
+
+**Get started**
+
+- **Download:** [latest release](https://github.com/adadp/freehand-windows/releases/latest)
+- **Requires:** [Git for Windows](https://gitforwindows.org/)
+- **Manuals:** [English](docs/FREEHAND-MANUAL.md) · [עברית](docs/FREEHAND-MANUAL.he.md)
+- **Website:** [freehand.adadp.com](https://freehand.adadp.com/) · [עברית](https://freehand.adadp.com/he/)
 
 Report problems here, not to the FreeHand project.
 
@@ -123,6 +123,8 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 
 ## Screenshots
 
+<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
+
 <table>
   <tr>
     <td align="center" width="50%">
@@ -177,6 +179,8 @@ Why this scheme:
 Build metadata (`+win.1`) would be ignored by SemVer precedence, and an invented 4th number isn't SemVer, so neither was used. Local builds default to `<upstream>-win.0`, which every published build of the same upstream version replaces.
 
 ## How it's built (GitHub Actions)
+
+This repository builds and publishes the native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-windows/releases) page.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
