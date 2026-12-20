@@ -145,7 +145,7 @@ function createWhatsNewWindow({ BrowserWindow, ipcMain, nativeTheme, getParent, 
       const parent = getParent ? getParent() : null;
       window = new BrowserWindow({
         width: WIDTH, height: HEIGHT, useContentSize: true, resizable: false, minimizable: false, maximizable: false,
-        fullscreenable: false, title: t(WORDS.windowTitle, language()), icon, show: false, autoHideMenuBar: true,
+        title: t(WORDS.windowTitle, language()), icon, show: false, autoHideMenuBar: true,
         backgroundColor: look.background, ...(parent && !parent.isDestroyed() ? { parent } : {}),
         webPreferences: { preload: path.join(WHATSNEW_DIR, "preload.js"), contextIsolation: true, sandbox: true,
           nodeIntegration: false, spellcheck: false },

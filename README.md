@@ -16,7 +16,7 @@
 
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
 >
-> **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. Installers and updates are unsigned. Checksums verify integrity against trusted release metadata, not independent publisher identity.
+> **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. The GitHub release notes identify the installer's signing status. Checksums establish integrity against trusted release metadata, not publisher identity.
 
 This repository builds and publishes a native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand), covering the CLI, the background web server and the desktop app. It runs without WSL. It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-windows/releases) page.
 
@@ -37,7 +37,7 @@ Report problems here, not to the FreeHand project.
    ```
 
    If it prints `False`, don't run the file. The release page also shows each file's SHA-256, and the same value is in the release notes.
-4. **Run it.** The installer is **not code-signed**, so Windows SmartScreen shows *"Windows protected your PC"*. Choose **More info**, then **Run anyway**. It installs per user and lets you choose the folder.
+4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
 5. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu, then sign in from the app or with `freehand login`.
 
 Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
@@ -156,7 +156,7 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 
 **Automatic updates:** checks and downloads are enabled by default. Disable either in Settings → General → Updates. With automatic downloads off, choose Download when offered. Downloaded updates are installed on Restart to update or when quitting, provided the service is idle; busy tasks postpone installation.
 
-**How the download is verified:** the installer is unsigned, so the updater doesn't check an Authenticode signature. electron-updater skips that check when no `publisherName` is configured. It does verify the SHA-512 recorded in `latest.yml`.
+**How the download is verified:** the updater checks the SHA-512 recorded in the release's latest.yml. The unsigned build has no publisherName configured, so it does not check Authenticode. Check the GitHub release notes for the signing status of your installer.
 
 **SmartScreen:** it can warn again when an updated installer runs, because unsigned files build reputation slowly.
 
@@ -242,7 +242,7 @@ macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite
   - Only stdio packages and remotes are supported.
   - A command guessed from a repository may need editing.
 - **winget installs may need you:** Windows can ask for permission, and a tool installed meanwhile may need Freehand restarted before its new PATH is seen.
-- Nothing is code-signed. SmartScreen and some antivirus tools may flag the installer or the PyInstaller binary.
+- SmartScreen and antivirus tools can warn about unsigned files. See the GitHub release notes for the signing status.
 
 ## Uninstall
 

@@ -1,0 +1,180 @@
+{
+  "protocol": "DG/1",
+  "skill": "adadp-delivery-guard",
+  "version": "0.3.0",
+  "default": "off",
+  "activation": "direct_user_only",
+  "lifetime": "one_turn_per_invocation",
+  "missing_host": "advisory_only",
+  "missing_required_control": "hold",
+  "auto_resume": false,
+  "syntax": {
+    "slash": "/adadp-delivery-guard DG/1",
+    "direct": "DG/1 invoke=adadp-delivery-guard",
+    "probe": "probe",
+    "modes": [
+      "review",
+      "work",
+      "verify"
+    ],
+    "fields": [
+      "order",
+      "batch",
+      "mode",
+      "wall",
+      "calls",
+      "tools",
+      "agents",
+      "tokens",
+      "require",
+      "allocation"
+    ],
+    "wall_units": [
+      "s",
+      "m"
+    ],
+    "capabilities": [
+      "timer",
+      "calls",
+      "tools",
+      "agents",
+      "scope",
+      "tokens"
+    ],
+    "bare_probe": "/adadp-delivery-guard",
+    "unsupported_assignment": "use=<order>.<batch>",
+    "limits": {
+      "positive_integer_max": 2147483647,
+      "header_utf8_bytes_max": 1024,
+      "inline_string_utf8_bytes_max": 8192,
+      "wall_ms_max": 2147483647,
+      "order_and_batch_pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
+    },
+    "required_fields": {
+      "review": [
+        "mode",
+        "wall",
+        "calls",
+        "tools",
+        "agents"
+      ],
+      "work": [
+        "mode",
+        "order",
+        "batch",
+        "wall",
+        "calls",
+        "tools",
+        "agents",
+        "allocation"
+      ],
+      "verify": [
+        "mode",
+        "order",
+        "batch",
+        "wall",
+        "calls",
+        "tools",
+        "agents",
+        "allocation"
+      ]
+    },
+    "next_line": "Nonblank review text or a JSON object for inline Work/Verify. Probe takes no body.",
+    "header": "Direct composer input, at the start of line one; use ASCII spaces and unique key=value fields. No attachments.",
+    "require": "Optional on review. Comma-separated unique controls. Requiring an unavailable control returns HOLD.",
+    "tokens": "A hard token cap is unsupported and returns HOLD. Provider usage is observed when available."
+  },
+  "minimum_controls": [
+    "timer",
+    "calls",
+    "tools",
+    "agents"
+  ],
+  "scope_modes": [
+    "work",
+    "verify"
+  ],
+  "standalone_review": {
+    "calls_field": "positive integer; use 1",
+    "maximum_provider_attempts": 1,
+    "tools": 0,
+    "agents": 0,
+    "writes": false,
+    "auto_retry": false,
+    "inherits_history": false,
+    "inherits_project_context": false
+  },
+  "defaults": {
+    "automatic_retries": 0
+  },
+  "cumulative_budget_percent": {
+    "warn": 70,
+    "restrict_new_batches": 85,
+    "stop": 100
+  },
+  "escalation": {
+    "failed_fixes_without_new_pass": 2,
+    "batches_without_closure": 2
+  },
+  "capability_states": [
+    "enforced",
+    "observed",
+    "unsupported",
+    "unknown"
+  ],
+  "outcomes": [
+    "HOLD",
+    "TIMEOUT",
+    "BUDGET_STOP",
+    "ERROR",
+    "CANCELLED",
+    "FINISHED",
+    "PROBE",
+    "INCOMPLETE"
+  ],
+  "bare_slash_with_text": {
+    "mode": "review",
+    "wall_ms": 30000,
+    "calls": 1,
+    "tools": 0,
+    "agents": 0
+  },
+  "inline": {
+    "scope": "one order in one conversation",
+    "order_and_batch_required": true,
+    "calls": 0,
+    "tools": 1,
+    "agents": 0,
+    "tokens_allowed": false,
+    "require_allowed": false,
+    "project_files": false,
+    "work_body": [
+      "baseline",
+      "find",
+      "replace",
+      "expected"
+    ],
+    "verify_body": [
+      "candidate"
+    ],
+    "allocation_format": "milliseconds:host_operations:work_batches",
+    "allocation_values": "positive integers, fixed for the order",
+    "verify_reuses_exact_saved_check_without_charge": true
+  },
+  "unsupported": [
+    "general_project_work",
+    "general_project_verify",
+    "project_wide_budgets",
+    "trusted_assignment_syntax",
+    "hard_token_cap",
+    "attachments"
+  ],
+  "probe_capability_status": {
+    "timer": "enforced",
+    "calls": "enforced",
+    "tools": "enforced",
+    "agents": "enforced",
+    "scope": "unsupported",
+    "tokens": "observed"
+  }
+}

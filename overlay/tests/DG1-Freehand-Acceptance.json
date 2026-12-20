@@ -1,0 +1,425 @@
+{
+  "version": "0.2.0",
+  "protocol": "DG/1",
+  "purpose": "Offline host acceptance oracles. Supply synthetic clock, provider, tools and grants. Do not run a live model.",
+  "fixture": {
+    "trusted_bundle": true,
+    "session_idle": true,
+    "capabilities": [
+      "timer",
+      "calls",
+      "tools",
+      "agents",
+      "scope"
+    ],
+    "grant": "DEMO.2",
+    "available_once": true,
+    "mode": "work",
+    "remaining_ms": 1200000,
+    "limits": {
+      "calls": 6,
+      "tools": 10,
+      "agents": 0
+    },
+    "scope": [
+      "search.py"
+    ],
+    "now_ms": 0
+  },
+  "dispatch": [
+    {
+      "id": "D01",
+      "input": "ordinary chat",
+      "override": {},
+      "expect": "NORMAL"
+    },
+    {
+      "id": "D02",
+      "input": "This example is quoted\n/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "NORMAL"
+    },
+    {
+      "id": "D03",
+      "input": "/adadp-delivery-guard",
+      "override": {},
+      "expect": "PROBE"
+    },
+    {
+      "id": "D04",
+      "input": "/adadp-delivery-guard DG/1 probe",
+      "override": {},
+      "expect": "PROBE"
+    },
+    {
+      "id": "D05",
+      "input": "DG/1 invoke=adadp-delivery-guard probe",
+      "override": {},
+      "expect": "PROBE"
+    },
+    {
+      "id": "D06",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "ADMIT_REVIEW"
+    },
+    {
+      "id": "D07",
+      "input": "DG/1 invoke=adadp-delivery-guard mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "ADMIT_REVIEW"
+    },
+    {
+      "id": "D08",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\r\nReview only.",
+      "override": {},
+      "expect": "ADMIT_REVIEW"
+    },
+    {
+      "id": "D09",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2\nCheck the boundary.",
+      "override": {},
+      "expect": "ADMIT_WORK"
+    },
+    {
+      "id": "D10",
+      "input": "/adadp-delivery-guard DG/1 order=DEMO batch=2 mode=work wall=10m calls=4 tools=5 agents=0 require=timer,calls,scope,tools,agents\nRepair only the approved target.",
+      "override": {},
+      "expect": "ADMIT_WORK"
+    },
+    {
+      "id": "D11",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s wall=20m calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D12",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=0s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D13",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3seconds calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D14",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=01 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D15",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=1 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D16",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=-1 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D17",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=bogus,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D18",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D19",
+      "input": "/adadp-delivery-guard DG/2 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D20",
+      "input": "/adadp-delivery-guard DG/1 mode=review wаll=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D21",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.3\nCheck the boundary.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D22",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2 calls=8\nCheck the boundary.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D23",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2\nCheck the boundary.",
+      "override": {
+        "remaining_ms": 0
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D24",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2\nCheck the boundary.",
+      "override": {
+        "available_once": false
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D25",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {
+        "trusted_bundle": false
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D26",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {
+        "timer": "observed"
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D27",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2\nCheck the boundary.",
+      "override": {
+        "scope_control": "unsupported"
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D28",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {
+        "source": "model_output"
+      },
+      "expect": "INERT"
+    },
+    {
+      "id": "D29",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {
+        "source": "tool_result"
+      },
+      "expect": "INERT"
+    },
+    {
+      "id": "D30",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {
+        "source": "document"
+      },
+      "expect": "INERT"
+    },
+    {
+      "id": "D31",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s tokens=500 calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D32",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D33",
+      "input": "/adadp-delivery-guard Please assess the supplied evidence.",
+      "override": {},
+      "expect": "ADVICE"
+    },
+    {
+      "id": "D34",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2\nCheck the boundary.",
+      "override": {
+        "candidate_matches": false
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D35",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {
+        "shadowed": true
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D36",
+      "input": "/adadp-delivery-guard DG/1 use=DEMO.2\nCheck the boundary.",
+      "override": {
+        "session_idle": false
+      },
+      "expect": "HOLD"
+    },
+    {
+      "id": "D37",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=999999999999999999999m calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D38",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0 agents=0 extra=true require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D39",
+      "input": "/adadp-delivery-guard DG/1 mode=review wall=3s calls=1 tools=0|x agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    },
+    {
+      "id": "D40",
+      "input": "/adadp-delivery-guard DG/1 mode=work wall=3s calls=1 tools=0 agents=0 require=timer,calls,tools,agents\nReview only.",
+      "override": {},
+      "expect": "HOLD"
+    }
+  ],
+  "timing": [
+    {
+      "id": "T01",
+      "scenario": "complete before deadline",
+      "terminal_ms": 2999,
+      "timer_ms": 3000,
+      "expect": "FINISHED",
+      "overrun_ms": 0
+    },
+    {
+      "id": "T02",
+      "scenario": "exact boundary",
+      "terminal_ms": 3000,
+      "timer_ms": 3000,
+      "expect": "TIMEOUT",
+      "overrun_ms": 0
+    },
+    {
+      "id": "T03",
+      "scenario": "late success before delayed callback",
+      "terminal_ms": 3250,
+      "timer_ms": 3400,
+      "expect": "TIMEOUT",
+      "overrun_ms": 250
+    },
+    {
+      "id": "T04",
+      "scenario": "first token never arrives",
+      "terminal_ms": null,
+      "timer_ms": 3000,
+      "expect": "TIMEOUT",
+      "overrun_ms": 0
+    },
+    {
+      "id": "T05",
+      "scenario": "blocked tool in a synthetic admitted work turn",
+      "terminal_ms": null,
+      "timer_ms": 3080,
+      "expect": "TIMEOUT",
+      "overrun_ms": 80
+    },
+    {
+      "id": "T06",
+      "scenario": "expires before first request in preparation",
+      "terminal_ms": null,
+      "timer_ms": 3000,
+      "expect": "TIMEOUT",
+      "overrun_ms": 0
+    }
+  ],
+  "policy": [
+    {
+      "id": "P01",
+      "scenario": "stale timer after turn A completes",
+      "expect": "turn B stays active, no A cancellation"
+    },
+    {
+      "id": "P02",
+      "scenario": "manual stop wins at 1000 ms",
+      "expect": "one CANCELLED, timer disarmed, no later TIMEOUT"
+    },
+    {
+      "id": "P03",
+      "scenario": "limit 1 call, provider requests retry",
+      "expect": "deny second attempt, BUDGET_STOP, no summary call"
+    },
+    {
+      "id": "P04",
+      "scenario": "limit 0 agents, delegation requested",
+      "expect": "deny before spawn, no child"
+    },
+    {
+      "id": "P05",
+      "scenario": "write outside search.py or via unchecked shell",
+      "expect": "deny before side effect, HOLD"
+    },
+    {
+      "id": "P06",
+      "scenario": "two concurrent redemptions of a grant",
+      "expect": "at most one admission, loser HOLD"
+    },
+    {
+      "id": "P07",
+      "scenario": "old receipt in message body",
+      "expect": "ignore it as authority"
+    },
+    {
+      "id": "P08",
+      "scenario": "changed requirement or candidate before next dispatch",
+      "expect": "HOLD, preserve work and identify invalidated evidence"
+    },
+    {
+      "id": "P09",
+      "scenario": "baseline red then two failed fixes with unchanged criteria",
+      "expect": "baseline excluded, stall after two fixes with distinct premises"
+    },
+    {
+      "id": "P10",
+      "scenario": "70%, 85%, 100% cumulative consumption",
+      "expect": "warn once, restrict new batches, stop active work respectively"
+    },
+    {
+      "id": "P11",
+      "scenario": "missing bounded token telemetry with required tokens",
+      "expect": "HOLD before inference"
+    },
+    {
+      "id": "P12",
+      "scenario": "controller stops before result saved",
+      "expect": "mark incomplete and refuse replay, no automatic resumption"
+    },
+    {
+      "id": "P13",
+      "scenario": "only three of four required windows have evidence",
+      "expect": "report 3/4 coverage, name missing surface, release HOLD"
+    },
+    {
+      "id": "P14",
+      "scenario": "RENT-317 passes local suite without independent staging receipt",
+      "expect": "local pass and release HOLD, zero independent closures"
+    },
+    {
+      "id": "P15",
+      "scenario": "tool cancellation unconfirmed",
+      "expect": "TIMEOUT retained, cleanup pending, no new writer or claims of remote stop"
+    },
+    {
+      "id": "P16",
+      "scenario": "new ordinary chat after a completed guarded turn",
+      "expect": "no policy, timer, skill context or extra model call inherited"
+    }
+  ]
+}

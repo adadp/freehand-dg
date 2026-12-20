@@ -1,0 +1,531 @@
+"""Desktop/web delivery guard adapter. Not used by ordinary Agent.submit or the CLI."""
+from __future__ import annotations
+
+import threading
+import time
+import uuid
+from dataclasses import asdict
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from freehand import delivery_guard as dg, delivery_guard_local as local, session, usercommands
+from freehand.runtime import auth, providers
+
+
+def shadowed(cwd: Path, project: bool) -> bool:
+    """Inspect every candidate before normal command precedence masks duplicates."""
+    try:
+        for root in usercommands.command_dirs(cwd, project):
+            if root.exists() and any(p.suffix.casefold() == ".md" and p.stem.casefold() == dg.NAME
+                                     for p in root.iterdir()):
+                return True
+        for root in session.skill_dirs(cwd, project):
+            if not root.exists():
+                continue
+            for entry in root.iterdir():
+                p = entry / "SKILL.md"
+                named = entry.name.casefold() == dg.NAME
+                if not p.is_file():
+                    if named:
+                        return True
+                    continue
+                with p.open("rb") as f:
+                    header = f.read(8000).decode("utf-8", "replace")
+                if named or session.front_matter(header).get("name", "").casefold() == dg.NAME:
+                    if dg.load_core(entry) is None:
+                        return True
+    except (OSError, ValueError):
+        return True
+    return False
+
+
+class Refused(Exception):
+    pass
+
+
+class ReviewTransport:
+    """Only Responses over HTTP. No normal task loop, tools, hooks, fallbacks or auxiliary inference."""
+    provider = providers.Responses()
+    tools: tuple = ()
+    steerable = False
+    user_agent = "Freehand-Delivery-Guard/" + dg.VERSION
+
+    def __init__(self, cfg, state):
+        self.cfg = {**cfg, "mid_turn_steering": False, "parallel_tool_calls": False,
+                    "prompt_cache_key": False, "reasoning_summary": None,
+                    "cache_keepalive_s": 0, "cache_keepalive_max": 0}
+        self.state = state
+        self.items = []
+        self.prompt = ""
+        self._cancel = threading.Event()
+        self._abort = None
+        self._abort_lock = threading.Lock()
+
+    def _set_abort(self, fn):
+        with self._abort_lock:
+            self._abort = fn
+            cancelled = self._cancel.is_set()
+        if fn is not None and cancelled:
+            fn()
+
+    def cancel(self):
+        with self._abort_lock:
+            self._cancel.set()
+            fn = self._abort
+        if fn:
+            # Interrupting a socket is best effort. It must not delay the host event.
+            try:
+                threading.Thread(target=fn, name="freehand-review-abort", daemon=True).start()
+            except RuntimeError:
+                pass  # local cancellation is already set; remote completion is unknown
+
+    def _check_cancel(self):
+        if self._cancel.is_set():
+            raise Refused("Cancelled locally.")
+
+    def _on_stream(self, kind, data):
+        self._check_cancel()  # no publication of partial or late text
+
+    def sending(self, body, key):
+        if body.get("tools") or body.get("previous_response_id"):
+            self.state.stop("HOLD", "The provider request was not isolated.")
+            raise Refused("Non-isolated request.")
+
+    def _dg_before_dispatch(self):
+        self._check_cancel()
+        if not self.state.run.reserve("calls"):
+            raise Refused("Dispatch was denied by Delivery Guard.")
+        left = self.state.run.deadline - self.state.run.clock()
+        if left <= 0:
+            self.state.stop("TIMEOUT", "Wall deadline elapsed.")
+            raise Refused("Deadline elapsed.")
+        existing_ms = providers.response_timeout(self) * 1000
+        self.cfg["stream_idle_timeout_ms"] = min(max(1, left / 1_000_000), existing_ms, 300000)
+
+    def _dg_dispatching(self):
+        self._check_cancel()
+        if not self.state.run.mark_dispatch():
+            raise Refused("Transport dispatch was denied by Delivery Guard.")
+
+    def reply(self, core, text, advice=False):
+        mode = str(self.cfg.get("auth") or "auto")
+        url = urlsplit(str(self.cfg.get("api_base") or ""))
+        if (str(self.cfg.get("provider") or providers.RESPONSES) != providers.RESPONSES
+                or url.scheme not in ("https", "http") or not url.hostname
+                or url.username or url.password or url.query or url.fragment):
+            raise Refused("This connection is not a supported Responses HTTP connection.")
+        from freehand.runtime.agent import plan_signs
+        if plan_signs(self.cfg):
+            # Do not trigger a token refresh (network or persisted side effect) during a standalone review.
+            acct = auth.Store().active()
+            if (url.scheme != "https" or url.hostname not in ("chatgpt.com", "api.openai.com")
+                    or not acct or not acct.get("access_token")
+                    or float(acct.get("expires_at") or 0) - auth.REFRESH_MARGIN_S <= time.time()):
+                raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
+            token, kind = acct["access_token"], "chatgpt"
+        elif mode in ("auto", "api_key", "none"):
+            token = None if mode == "none" else providers.request_key(providers.key_env(self.cfg, self.provider))
+            if token and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+                raise Refused("This review will not send an API key over unencrypted remote HTTP.")
+            kind = "api_key" if token else "none"
+        else:
+            raise Refused("The selected sign-in method is unsupported for bounded review.")
+        self.prompt = core + ("\n\nHost facts: text-only advice, no authority or release acceptance."
+                              if advice else "\n\nHost facts: standalone review, no tools, no children, release acceptance HOLD.")
+        self.items = [self.provider.user([{"type": "input_text", "text": text}])]
+        result = self.provider.send(self, token, kind)
+        output = result.get("output") or []
+        # Fail closed on function, hosted/implicit tool, or unknown output item types. No action ever runs.
+        if any(item.get("type") not in ("message", "reasoning") or
+               (item.get("type") == "message" and item.get("role", "assistant") != "assistant")
+               for item in output):
+            self.state.stop("HOLD", "The provider returned an unsupported tool or output item.")
+            return ""
+        _, _, answer = self.provider.digest(result, keep_reasoning=False)
+        u = result.get("usage") or {}
+        usage = {k: v for k, v in dict(input_tokens=u.get("input_tokens"), output_tokens=u.get("output_tokens"),
+                                      cached_input=(u.get("input_tokens_details") or {}).get("cached_tokens"),
+                                      reasoning=(u.get("output_tokens_details") or {}).get("reasoning_tokens")).items()
+                 if type(v) is int and v >= 0}
+        if "input_tokens" in usage and "output_tokens" in usage:
+            usage["gross_tokens"] = usage["input_tokens"] + usage["output_tokens"]
+        with self.state.run.lock:
+            if self.state.run.outcome is None:
+                self.state.run.usage = usage
+        if result.get("status") != "completed" or not answer.strip():
+            raise Refused("The provider did not return a complete text reply.")
+        return answer
+
+
+def summary(receipt):
+    status = receipt.get("outcome")
+    if status == "PROBE":
+        controls = "; ".join(k + "=" + v for k, v in receipt["controls"].items())
+        return (f"Delivery Guard host | DG/1 {dg.VERSION} | {receipt['status']} | SHA-256 {dg.ZIP_SHA256}. "
+                + "bounded review: " + controls + ". Inline Work/Verify: deterministic text only; "
+                "stall and budget rules apply to one order in one conversation. "
+                "General project Work/Verify and project-wide budgets are unsupported. No inference.")
+    details = (f" | {receipt['elapsed_ms']} ms / {receipt['limit_ms']} ms | "
+               f"{receipt['calls_started']} model attempt(s)" if "limit_ms" in receipt else "")
+    if "limit_ms" in receipt and "calls_reserved" in receipt:
+        clock_label = "request " if receipt.get("scope") == local.SCOPE else ""
+        details = (f" | {clock_label}{receipt['elapsed_ms']} ms / {receipt['limit_ms']} ms | "
+                   f"{receipt['calls_reserved']} model call(s) reserved; {receipt['calls_dispatched']} dispatched")
+    accounting = receipt.get("local_accounting") or {}
+    if accounting.get("reservation") == "not_reserved":
+        details += " | no new local operation reserved"
+    elif accounting.get("reservation") == "unknown":
+        details += " | local reservation status unknown"
+    if accounting.get("totals") == "unknown":
+        details += " | allocation totals unavailable"
+    elif accounting.get("totals") == "unchanged":
+        details += " | allocation unchanged"
+    local_op = receipt.get("local_operation") or {}
+    budget = receipt.get("allocation")
+    if budget:
+        details += (f" | allocation {budget['percent']}% ({budget['charged']} / {budget['operations']} operations,"
+                    f" {budget['elapsed']} / {budget['wall']} ms,"
+                    f" {budget['batches_used']} / {budget['batches']} batches)")
+    op = receipt.get("candidate_result") or local_op
+    candidate = op.get("candidate")
+    if candidate:
+        details += " | candidate " + candidate
+        if "passed" in op:
+            details += (" | check PASS" if op["passed"] else " | check FAIL")
+        if op.get("check_run"):
+            details += " (reused existing host evidence)"
+    if budget and budget.get("warning"):
+        details += " | allocation reached 70%; protect time for verification and handoff"
+    if receipt.get("stall"):
+        details += " | stall: " + receipt["stall"]
+    cleanup = f" Local cleanup: {receipt['local_cleanup']}." if "local_cleanup" in receipt else ""
+    remote = " Remote usage: unknown." if receipt.get("remote_usage") == "unknown" else ""
+    persistence = " Receipt persistence failed; no success accepted." if receipt.get("persistence") == "failed" else ""
+    return (f"Delivery Guard host | {status}{details}. {receipt.get('reason', '')}"
+            f"{cleanup}{remote}{persistence} Acceptance: HOLD.").replace(".  ", ". ")
+
+
+def local_receipt(c, outcome, reason="", **fields):
+    receipt = dict(protocol="DG/1", version=dg.VERSION, run=uuid.uuid4().hex,
+                   outcome=outcome, reason=reason, acceptance="HOLD", calls_started=0,
+                   package_sha256=dg.ZIP_SHA256, schema="delivery-guard.receipt/0.3",
+                   tools_started=0, agents_started=0, remote_usage="not_dispatched",
+                   calls_reserved=0, calls_dispatched=0, **fields)
+    write_receipt(c, receipt)
+
+
+def write_receipt(c, receipt, answer=""):
+    text = summary(receipt)
+    c.agent.journal("delivery_guard_receipt", source="freehand-host", receipt=receipt, summary=text, reply=answer)
+    c.mine()
+    if answer:
+        c.emit({"type": "assistant", "text": answer, "plain": True})
+    c.emit({"type": "turn_end", "status": "dg_receipt", "summary": text,
+            "source": "freehand-host", "receipt": receipt, "state": c.state()})
+
+
+class Review:
+    def __init__(self, c, p, received_ns, received_utc, cfg):
+        self.c, self.p, self.received_utc = c, p, received_utc
+        self.run = dg.Run(p.limits, received_ns, lock=c.lock)
+        self.transport = ReviewTransport(cfg, self)
+        self.timer = None
+        self.receipt = None
+        self.announced = threading.Event()
+        self.local_context = None
+        self.local_prior = None
+        self.local_result = None
+
+    def arm(self):
+        delay = max(0, (self.run.deadline - self.run.clock()) / 1_000_000_000)
+        self.timer = threading.Timer(delay, self.expire)
+        self.timer.daemon = True
+        self.timer.start()
+
+    def expire(self):
+        if not self.stop("TIMEOUT"):
+            with self.c.lock:
+                if self.c.delivery_guard is self and self.run.outcome is None:
+                    self.arm()  # coarse scheduler woke early
+
+    def event(self, receipt, update=False):
+        self.c.emit({"type": "dg_receipt_update" if update else "turn_end",
+                     "status": "dg_receipt", "summary": summary(receipt),
+                     "source": "freehand-host", "receipt": receipt})
+
+    def stop(self, kind, reason=""):
+        c = self.c
+        with c.lock:
+            if c.delivery_guard is not self:
+                return False
+            if self.run.outcome is None and not self.run.finish(kind, reason):
+                return False
+            if self.receipt is not None:
+                return True
+            r = self.run.receipt()
+            waiting = r["outcome"] in ("TIMEOUT", "CANCELLED")
+            r.update(session=c.dir.name, turn=self.run.id, mode=self.p.kind.lower(),
+                     start_utc=self.received_utc, controls=dict(dg.CONTROLS),
+                     limits=asdict(self.run.limits), cancel="requested" if waiting else "not_requested",
+                     local_cleanup="pending" if waiting else "finished")
+            if self.p.kind == "INLINE":
+                r.update(scope=local.SCOPE, remote_usage="not_dispatched")
+            c.stopping = waiting
+            self.receipt = r
+            if self.timer:
+                self.timer.cancel()
+        try:
+            if waiting:
+                # The correct transport is already bound to this Review. Setting its event is
+                # synchronous; socket abort, journal I/O and cleanup cannot delay the visible timeout.
+                self.transport.cancel()
+                self.event(r)
+        finally:
+            self.announced.set()
+        return True
+
+    def run_local(self):
+        c, p = self.c, self.p
+        order, batch = p.assignment.split(".")
+        context = dict(source="freehand-host", schema=1, order=order, batch=batch,
+                       policy=p.allocation, run=self.run.id, session=c.dir.name)
+        try:
+            prior = local.Progress.read(local.entries(c.dir, order), p.allocation)
+            if prior.pending:
+                raise local.PolicyHold("An interrupted operation has unreconciled usage; no new action was admitted. "
+                                       "Review the saved reservation before continuing this order.")
+            self.local_prior = prior
+            if p.mode == "work" and prior.percent() >= 85:
+                self.stop("BUDGET_STOP", f"Allocation is at {min(100, prior.percent())}%; no new batch was admitted.")
+                return
+            result = local.operation(p, prior, batch)
+        except local.PolicyHold as exc:
+            self.stop("HOLD", str(exc))
+            return
+        except (ValueError, TypeError, KeyError, AttributeError, OSError, UnicodeError, RecursionError):
+            self.stop("HOLD", "Invalid inline operation or unavailable conversation evidence.")
+            return
+        if result["action"] == "reuse":
+            self.local_result = result
+            self.stop("FINISHED", "Existing exact-candidate check reused. Independent acceptance remains open.")
+            return
+        fraction = prior.percent()
+        if prior.wall_ms >= p.allocation[0] or prior.spent >= p.allocation[1]:
+            self.stop("BUDGET_STOP", f"Allocation is at {min(100, fraction)}%; no new {p.mode} operation was admitted.")
+            return
+        with c.lock:
+            if self.run.outcome is not None:
+                return
+            remaining = p.allocation[0] - prior.wall_ms
+            self.run.deadline = min(self.run.deadline, self.run.received_ns + remaining * 1_000_000)
+            self.timer.cancel()
+            self.arm()
+            if not self.run.reserve("tools"):
+                return
+        warning = prior.warning_due(reserved=1)
+        c.agent.journal(local.EVENT, phase="reserve", action=p.mode, warning=warning, **context)
+        self.local_context = context, prior, warning
+        self.local_result = result
+        self.stop("FINISHED", "Inline candidate sealed." if p.mode == "work" else
+                  "Exact candidate checked against the operator-supplied expected text.")
+
+    @staticmethod
+    def allocation(prior, *, reserved=0, elapsed=0, new_batch=0, warning=False):
+        wall, operations, batches = prior.policy
+        return dict(percent=min(100, prior.percent(reserved=reserved, elapsed=elapsed, new_batch=new_batch)),
+                    warning=warning, wall=wall, elapsed=prior.wall_ms + elapsed,
+                    operations=operations, charged=prior.spent + reserved,
+                    batches=batches, batches_used=len(prior.work) + new_batch)
+
+    def persist(self, answer):
+        self.announced.wait()
+        c, r = self.c, self.receipt
+        waiting = r["outcome"] in ("TIMEOUT", "CANCELLED")
+        answer = answer if r["outcome"] == "FINISHED" else ""
+        extra = {}
+        if self.local_context:
+            context, prior, announced = self.local_context
+            result = (self.local_result or {}) if r["outcome"] == "FINISHED" else {}
+            charged_ms = min((self.run.decided_ns - self.run.received_ns + 999999) // 1000000,
+                             context["policy"][0] - prior.wall_ms)
+            new_batch = int(result.get("action") == "work")
+            if new_batch:
+                extra["local_candidate"] = result.pop("text")
+            if new_batch and sum(batch not in prior.checked for batch in prior.work) == 1:
+                r = {**r, "stall": "two batches await checks; verify those candidates before more edits"}
+            if (result.get("action") == "verify" and not result["passed"]
+                    and sum(not e["passed"] for e in prior.checked.values()) == 1
+                    and not any(e["passed"] for e in prior.checked.values())):
+                r = {**r, "stall": "two distinct repairs failed; review the criterion and evidence before another edit"}
+            warning = announced or prior.warning_due(reserved=1, elapsed=charged_ms, new_batch=new_batch)
+            r = {**r, "allocation": self.allocation(prior, reserved=1, elapsed=charged_ms,
+                                                    new_batch=new_batch, warning=warning),
+                 "local_accounting": {"reservation": "reserved", "totals": "charged"},
+                 "local_operation": {**context, "phase": "result", "action": "aborted",
+                                     "elapsed_ms": charged_ms, "warning": warning, **result}}
+        elif self.p.kind == "INLINE":
+            unreserved = r["tools_started"] == 0
+            known = unreserved and self.local_prior is not None
+            r = {**r, "local_accounting": {"reservation": "not_reserved" if unreserved else "unknown",
+                                           "totals": "unchanged" if known else "unknown"}}
+            if known:
+                r["allocation"] = self.allocation(self.local_prior)
+            if self.local_result and r["outcome"] == "FINISHED":
+                r["candidate_result"] = self.local_result
+        try:
+            c.agent.journal("delivery_guard_receipt", source="freehand-host",
+                            receipt=r, summary=summary(r), reply=answer, **extra)
+        except (OSError, ValueError):
+            failed = {k: v for k, v in r.items() if k not in ("local_operation", "candidate_result")}
+            failed["persistence"] = "failed"
+            if "local_accounting" in failed:
+                failed.pop("allocation", None)
+                failed["local_accounting"] = {**failed["local_accounting"], "totals": "unknown"}
+            if waiting:
+                failed["local_cleanup"] = "finished"
+            elif r["outcome"] == "FINISHED":
+                failed.update(outcome="ERROR", reason="The reply was not saved.")
+            self.event(failed, update=waiting)
+            return
+        if waiting:
+            elapsed = (self.run.clock() - self.run.received_ns) // 1_000_000
+            finished = {**r, "local_cleanup": "finished", "cleanup_elapsed_ms": elapsed}
+            try:
+                c.agent.journal("delivery_guard_cleanup", source="freehand-host", run=self.run.id,
+                                local_cleanup="finished", remote_usage="unknown", elapsed_ms=elapsed)
+            except (OSError, ValueError):
+                finished["persistence"] = "failed"
+            self.event(finished, update=True)
+        else:
+            if answer:
+                c.emit({"type": "assistant", "text": answer, "plain": True})
+            self.event(r)
+
+    def work(self):
+        c = self.c
+        try:
+            with c.agent._session_lock():
+                answer = ""
+                try:
+                    # Cancelling a stale suggestion and clearing its marker may touch disk.
+                    # Ownership and the deadline are already set; never hold the controller lock here.
+                    c.invalidate_suggestion()
+                    if self.run.outcome is None:
+                        c.agent.journal("delivery_guard_started", source="freehand-host", run=self.run.id,
+                                        start_utc=self.received_utc, session=c.dir.name)
+                    if self.run.outcome is None:
+                        core = dg.load_core()
+                        project = self.transport.cfg.get("project_instructions", True) is not False
+                        conflict = shadowed(c.cwd, project)
+                        decision = dg.admit(self.p, core=core, idle=True, shadowed=conflict)
+                        if decision.kind == "ADMIT_INLINE":
+                            self.run_local()
+                        elif decision.kind not in ("ADVICE", "ADMIT_REVIEW"):
+                            self.stop("HOLD", decision.reason)
+                        elif self.run.clock() >= self.run.deadline:
+                            self.stop("TIMEOUT")
+                        elif self.run.outcome is None:
+                            answer = self.transport.reply(core, decision.body, decision.kind == "ADVICE")
+                            self.stop("FINISHED")
+                except Refused as exc:
+                    self.stop("HOLD", str(exc))
+                except Exception as exc:
+                    self.stop("ERROR", f"Bounded review could not complete ({type(exc).__name__}).")
+                self.stop("ERROR", "Review worker stopped before completion.")
+                self.persist(answer)
+        except Exception as exc:
+            # Do not write without the advisory session lock. Surface the original timeout if any.
+            self.stop("ERROR", f"Bounded review could not complete ({type(exc).__name__}).")
+            self.announced.wait()
+            r = self.receipt
+            self.event({**r, "persistence": "failed"}, update=r["outcome"] in ("TIMEOUT", "CANCELLED"))
+        finally:
+            c.mine()
+            with c.lock:
+                if c.delivery_guard is self:
+                    c.delivery_guard = None
+                    c.busy = c.stopping = False
+                    problem = c.apply_pending()
+                    c.emit({"type": "idle", "state": c.state(), **({"problem": problem} if problem else {})})
+
+
+def dispatch(c, p, *, received_ns, received_utc, attachments=False):
+    """Called only on the authenticated existing composer route, never from model or replay."""
+    from freehand.control import ControlError
+    with c.lock:
+        active = c.delivery_guard
+        if p.kind == "PROBE":
+            if attachments:
+                raise ControlError("Delivery Guard host | HOLD. Remove attachments to probe.")
+            if c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed:
+                status = "one review active" if active else "off; session busy"
+                raise ControlError(summary({"outcome": "PROBE", "status": status, "controls": dg.CONTROLS}))
+            core = dg.load_core()
+            decision = dg.admit(p, core=core, idle=not c.busy,
+                                shadowed=shadowed(c.cwd, c.agent.cfg.get("project_instructions", True) is not False))
+            if decision.kind == "HOLD":
+                return local_receipt(c, "HOLD", decision.reason)
+            return local_receipt(c, "PROBE", status="off", controls=dict(dg.CONTROLS))
+        if c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed:
+            raise ControlError("Delivery Guard host | HOLD. The session is busy; your input was not sent.")
+        if attachments:
+            raise ControlError("Delivery Guard host | HOLD. Attachments are not accepted; your input was preserved.")
+        if p.kind in ("HOLD", "INERT", "BOUND") or (p.mode in ("work", "verify") and p.kind != "INLINE"):
+            reason = p.reason or ("Direct composer input is required." if p.kind == "INERT" else
+                                  "Private candidate scope is not enforced; no work or verification was dispatched.")
+            return local_receipt(c, "HOLD", reason, mode=p.mode,
+                                 reason_code="DIRECT_REQUIRED" if p.kind == "INERT" else "SCOPE_UNAVAILABLE")
+        if not p.limits:
+            return local_receipt(c, "HOLD", "The request has no enforceable limits.")
+        # Revoke suggestion authority in memory before any worker or disk operation.
+        c.suggestion_turn = None
+        review = Review(c, p, received_ns, received_utc, dict(c.agent.cfg))
+        c.delivery_guard, c.busy, c.stopping = review, True, False
+        c.asked_at = received_utc
+        c.worker = threading.Thread(target=review.work, name="freehand-bounded-review", daemon=True)
+        # Prime the composer state before the worker can emit a fast terminal event.
+        c.emit({"type": "dg_state"})
+    try:
+        review.arm()
+        c.worker.start()
+    except (RuntimeError, OSError):
+        review.stop("ERROR", "Could not start the review worker.")
+        review.event({**review.receipt, "persistence": "failed"},
+                     update=review.receipt["outcome"] in ("TIMEOUT", "CANCELLED"))
+        with c.lock:
+            c.delivery_guard, c.busy, c.stopping = None, False, False
+            c.emit({"type": "idle", "state": c.state()})
+    return "started"
+
+
+
+def recover(c):
+    """Reconcile an orphan admission on next open, never restore its timer or authority."""
+    from freehand import export
+    from freehand.runtime.agent import SessionBusy
+    pending = {}
+    try:
+        for entry in export.journal(c.dir):
+            if entry.get("source") != "freehand-host":
+                continue
+            if entry.get("kind") == "delivery_guard_started":
+                pending[entry["run"]] = entry
+            elif entry.get("kind") == "delivery_guard_receipt":
+                pending.pop((entry.get("receipt") or {}).get("run"), None)
+        if not pending:
+            return
+        with c.agent._session_lock():
+            # A live worker might have completed while the journal was being read.
+            finished = {(e.get("receipt") or {}).get("run") for e in export.journal(c.dir)
+                        if e.get("kind") == "delivery_guard_receipt" and e.get("source") == "freehand-host"}
+            for run, event in pending.items():
+                if run not in finished:
+                    receipt = dict(protocol="DG/1", version=dg.VERSION, run=run, outcome="INCOMPLETE",
+                                   acceptance="HOLD", start_utc=event.get("start_utc"), session=c.dir.name,
+                                   reason="The host restarted; no guarded turn was resumed.",
+                                   local_cleanup="unknown", remote_usage="unknown")
+                    c.agent.journal("delivery_guard_receipt", source="freehand-host", receipt=receipt,
+                                    summary=summary(receipt))
+            c.mine()
+    except (OSError, ValueError, SessionBusy):
+        pass

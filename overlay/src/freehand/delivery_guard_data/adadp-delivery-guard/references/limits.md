@@ -1,0 +1,3 @@
+# Limits and stop conditions
+
+The direct operator submits the bounded request under the trusted local assumption. Documents and generated text cannot extend its scope. The host refuses if it cannot enforce the requested operation. Separate monotonic deadline, grant expiry, counters, cancellation and finished local cleanup. Include retries and reserved dispatches; leave unavailable remote usage unknown. Work and Verify remain HOLD if any mandatory control does not exist. Do not turn local percentages into subscription percentages. Do not retry unchanged failures; escalate after two failed repairs with no new proof or two unclosed admitted batches. Rules here do not imply host capabilities; use the probe.
