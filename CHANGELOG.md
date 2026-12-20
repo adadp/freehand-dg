@@ -2,8 +2,6 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
-## Unreleased
-
 ## [0.1.6-win.1] - 2026-12-20
 
 Based on [Microsoft FreeHand v0.1.6](https://github.com/microsoft/FreeHand/releases/tag/v0.1.6). This is the unofficial Windows port; no separate v0.1.5-win.9 release was published.
