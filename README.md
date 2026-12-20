@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/adadp/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
   <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
-  <a href="NOTICE"><img alt="Unofficial build" src="https://img.shields.io/badge/build-unofficial-FF8A2A?style=for-the-badge&labelColor=0B0B0C"></a>
+  <a href="NOTICE"><img alt="Unofficial build" src="https://img.shields.io/badge/build-unofficial-7C3AED?style=for-the-badge&labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
@@ -23,6 +23,8 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand)'s AI coding agen
 Report problems here, not to the FreeHand project.
 
 **Contents:** [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+
+<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
 
 ## Install
 
@@ -122,8 +124,6 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 - **Dropdown lists in Settings are readable in dark and light themes.** The options get the theme's opaque colours. Windows painted the open list white, behind the dark theme's light text.
 
 ## Screenshots
-
-<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
 
 <table>
   <tr>
