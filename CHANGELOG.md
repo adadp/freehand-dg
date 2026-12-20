@@ -4,8 +4,25 @@ Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand
 
 ## Unreleased
 
+## [0.1.6-win.1] - 2026-12-20
+
+Based on [Microsoft FreeHand v0.1.6](https://github.com/microsoft/FreeHand/releases/tag/v0.1.6). This is the unofficial Windows port; no separate v0.1.5-win.9 release was published.
+
+- Keeps upstream v0.1.6 credential, redirect, Git and dependency hardening while preserving Windows snapshot isolation.
+- Delivery Guard 0.3.0 remains off by default, with explicit Probe, bounded Review and deterministic inline Work and Verify.
+- Paid Anthropic cache refresh is off by default on Windows. Ordinary sessions can opt in through configuration; guarded turns never use it.
+- Changes, individual file Revert and Undo preserve the active conversation and distinguish refresh errors from an empty list.
+- Connection readiness and background refresh preserve pending project navigation; Appearance updates when switching between English and Hebrew.
+- Includes Windows context menus, consistent slim scrollbars and updated English and Hebrew guides.
+
 ### Fixed
 - **Software update.** The release-notes pane uses the shared slim scrollbar, clear of the rounded card edge. It keeps its scroll position while the download progresses.
+- The Delivery Guard shield next to Attach opens a panel with examples, limits and draft-safe Copy or Insert. It never sends a message.
+- Fixed Guard receipt placement across history pages and mirrored image and Git controls in Hebrew.
+- Open working folder shows the current conversation’s working folder in Windows File Explorer.
+- Conversations you name or pin are kept in history and can be found without sending a message. This also applies to existing saved names.
+- Git Changes displays untracked text inline and keeps the most recent file and diff selection.
+- Save a Copy, project Copy and confirmed Move accept absolute Windows drive paths, including spaces and Hebrew.
 
 ## [0.1.5-win.8] - 2026-12-15
 

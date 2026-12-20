@@ -18,8 +18,8 @@ What differs from the official macOS and Linux builds:
   separately (https://gitforwindows.org/).
 - Updates come from https://github.com/adadp/freehand-windows/releases, never from
   Microsoft's release feeds. Automatic checks and downloads are enabled by default and configurable in Settings. Downloaded updates install on restart or quit when the service is idle.
-- The installer and the app are not code-signed, so Windows SmartScreen warns on first
-  run. Updates are checked against the SHA-512 published with each release.
+- See the release notes for the installer's code-signing status. Windows SmartScreen
+  may warn about unsigned installers. Updates are checked against the published SHA-512.
 
 Third-party components bundled with the app (Electron, Python, and Python packages such
 as pywinpty) keep their own licenses. The manual viewer (Help -> Freehand Manual) bundles

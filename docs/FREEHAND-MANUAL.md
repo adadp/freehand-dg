@@ -1,6 +1,6 @@
 # Freehand: overview and manual
 
-This manual has four parts: what Freehand is, what the unofficial Windows build adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.5 and the unofficial Windows build 0.1.5-win.4. A Hebrew version of this manual, [FREEHAND-MANUAL.he.md](FREEHAND-MANUAL.he.md), opens in the app when the language is Hebrew.
+This manual has four parts: what Freehand is, what the unofficial Windows build adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and the unofficial Windows build 0.1.6-win.1. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand Manual**.
 
 ## Contents
 
@@ -54,6 +54,10 @@ flowchart TD
 - Sessions: search, rename, pin, archive, export as a web page, and a trash you can restore from.
 - New in v0.1.4: math in replies renders better, you can step and swipe between images in the preview, and undo and rewind keep your own edits. ACP sessions (`freehand acp`) let editors and other tools drive Freehand with per-session MCP servers. They also work in the Windows build since win.2. The browser interface no longer keeps its sign-in token in a cookie: the page removes it from the address and sends it in a header (upstream #289).
 
+### Keep a conversation before sending a message
+
+Give it a title or pin it. It will appear in its usual section in the sidebar, and you can find it in **Search** or **Go anywhere**. An untouched empty conversation stays out of history. Archived conversations still appear in search. A **No project** conversation retains its original working folder when you copy or move its contents to a project; to open that folder, use **Files → Folder actions → Open working folder**.
+
 ### Settings sections
 
 | Section | What it's for |
@@ -99,6 +103,7 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 
 ---
 
+
 ## 2. The unofficial Windows build (adadp/freehand-windows)
 
 > **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
@@ -110,7 +115,7 @@ Upstream FreeHand supports macOS and Linux. [adadp/freehand-windows](https://git
 1. **Install Git for Windows**, which is required. Freehand runs the model's commands with its `bash.exe`: `winget install --id Git.Git -e`.
 2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
-4. **Run the installer.** It isn't code-signed, so SmartScreen shows *"Windows protected your PC"*. Choose **More info**, then **Run anyway**. It installs per user, in a folder you can choose.
+4. **Run the installer after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
 5. **Start Freehand (Unofficial Windows)** from the Start menu and sign in.
 
 ### How updates reach you
@@ -132,13 +137,30 @@ flowchart TD
     AV --> V
     D -- "yes" --> V["Download quietly, check the SHA-512<br/>from latest.yml"]
     V --> RS["Notice: Update ready.<br/>Restart to update"]
-    RS --> IN["Installed on restart or quit,<br/>once tasks and terminals are done"]
+    RS --> IN["Installed on restart or quit,<br/>once the background service can stop"]
     IN --> WN["First start of the new version:<br/>What's new opens once"]
 ```
 
-The app only reads releases from adadp/freehand-windows, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and so does quitting Freehand. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
+The app only reads releases from adadp/freehand-windows, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and it can also install when you quit Freehand. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
 
 With automatic downloads off, the notice says **Update available** and offers **Download**. In the update window, **Later** keeps a downloaded update for the next start or quit. After an update, the **What's new** window opens once, by itself: the same window as **Help → What's new**, with every release listed on the left and the newest one selected (see the table below).
+
+### Closing Freehand and upgrading safely
+
+- **Minimize** (`–`) leaves Freehand in the taskbar. **Close** (`X`) hides the window in the system tray by default.
+  Click the tray icon to bring it back. If you turn off **Minimize to tray on close** in Settings → **General**,
+  closing the last window exits the desktop app.
+- **File → Exit** and **Quit** from the tray menu exit the desktop app instead of hiding it. On an ordinary exit,
+  Freehand leaves its background service running so active work can continue and reopening can reuse the same service.
+- By default, the service stops after **10 minutes of inactivity**. The countdown does not run while a conversation
+  task or terminal is running, or while a Freehand page is still listening for updates, including in another browser tab.
+  Closing the desktop window does not start a fixed ten-minute countdown.
+- Before upgrading, finish active tasks, save your drafts and terminal work, stop running terminals when you are done,
+  and close other Freehand pages. For an in-app update, choose **Restart to update**. A downloaded update can also
+  install on exit. Freehand defers installation if the service is busy or cannot be stopped safely.
+- For a standalone upgrade, use **File → Exit** or the tray's **Quit** before running the installer. If it says
+  Freehand is still running, postpone the upgrade, check for open windows or pages and active work, and give the
+  background service time to stop on its own. Don't force-close a process to get past the prompt.
 
 ### Native port specifics
 
@@ -155,9 +177,9 @@ With automatic downloads off, the notice says **Update available** and offers **
 | MCP installer | Settings → **MCP servers** → **Add from registry / repo** | Searches the official MCP Registry, or takes a GitHub repository URL. Supports npm (`npx`), PyPI (`uvx`), Docker images, and remote servers (streamable HTTP, SSE). Nothing runs before you confirm. |
 | Skill installer | Settings → **Skills** → **Install…** | Reads a GitHub repository, a `tree/<branch>/<path>` folder, or a `.zip`. It lists the skills it finds, checks their front matter, and installs each one whole into the skills folder after you choose **Install**. |
 | Import… | Settings → **Skills** → **Import…** | For a single `SKILL.md`. Since win.3, a `.zip` picked here opens the Install… preview. Other non-text files are refused with a message. The name comes from the front matter or is a slug of the file name. |
-| Minimize to tray on close | Settings → **General** | **On by default.** Closing the window hides it to a tray icon. Click the icon to bring it back. The icon's menu has **Show Freehand**, **Check for Updates…** and **Quit**. The first time, a notification says Freehand is still running in the tray. Quit, **File → Quit** and `Ctrl+Q` still quit. |
+| Minimize to tray on close | Settings → **General** | **On by default.** Closing the window hides it to a tray icon. Click the icon to bring it back. The icon's menu has **Show Freehand**, **Check for Updates…** and **Quit**. The first time, a notification says Freehand is still running in the tray. The tray's **Quit** and **File → Exit** close the desktop app, not necessarily the background service. |
 | About | **Help → About Freehand** | A window of its own with the build's version, the upstream version and commit, the unofficial notice, the copyright, and links to the repository, the licence and the third-party notices. It follows the theme and the language, and closes with `Esc` or the title bar's close button. |
-| Updates | Automatic; **Help → Check for Updates…**; Settings → **General** → **Updates** | Checks quietly 15 seconds after start and then every hour while the app is open (and when the computer wakes from sleep), downloads in the background, and shows **Update ready → Restart to update** in the sidebar; the update is also installed when you quit. **Check for Updates…** opens the update window (checking, up to date, the new version and its notes, progress, restart, or what went wrong). Two switches, both on by default: automatic checks and automatic downloads. |
+| Updates | Automatic; **Help → Check for Updates…**; Settings → **General** → **Updates** | Checks quietly 15 seconds after start and then every hour while the app is open (and when the computer wakes from sleep), downloads in the background, and shows **Update ready → Restart to update** in the sidebar; the update can also install when you quit. **Check for Updates…** opens the update window (checking, up to date, the new version and its notes, progress, restart, or what went wrong). Two switches, both on by default: automatic checks and automatic downloads. |
 | Startup options | Settings → **General** → **Startup** | Two switches, both **off by default**: **Start Freehand maximized** and **Start Freehand in full screen**. They apply at the next start; the window still opens hidden in the theme's colour and appears already maximized or full screen once its page has drawn. They can't both apply: turning one on turns the other off (full screen wins if a settings file has both). `F11` leaves full screen. The window's last ordinary place is remembered, so un-maximizing or leaving full screen puts it back, and a place on a screen that is no longer connected is dropped. |
 | What's new | Opens by itself on the first launch after an update; **Help → What's new**; Settings → **About** → **What's new** | A window like About and the update window (themed, right to left in Hebrew, no flash, closed with `Esc` or the title bar). It lists every release on the left, the newest first and selected, and for the release you pick it shows two sections: **the original Freehand's changes** (shown with the first release based on each upstream version) and **this Windows build's changes** (added, changed, fixed). It looks and works the same whether it opened by itself after an update or from the menu. The footer checkbox **Show again on next launch** is off each time the window opens; closing the window in any way marks these notes as seen, and only if the box is ticked do they come up again at the next start. A new install shows nothing. |
 | Freehand Manual | **Help → Freehand Manual** (`F1`), or Settings → **Freehand Manual** → **Open the manual** | Opens this manual in a window of its own. It works offline: the Markdown viewer and its Mermaid diagrams are bundled with the app, nothing is loaded from the internet. The Contents list on the left and the `#` links jump within the page, web links open in your default browser, and the colours follow the app's theme (the window opens in it, with no white flash). |
@@ -180,6 +202,66 @@ flowchart TD
     CF --> TT["Test: list the server's tools"]
 ```
 
+### Optional Anthropic cache refresh
+
+Windows leaves paid cache refresh off by default. In an ordinary Anthropic session, refreshing a cached prompt during a long command can incur a provider charge even when no reply appears. The session total includes those charges and records them separately. Delivery Guard always disables these refreshes.
+
+To opt in, add the field `"cache_keepalive_s": 240` to the existing JSON object in `config.json`. Choose an interval greater than zero and below 300 seconds. Set it to `0` or `null` to disable it. A saved session can retain an explicitly configured interval.
+
+Example configuration with cache refresh off:
+
+```json
+{"cache_keepalive_s": 0}
+```
+
+### Delivery Guard 0.3.0
+
+Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. Start with Probe for a local capability check, or expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
+
+Use Delivery Guard to check a plan, spot a missing requirement, or try and verify a small text change without touching your files. It's bundled and off by default. Only a command you send directly from the chat box starts it. Ordinary chat is unchanged; each command applies to one turn.
+
+**Start with Probe.** Paste one of these on its own line. It checks local capabilities without calling a model. The second form works even if slash suggestions are not available.
+
+~~~text
+/adadp-delivery-guard DG/1 probe
+~~~
+
+~~~text
+DG/1 invoke=adadp-delivery-guard probe
+~~~
+
+**Review text.** Start the command at the very first character, use spaces between options and put the request on the next line. The review receives only that text, not earlier chat, project instructions or attachments. Use your normal Freehand model connection. It makes at most one model attempt, with no tools, child agents, fallback or automatic retry. Include any relevant requirements or checkpoint in the text.
+
+~~~text
+/adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
+Review this design for failure modes.
+~~~
+
+**Work and Verify inline.** In a new conversation, send Work first, then Verify as a separate message in the same conversation. Work replaces one literal match in the text you supply and saves a private candidate in the local conversation. Verify checks the exact saved candidate against your expected text. The Verify example already contains the digest for this sample; for your own text, copy the candidate digest from the Work receipt. Neither command calls a model or opens a project file. Don't paste secrets into these examples.
+
+~~~text
+/adadp-delivery-guard DG/1 mode=work order=demo batch=a wall=5s calls=0 tools=1 agents=0 allocation=30000:10:5
+{"baseline":"state=draft","find":"draft","replace":"ready","expected":"state=ready"}
+~~~
+
+~~~text
+/adadp-delivery-guard DG/1 mode=verify order=demo batch=a wall=5s calls=0 tools=1 agents=0 allocation=30000:10:5
+{"candidate":"444cd35535a17281c7002994c0df5f1d131a95415fe9073ddc6a45be050f8828"}
+~~~
+
+| Option | What it means |
+|---|---|
+| `mode` | `review` for a text review, `work` for one literal replacement, `verify` to check the saved result. |
+| `wall` | Time limit for this turn: a positive whole number followed by `s` (seconds) or `m` (minutes). |
+| `calls`, `tools`, `agents` | Include all three. Use `1/0/0` for Review, `0/1/0` for Work or Verify. The one inline operation is a local text action, not permission to run tools. |
+| `order`, `batch` | Required for Work and Verify only. Start each name with an ASCII letter or digit; use only letters, digits, underscores or hyphens (up to 64 characters). Reuse the order, batch and allocation when verifying that candidate. |
+| `allocation` | Required for Work/Verify and fixed for the order. Three positive whole numbers: milliseconds of cumulative operation time, total host operations, and maximum Work batches. `30000:10:5` means 30 seconds, 10 operations and 5 batches. Work and a new Verify cost one operation each. Reusing an exact saved check costs none. |
+| `require`, `tokens` | Optional `require` on Review lists comma-separated controls the host must enforce (for example `timer,calls,tools,agents`). Leave `tokens` out: hard token caps are unsupported. An unavailable required control returns HOLD. |
+
+**Stalls and budgets.** These rules apply to one order in one conversation, not the whole project. After two different repairs fail the check, or two batches are still unchecked, new Work is held. You can still verify existing candidates if budget allows. The most-used budget dimension triggers one warning at **70%** and blocks new Work at **85%**. At the cumulative wall deadline (**100%**) the active action cannot succeed. A full operations allowance blocks new charged operations; a full batch allowance blocks new batches, not an otherwise eligible Verify. An exact saved check can still be reused. General project Work/Verify and project-wide budgets are not supported.
+
+**Read the receipt.** `FINISHED` means the host completed the step; Verify can report a mismatch, and even an exact match isn't release approval. `HOLD` means a prerequisite is missing or the host refused the step. Check the first line, remove attachments, and use the same order, batch and digest for Verify. If a personal skill has the same name, neither copy runs; resolve the name conflict before retrying. `TIMEOUT` or `CANCELLED`: wait for local cleanup before sending again; the host cannot confirm when the provider stopped. `BUDGET_STOP`: check an already saved result where allowed rather than retrying a blocked batch. `INCOMPLETE` or `ERROR`: review the receipt; a saved, interrupted reservation is not reset on reopen. Don't retry unchanged work or start a new order just to reset a limit.
+
 ### Versions and release history
 
 A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For example, `0.1.3-win.3` is the third Windows build of FreeHand v0.1.3.
@@ -198,8 +280,9 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.4 | 11 Dec 2026 | **Settings → General → Startup** (start maximized, start in full screen) and the window's place kept better; the **What's new** window after an update and from **Help → What's new**, with the original Freehand's changes and this build's for every release since yours; this manual brought up to date |
 | 0.1.5-win.5 | 12 Dec 2026 | The app now checks for updates every hour while it is open (it was every four hours), and after sleep. Behind the scenes: how updates are built, checked and published (overlay-based source preparation, source identity checks, pinned build tools, draft-first publishing). No change to how the app works |
 | 0.1.5-win.6 | 12 Dec 2026 | Security hardening: remote MCP servers cannot receive your credentials at another address or over plain HTTP, adding an MCP server installs exactly what you confirmed, stricter skill imports, Windows secrets only in Credential Manager, stricter update metadata checks, and clearer notes that installers are unsigned. No new features |
-| 0.1.5-win.8 | 15 Dec 2026 | Slim, arrow-free scrollbars throughout the app. In **What's new**, the details scrollbar sits at the window edge and the release list has more space beside its scrollbar. Windows contrast themes keep their native scrollbars. |
 | 0.1.5-win.7 | 15 Dec 2026 | The repository moved to **adadp/freehand-windows** (links, About and the update address now point there; installed copies keep updating). The **What's new** window after an update is now the same full window as **Help → What's new**, with every release on the left. Every scrollbar in the app and its windows is now the thin, subtle one of the Settings navigation. No other changes |
+| 0.1.5-win.8 | 15 Dec 2026 | Slim, arrow-free scrollbars throughout the app. In **What's new**, the details scrollbar sits at the window edge and the release list has more space beside its scrollbar. Windows contrast themes keep their native scrollbars. |
+| 0.1.6-win.1 | 20 Dec 2026 | Based on FreeHand v0.1.6. Adds Delivery Guard 0.3.0, Windows context menus and opt-in Anthropic cache refresh. Fixes Windows folder actions and discovery of named or pinned conversations. |
 
 ### Where data and secrets live
 
@@ -218,13 +301,13 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 - You can't paste a clipboard image in the terminal interface, and the terminal theme can't detect the background colour.
 - The MCP installer runs the server's code, so add only servers you trust. Only stdio packages and remotes are supported, and a command guessed from a repository may need editing.
 - winget installs can ask for Windows permission, and Freehand may need a restart to see a newly installed tool.
-- Nothing is code-signed.
+- Check the GitHub release notes for the signing status of your version.
 - The native recovery message boxes are translated but laid out left to right (updates have their own window). Dates are written the English way, and the model replies in whatever language it writes.
 
 ---
 
 
-**Distribution trust:** Installers and updates are unsigned. SHA-256 and SHA-512 checks verify integrity against trusted release metadata, not independent publisher identity. Windows credentials use Credential Manager; plaintext storage is for explicit tests only. Remote MCP connections carrying credentials require HTTPS except for local loopback.
+**Distribution trust:** Check the GitHub release notes for the installer’s signing status; do not assume it is signed. SHA-256 and SHA-512 checks verify integrity against trusted release metadata, not independent publisher identity. Windows credentials use Credential Manager; plaintext storage is for explicit tests only. Remote MCP connections carrying credentials require HTTPS except for local loopback.
 
 ## 3. Recommended workflows
 
@@ -285,7 +368,7 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 ### 3.5 Keep up to date
 
 1. Do nothing: the app checks quietly 15 seconds after it starts and then every hour while it is open, and downloads a new release in the background (both switches are in Settings → **General** → **Updates**). To look now, use **Help → Check for Updates…**.
-2. When the download is ready, a notice above the sidebar's footer says **Update ready**. Choose **Restart to update**, or just quit Freehand: the update is installed then. It waits while tasks or terminals are running, and your drafts are saved first. With automatic downloads off, the notice says **Update available** and offers **Download**.
+2. When the download is ready, a notice above the sidebar's footer says **Update ready**. Choose **Restart to update**, or quit Freehand after finishing your work: the update installs if the background service can stop safely. Save your drafts and work first. With automatic downloads off, the notice says **Update available** and offers **Download**.
 3. After the update, **What's new** opens once, listing every release with the newest selected. Open it again from **Help → What's new**.
 4. Check the version in **Help → About Freehand**.
 
@@ -295,7 +378,7 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 
 | Problem | What to try |
 |---|---|
-| SmartScreen warns about the installer | **More info** → **Run anyway**, after checking the SHA-256 |
+| SmartScreen warns about the installer | Check the release's signing status and SHA-256. Stop if they do not match, or if your organization blocks the installer. |
 | "Git for Windows' bash.exe was not installed" | Install Git for Windows, or set `FREEHAND_BASH` to the full path of its `bash.exe` |
 | A new tool installed with winget isn't found | Restart Freehand so it picks up the new PATH |
 | An MCP server was added but didn't answer | Check its settings in the review step, and that Node.js, uv or Docker is installed. Remove it under Settings → **MCP servers** and add it again |

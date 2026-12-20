@@ -1,5 +1,30 @@
 {
  "upstream": {
+  "0.1.6": {
+   "date": "2026-12-19",
+   "items": [
+    {
+     "kind": "security",
+     "en": "Restricts key use to the configured provider or explicitly named gateway key; model/auth and HTTP MCP requests no longer follow redirects automatically.",
+     "he": "השימוש במפתחות מוגבל לספק המתאים או למפתח שהוגדר במפורש לשער API. בקשות למודל, לאימות ולשרתי HTTP MCP אינן עוקבות אחר הפניות אוטומטית."
+    },
+    {
+     "kind": "security",
+     "en": "Hardens key validation, Git and local helper boundaries, and desktop version parsing.",
+     "he": "הוקשחו אימות המפתחות, הגבולות של Git ותהליכי עזר מקומיים, ופענוח מספרי גרסאות ביישום השולחני."
+    },
+    {
+     "kind": "added",
+     "en": "Supports larger image attachments, local resizing where available, and clearer model connection labels.",
+     "he": "נוספה תמיכה בתמונות מצורפות גדולות יותר, בשינוי גודל מקומי כשניתן ובכיתובים ברורים יותר לחיבורי המודלים."
+    },
+    {
+     "kind": "fixed",
+     "en": "Improves saved-session recovery, stopping and deletion, budget checks, and handling of rejected summaries or missing images.",
+     "he": "שופרו שחזור שיחות שנשמרו, עצירה ומחיקה, בדיקות תקציב וטיפול בסיכומים שנדחו או בתמונות חסרות."
+    }
+   ]
+  },
   "0.1.3": {
    "date": "2026-12-06",
    "items": [
@@ -117,6 +142,74 @@
   }
  },
  "releases": [
+  {
+   "version": "0.1.6-win.1",
+   "date": "2026-12-20",
+   "base": "0.1.6",
+   "baseIsNew": true,
+   "items": [
+    {
+     "kind": "fixed",
+     "en": "Open working folder shows the current conversation’s working folder in Windows File Explorer.",
+     "he": "הפעולה ״פתיחת תיקיית העבודה״ מציגה בסייר הקבצים של Windows את תיקיית העבודה של השיחה הנוכחית."
+    },
+    {
+     "kind": "fixed",
+     "en": "Conversations you name or pin are kept in history and can be found without sending a message. This also applies to existing saved names.",
+     "he": "שיחות שנתתם להן שם או הצמדתם נשארות בהיסטוריה וניתן למצוא אותן בלי לשלוח הודעה. השינוי חל גם על שמות שכבר נשמרו."
+    },
+    {
+     "kind": "fixed",
+     "en": "Git Changes displays untracked text inline and keeps the most recent file and diff selection.",
+     "he": "חלונית השינויים ב־Git מציגה גם תוכן של קובצי טקסט שעדיין אינם במעקב, ושומרת על הבחירה האחרונה של הקובץ וסוג ההשוואה."
+    },
+    {
+     "kind": "fixed",
+     "en": "Save a Copy, project Copy and confirmed Move accept absolute Windows drive paths, including spaces and Hebrew.",
+     "he": "שמירת עותק, העתקה לפרויקט והעברה לאחר אישור מקבלות נתיבים מלאים בכונני Windows, כולל נתיבים עם רווחים ועברית."
+    },
+    {
+     "kind": "security",
+     "en": "Keeps upstream v0.1.6 credential, redirect, Git and dependency hardening while preserving Windows snapshot isolation.",
+     "he": "תיקוני האבטחה של גרסת המקור v0.1.6 נשמרים, לרבות הגנה על פרטי התחברות, הפניות, פעולות Git ותלויות, לצד בידוד תמונות המצב ב־Windows."
+    },
+    {
+     "kind": "added",
+     "en": "Delivery Guard 0.3.0 remains off by default, with explicit Probe, bounded Review and deterministic inline Work and Verify.",
+     "he": "Delivery Guard 0.3.0 כבוי כברירת מחדל. אפשר להפעיל במפורש בדיקת יכולות, סקירה מוגבלת ועבודה ואימות דטרמיניסטיים על טקסט."
+    },
+    {
+     "kind": "changed",
+     "en": "Paid Anthropic cache refresh is off by default on Windows. Ordinary sessions can opt in through configuration; guarded turns never use it.",
+     "he": "רענון מטמון Anthropic בתשלום כבוי כברירת מחדל ב־Windows. אפשר להפעילו דרך קובץ ההגדרות בשיחות רגילות; פעולות Delivery Guard אינן משתמשות בו."
+    },
+    {
+     "kind": "fixed",
+     "en": "Changes, individual file Revert and Undo preserve the active conversation and distinguish refresh errors from an empty list.",
+     "he": "חלונית ״שינויים״, שחזור קובץ וביטול שומרים על השיחה הפעילה ומבחינים בין כשל ברענון לבין רשימה ריקה."
+    },
+    {
+     "kind": "fixed",
+     "en": "Connection readiness and background refresh preserve pending project navigation; Appearance updates when switching between English and Hebrew.",
+     "he": "עדכון מצב החיבור ורענון ברקע אינם משבשים בחירת פרויקט שמתבצעת, והגדרות המראה מתעדכנות במעבר בין עברית לאנגלית."
+    },
+    {
+     "kind": "changed",
+     "en": "Includes Windows context menus, consistent slim scrollbars and updated English and Hebrew guides.",
+     "he": "הגרסה כוללת תפריטי לחיצה ימנית של Windows, פסי גלילה דקים ואחידים ומדריכים מעודכנים בעברית ובאנגלית."
+    },
+    {
+     "kind": "added",
+     "en": "The Delivery Guard shield next to Attach opens a panel with examples, limits and draft-safe Copy or Insert. It never sends a message.",
+     "he": "סמל המגן של Delivery Guard ליד צירוף הקבצים פותח חלונית עם דוגמאות, מגבלות והעתקה או הוספה ששומרות על הטיוטה. החלונית אינה שולחת הודעות."
+    },
+    {
+     "kind": "fixed",
+     "en": "Fixed Guard receipt placement across history pages and mirrored image and Git controls in Hebrew. The update window keeps its slim release-notes scrollbar and reading position.",
+     "he": "תוקן מיקום אישורי Delivery Guard בדפי ההיסטוריה ותוקנה הפריסה מימין לשמאל של פקדי תמונות ו־Git. חלון העדכון שומר על פס הגלילה הדק ועל מיקום הקריאה בהערות הגרסה."
+    }
+   ]
+  },
   {
    "version": "0.1.5-win.8",
    "date": "2026-12-15",

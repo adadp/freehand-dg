@@ -27,7 +27,7 @@ Out of scope, because FreeHand works this way by design (see FreeHand's security
 ## Releases and what to verify
 
 - Installers are built by GitHub Actions from this repository and the exact upstream tag, and published with a `SHA256SUMS.txt`. See *Install* in the [README](README.md) for how to check the download.
-- The installers are **not code-signed**, so Windows SmartScreen warns on first run. The updater only reads this repository's releases and verifies the SHA-512 recorded in `latest.yml`.
+- Check the GitHub release notes for the installer's signing status. SmartScreen can warn about unsigned files. The updater reads this repository's releases and verifies the SHA-512 recorded in latest.yml.
 
 ## Supported versions
 

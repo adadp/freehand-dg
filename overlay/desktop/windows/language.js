@@ -13,6 +13,7 @@ const HE = {
   "View": "תצוגה", "Files": "קבצים", "Git": "Git", "Terminal": "טרמינל", "Inbox": "תיבת משימות",
   "Service Health": "תקינות השירות", "Toggle Sidebar": "הצגה/הסתרה של הסרגל הצדי", "Reload": "טעינה מחדש",
   "Toggle Developer Tools": "כלי פיתוח", "Actual Size": "גודל רגיל", "Zoom In": "הגדלה", "Zoom Out": "הקטנה",
+  "Enter Full Screen": "כניסה למסך מלא", "Exit Full Screen": "יציאה ממסך מלא",
   "Toggle Full Screen": "מסך מלא",
   "Window": "חלון", "Minimize": "מזעור", "Close": "סגירה",
   "Help": "עזרה", "Freehand Manual": "המדריך של Freehand", "Service Health & Recovery": "תקינות השירות ושחזור",
