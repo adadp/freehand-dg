@@ -62,6 +62,8 @@ def test_composer_route_and_structured_receipt(endpoint, chrome_binary):
         assert page.eval("document.querySelector('.dg-receipt-card').textContent.includes('Acceptance: HOLD')")
         page.eval("freehandLanguage('he')")
         page.wait_for("document.querySelector('.dg-metrics').textContent.includes('ניסיונות מודל שנשלחו')")
+        assert page.eval("getComputedStyle(document.querySelector('.dg-metrics dd')).direction") == "ltr"
+        assert page.eval("document.querySelector('.dg-metrics dd').textContent.endsWith(' / 30000 ms')")
         page.eval("freehandLanguage('en')")
         page.wait_for("document.querySelector('.dg-metrics').textContent.includes('Model attempts dispatched')")
         page.wait_for("document.querySelector('#dg-route').dataset.route==='NORMAL'")
