@@ -15,9 +15,18 @@ index 459835c..d973646 100644
 +/desktop/windows/manual/FREEHAND-MANUAL.he.md
 +/desktop/windows/whatsnew/releases.json
 diff --git a/desktop/main.js b/desktop/main.js
-index 61579e0..8203e73 100644
+index 61579e0..c912a78 100644
 --- a/desktop/main.js
 +++ b/desktop/main.js
+@@ -11,7 +11,7 @@ const fs = require("node:fs");
+ const os = require("node:os");
+ const path = require("node:path");
+ 
+-const ICON = path.join(__dirname, "build", "icon.png");
++const ICON = path.join(__dirname, "build", process.platform === "win32" ? "freehand-dg.png" : "icon.png");
+ // macOS draws an icon as it is given, so the Dock's has the margin every Mac icon has; the full one would look large
+ const DOCK_ICON = path.join(__dirname, "build", "icon-mac.png");
+ const DEVELOPMENT = !app.isPackaged || Boolean(require("./package.json").freehandDevelopment);
 @@ -19,7 +19,12 @@ const SMOKE = process.env.FREEHAND_DESKTOP_SMOKE === "1";   // load the page, re
  const recovery = require("./recovery");
  const { createNotices } = require("./notice");
@@ -156,8 +165,9 @@ index 61579e0..8203e73 100644
      width: bounds.width || 1280, height: bounds.height || 860, x: bounds.x, y: bounds.y, minWidth: 420,
      // shown once the page has drawn its first frame, never as an empty window first; until then, and while it is
      // resized, the window is the colour of the system's appearance
-     minHeight: 480, show: false, title: "Freehand", icon: ICON,
+-    minHeight: 480, show: false, title: "Freehand", icon: ICON,
 -    backgroundColor: nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#ffffff",
++    minHeight: 480, show: false, title: WINDOWS ? "Freehand DG" : "Freehand", icon: ICON,
 +    // the Windows build remembers the page's theme (set-theme), so the window opens in its colour, not the system's
 +    backgroundColor: WINDOWS ? require("./windows/themes").resolveTheme(readState().theme,
 +      Boolean(nativeTheme?.shouldUseDarkColors)).background : (nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#ffffff"),
@@ -231,7 +241,7 @@ index 61579e0..8203e73 100644
 +    }
 +    if (WINDOWS && !SMOKE) {
 +      const { Tray, Notification, autoUpdater, powerMonitor } = require("electron");
-+      const image = nativeImage.createFromPath(ICON);
++      const image = nativeImage.createFromPath(path.join(__dirname, "build", "freehand-dg-tray.png"));
 +      tray = require("./windows/tray").createTray({ app, Tray, Menu, Notification,
 +        image: image.getSize().width > 32 ? image.resize({ width: 32, height: 32, quality: "best" }) : image,
 +        readState, remember, getWindow: () => win, t,
@@ -327,7 +337,7 @@ index 61579e0..8203e73 100644
        callService, prepareInstall: () => prepareMacInstall(require("electron").autoUpdater),
        recoverService: () => restartService(false), saveDrafts: async () => {
          if (!win || win.isDestroyed()) throw new Error("No window to save");
-@@ -473,10 +579,87 @@ async function checkUpdates() {
+@@ -473,10 +579,94 @@ async function checkUpdates() {
    }
    return installedUpdates();
  }
@@ -377,6 +387,13 @@ index 61579e0..8203e73 100644
 +});
 +ipcMain.handle("open-manual", (event) => { assertTrusted(event); if (!WINDOWS) throw new Error("Not available"); return openManual(); });
 +ipcMain.handle("open-about", (event) => { assertTrusted(event); if (!WINDOWS) throw new Error("Not available"); return openAbout(); });
++ipcMain.handle("about-identity", (event) => {
++  assertTrusted(event);
++  if (!WINDOWS) throw new Error("Not available");
++  const pkg = require("./package.json");
++  return { version: app.getVersion(), packaged: app.isPackaged,
++    display: pkg.freehandDisplayName || "Freehand DG", installed: pkg.productName };
++});
 +// Settings -> General: Minimize to tray on close (the Windows build only)
 +ipcMain.handle("tray-on-close", (event) => { assertTrusted(event); return tray ? tray.enabled() : null; });
 +ipcMain.handle("set-tray-on-close", (event, on) => {
@@ -416,10 +433,10 @@ index 61579e0..8203e73 100644
  ipcMain.handle("set-shortcuts", (event, keys) => {
    if (!trusted(event) || !keys || typeof keys !== "object") throw new Error("Untrusted shortcut request");
 diff --git a/desktop/preload.js b/desktop/preload.js
-index 3da6e55..790c57b 100644
+index 3da6e55..aef374d 100644
 --- a/desktop/preload.js
 +++ b/desktop/preload.js
-@@ -10,6 +10,31 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
+@@ -10,6 +10,32 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
    saveAs: (name) => ipcRenderer.invoke("save-as", String(name)),
    restartService: () => ipcRenderer.invoke("restart-service"),
    checkUpdates: () => ipcRenderer.invoke("check-updates"),
@@ -430,6 +447,7 @@ index 3da6e55..790c57b 100644
 +  openManual: process.platform === "win32" ? () => ipcRenderer.invoke("open-manual") : undefined,
 +  // the Windows build: Help -> About Freehand, the window of its own
 +  openAbout: process.platform === "win32" ? () => ipcRenderer.invoke("open-about") : undefined,
++  aboutIdentity: process.platform === "win32" ? () => ipcRenderer.invoke("about-identity") : undefined,
 +  // the Windows build: the page's language, so the application menu, tray menu and dialogs follow it
 +  setLanguage: process.platform === "win32" ? (value) => ipcRenderer.invoke("set-language", String(value)) : undefined,
 +  // the Windows build: the page's theme, so the manual, About and the next start open in it with no flash
@@ -2829,7 +2847,7 @@ index 2fcc04c..7df2541 100644
                  sys.stdout.write("\x1b[?1049h")
                  sys.stdout.flush()
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index f8b4c9b..e1490cd 100644
+index f8b4c9b..2cc908e 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -61,6 +61,13 @@ stroke='%239b9ba4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -3901,7 +3919,7 @@ index f8b4c9b..e1490cd 100644
  #outbox .link { flex-shrink: 0; }
  #outbox .pics img { height: 64px; }
  
-@@ -1830,3 +1849,66 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
+@@ -1830,3 +1849,67 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
      width: 0; flex: 1; min-width: 0;
    }
  }
@@ -3959,6 +3977,7 @@ index f8b4c9b..e1490cd 100644
 +  color: var(--ink); text-align: start; }
 +@media (max-width: 740px) { .dg-route { font-size: 11px; padding: 2px 4px; } }
 +
++.brand .logo { display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 +
 +.dg-receipt-card { padding: 10px 12px; border: 1px solid var(--hair); border-radius: 8px; color: var(--soft); }
 +.dg-receipt-title { color: var(--ink); font-weight: 600; margin-bottom: 6px; }
@@ -3969,7 +3988,7 @@ index f8b4c9b..e1490cd 100644
 +
 +@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } .dg-metrics { grid-template-columns: 1fr 1fr; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..7926809 100644
+index 8dc5287..57e4fb8 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -4527,6 +4546,15 @@ index 8dc5287..7926809 100644
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
+@@ -2782,7 +3190,7 @@ function drawTitle() {
+   // the open session by its live state: its row is only as fresh as the last overview
+   const busy = atWork(st) || rows.some((r) => r.busy && r.id !== view.session);
+   const unseen = rows.some((r) => !r.busy && r.id in seen && r.updated > seen[r.id] + 1 && !looking(r.id));
+-  document.title = (busy ? "● " : unseen ? "✓ " : "") + (st && st.title ? `${st.title} · Freehand` : "Freehand");
++  document.title = (busy ? "● " : unseen ? "✓ " : "") + (st && st.title ? `${st.title} · Freehand DG` : "Freehand DG");
+ }
+ 
+ // The model and the effort of this session. Before there is one: those a session started here would get, or those
 @@ -2923,12 +3331,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
@@ -4629,7 +4657,18 @@ index 8dc5287..7926809 100644
  });
  
  const deleteSession = guard(async (id, title) => {
-@@ -3619,8 +4057,11 @@ function pickProject(anchor) {
+@@ -3476,7 +3914,9 @@ function welcome(still = false) {
+   const ready = !view.overview || view.overview.ready;
+   if (ready && $("notice").querySelector("[data-needs-model]")) notice("");   // connected: said and done
+   if (!ready) {
+-    box.append(el("h2", "welcome-title", "Welcome to Freehand"));
++    box.append(el("h2", "welcome-title", "Welcome to Freehand DG"),
++      el("p", "lede", "Featuring Delivery Guard by ADADP"),
++      el("p", "lede", "Community Windows build maintained by ADADP AI LTD. Not affiliated with Microsoft."));
+     // the services as Models offers them, each with its brand; one opens Models on adding it
+     const setup = el("div", "setup");
+     setup.append(el("p", "setup-lede", "Pick the service you have an account with to start."));
+@@ -3619,8 +4059,11 @@ function pickProject(anchor) {
  // ---- sessions -----------------------------------------------------------------------------------------------------
  let sessionLoad = 0;
  let sessionReady = null;
@@ -4641,7 +4680,7 @@ index 8dc5287..7926809 100644
    sessionLoad += 1;                                  // even two loads of the same session can finish out of order
    clearTimeout(view.assetTimer);
    view.assetTimer = null;
-@@ -3733,10 +4174,22 @@ function clearSession(loading = false) {
+@@ -3733,10 +4176,22 @@ function clearSession(loading = false) {
  
  // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
  // stay where they are, instead of the input showing the new session's empty draft
@@ -4665,7 +4704,7 @@ index 8dc5287..7926809 100644
    const current = () => load === sessionLoad;
    let data;
    try {
-@@ -3747,10 +4200,18 @@ async function openSession(id, carry = false) {
+@@ -3747,10 +4202,18 @@ async function openSession(id, carry = false) {
      throw err;
    }
    if (!current()) return false;
@@ -4684,7 +4723,7 @@ index 8dc5287..7926809 100644
      closeDrawer();
      if (carry) {
        const from = draftKey();
-@@ -3848,16 +4309,18 @@ function watchServer(id, stream) {
+@@ -3848,16 +4311,18 @@ function watchServer(id, stream) {
    setTimeout(check, 1000);
  }
  
@@ -4706,7 +4745,7 @@ index 8dc5287..7926809 100644
      // the folder on a line of its own, where it can be read, and what trusting it does and does not mean
      const about = el("div");
      const folder = el("div", "trust-folder");
-@@ -3868,26 +4331,33 @@ async function createSession() {
+@@ -3868,26 +4333,33 @@ async function createSession() {
      const trusted = await choose("Do you trust the files in this folder?", about, [
        { value: true, label: "Yes, I trust this folder", detail: "Its AGENTS.md and project skills are loaded" },
        { value: false, label: "No", detail: "Its AGENTS.md and project skills are left out" }]);
@@ -4747,7 +4786,7 @@ index 8dc5287..7926809 100644
      }
    }
    return true;
-@@ -4398,28 +4868,50 @@ async function send(mode = "steer") {
+@@ -4398,28 +4870,50 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -4802,7 +4841,7 @@ index 8dc5287..7926809 100644
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -4446,7 +4938,7 @@ async function send(mode = "steer") {
+@@ -4446,7 +4940,7 @@ async function send(mode = "steer") {
    view.sending = true;
    view.sentAt = Date.now();
    const images = view.images, files = view.files;
@@ -4811,7 +4850,7 @@ index 8dc5287..7926809 100644
    input.value = "";
    view.images = [];
    view.files = [];
-@@ -4456,7 +4948,8 @@ async function send(mode = "steer") {
+@@ -4456,7 +4950,8 @@ async function send(mode = "steer") {
      if (!(await ensureSession())) { giveBack(); return; }
      log.querySelector(".welcome")?.remove();
      view.sentPics = images.length ? images.map((i) => i.url) : null;
@@ -4821,7 +4860,7 @@ index 8dc5287..7926809 100644
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -4472,14 +4965,14 @@ async function send(mode = "steer") {
+@@ -4472,14 +4967,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -4838,7 +4877,7 @@ index 8dc5287..7926809 100644
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      view.sending = false;
-@@ -4514,8 +5007,7 @@ const COMMANDS = [
+@@ -4514,8 +5009,7 @@ const COMMANDS = [
    ["/undo", "put the files back as they were before your last message", () => undo()],
    ["/rewind", "go back to before one of your messages", () => pickRewind()],
    ["/context", "look inside the model's context", () => showContext()],
@@ -4848,7 +4887,7 @@ index 8dc5287..7926809 100644
    ["/export", "save this session as a web page",
     () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
    ["/copy", "copy the model's last reply", () => copyLast()],
-@@ -4535,6 +5027,7 @@ const COMMANDS = [
+@@ -4535,6 +5029,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -4856,7 +4895,7 @@ index 8dc5287..7926809 100644
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -4581,11 +5074,19 @@ async function suggest() {
+@@ -4581,11 +5076,19 @@ async function suggest() {
    const before = input.value.slice(0, input.selectionStart);
    if (/^\/[\w-]*$/.test(before)) {
      const word = before.toLowerCase();
@@ -4878,7 +4917,7 @@ index 8dc5287..7926809 100644
        if (item.message) {                             // a command that is a message: written out, for its words
          const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
          setInput(`${item.key} ${rest}`, item.key.length + 1);
-@@ -4640,7 +5141,9 @@ function help() {
+@@ -4640,7 +5143,9 @@ function help() {
                    ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
                    ["@", "mention a file"], ["!command", "run in your own shell and share it"],
                    ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
@@ -4889,7 +4928,7 @@ index 8dc5287..7926809 100644
      for (const [key, detail] of rows) {
        const row = el("button");
        row.type = "button";
-@@ -5097,7 +5600,9 @@ function pickModelAndEffort() {
+@@ -5097,7 +5602,9 @@ function pickModelAndEffort() {
        if (!current()) return;
        // Every overview item is a real connection (Settings' "Your connections" lists them all, the legacy
        // "current" profile included); only the active one is already the default list above.
@@ -4900,7 +4939,7 @@ index 8dc5287..7926809 100644
        if (!others.length) return;                     // one connection: the panel is exactly as before
        mainName = (overview.items || []).find((item) => item.id === overview.active)?.name || mainName;
        groupOrder = others;
-@@ -5207,57 +5712,93 @@ function setChanges(data) {
+@@ -5207,57 +5714,93 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -5025,7 +5064,7 @@ index 8dc5287..7926809 100644
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -5266,12 +5807,16 @@ function drawChanges(preserve = true) {
+@@ -5266,12 +5809,16 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
@@ -5048,7 +5087,7 @@ index 8dc5287..7926809 100644
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -5289,9 +5834,9 @@ function drawChanges(preserve = true) {
+@@ -5289,9 +5836,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -5060,7 +5099,7 @@ index 8dc5287..7926809 100644
          tools.append(back);
        }
        n.append(tools);
-@@ -5319,7 +5864,7 @@ function drawChanges(preserve = true) {
+@@ -5319,7 +5866,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -5069,7 +5108,7 @@ index 8dc5287..7926809 100644
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -5344,9 +5889,15 @@ function drawChanges(preserve = true) {
+@@ -5344,9 +5891,15 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
@@ -5087,7 +5126,7 @@ index 8dc5287..7926809 100644
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -5374,7 +5925,10 @@ function drawChanges(preserve = true) {
+@@ -5374,7 +5927,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -5098,7 +5137,7 @@ index 8dc5287..7926809 100644
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -5384,13 +5938,13 @@ const undo = guard(async () => {
+@@ -5384,13 +5940,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -5115,7 +5154,7 @@ index 8dc5287..7926809 100644
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -5697,7 +6251,9 @@ const showContext = guard(async () => {
+@@ -5697,7 +6253,9 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
@@ -5126,7 +5165,7 @@ index 8dc5287..7926809 100644
  const SETTINGS_GROUPS = { mcp: "Tools", usage: "Data", about: "Freehand" };
  // what each page is for, under its title: one line, in the person's terms
  const SETTINGS_HEADS = {
-@@ -5708,13 +6264,15 @@ const SETTINGS_HEADS = {
+@@ -5708,13 +6266,15 @@ const SETTINGS_HEADS = {
    context: ["Context", "What happens when a long conversation outgrows the model's context window."],
    mcp: ["MCP servers", "Tools from MCP servers. The model reaches them from bash with freehand mcp."],
    skills: ["Skills", "Instructions you keep for particular kinds of task, read by the model when one matches."],
@@ -5143,7 +5182,7 @@ index 8dc5287..7926809 100644
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -5987,6 +6545,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -5987,6 +6547,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -5216,7 +5255,7 @@ index 8dc5287..7926809 100644
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -6065,6 +6689,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -6065,6 +6691,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -5229,7 +5268,7 @@ index 8dc5287..7926809 100644
        },
        skills() {
          // the person's own skills are listed (and edited) above, by the workbench; a project's come from its folder
-@@ -6083,6 +6713,13 @@ async function openSettings(tab = null, adding = null) {
+@@ -6083,14 +6715,29 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -5243,7 +5282,26 @@ index 8dc5287..7926809 100644
        about() {
          const hero = el("div", "about-hero");
          const mark = el("img");
-@@ -6141,6 +6778,7 @@ async function openSettings(tab = null, adding = null) {
+-        mark.src = "favicon.svg";
++        mark.src = "freehand-dg.svg";
+         mark.alt = "";
+         const words = el("div");
+-        words.append(el("b", "", `Freehand ${data.version}`),
+-                     el("span", "", "One loop, one bash tool, and a transcript the model edits itself."));
++        const title = el("b", "", "Freehand DG");
++        words.append(title, el("span", "", `Upstream: FreeHand ${data.version}`),
++          el("span", "", "Featuring Delivery Guard by ADADP"), el("span", "", "Delivery Guard 0.3.0"),
++          el("span", "", "Community Windows build maintained by ADADP AI LTD. Not affiliated with Microsoft."));
++        desktop?.aboutIdentity?.().then(info => {
++          if (!hero.isConnected) return;
++          title.textContent = `${info.display} ${info.version}`;
++          if (!info.packaged) words.append(el("span", "", "Source development build"));
++          else words.append(el("span", "", info.installed));
++        }).catch(() => {});
+         hero.append(mark, words);
+         pane.append(hero, el("h3", "", "Where things are"));
+         for (const [label, path] of [["Settings", data.paths.config], ["Conversations", data.paths.sessions]]) {
+@@ -6141,6 +6788,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -5251,7 +5309,7 @@ index 8dc5287..7926809 100644
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -6200,7 +6838,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
+@@ -6200,7 +6848,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -5265,7 +5323,7 @@ index 8dc5287..7926809 100644
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -6440,7 +7083,8 @@ $("title").addEventListener("keydown", (event) => {
+@@ -6440,7 +7093,8 @@ $("title").addEventListener("keydown", (event) => {
  });
  $("title").addEventListener("click", () => {
    const title = $("title");
@@ -5275,7 +5333,7 @@ index 8dc5287..7926809 100644
    title.contentEditable = "true";
    title.focus();
    document.getSelection().selectAllChildren(title);
-@@ -6449,9 +7093,8 @@ $("title").addEventListener("click", () => {
+@@ -6449,9 +7103,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -5287,7 +5345,7 @@ index 8dc5287..7926809 100644
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -6472,12 +7115,28 @@ $("title").addEventListener("click", () => {
+@@ -6472,12 +7125,28 @@ $("title").addEventListener("click", () => {
  // there (ensureSession), and the conversation it opens is left open; what is typed meanwhile stays in the input.
  // Before, the message went to the project before, and the page went back to the new one's start, empty.
  let folderLoad = 0;
@@ -5317,7 +5375,7 @@ index 8dc5287..7926809 100644
    if (load !== folderLoad) return;                    // another project was chosen since
    if (desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next time
    if (view.session || view.sending) return;           // a message sent meanwhile: its conversation is the page
-@@ -6551,7 +7210,7 @@ document.addEventListener("keydown", (event) => {
+@@ -6551,7 +7220,7 @@ document.addEventListener("keydown", (event) => {
    } else if (mod && (event.key === "/" || event.code === "Slash")) {
      event.preventDefault();
      help();
@@ -5326,7 +5384,7 @@ index 8dc5287..7926809 100644
      event.preventDefault();
      $("title").click();
    }
-@@ -6711,6 +7370,7 @@ window.addEventListener("hashchange", () => {
+@@ -6711,6 +7380,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {
@@ -5447,15 +5505,19 @@ index 96642a7..2c74b77 100644
 +  window.freehandI18n = { zh, patterns, hebrew, translate };
  })();
 diff --git a/src/freehand/web/index.html b/src/freehand/web/index.html
-index 3860cc3..3f2a342 100644
+index 3860cc3..963bb4a 100644
 --- a/src/freehand/web/index.html
 +++ b/src/freehand/web/index.html
-@@ -6,11 +6,14 @@
+@@ -4,13 +4,16 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="color-scheme" content="light dark">
- <title>Freehand</title>
+-<title>Freehand</title>
++<title>Freehand DG</title>
  <script src="/auth.js"></script>
+-<link rel="icon" type="image/svg+xml" href="favicon.svg">
 +<script src="/direction.js"></script>
- <link rel="icon" type="image/svg+xml" href="favicon.svg">
++<link rel="icon" type="image/svg+xml" href="freehand-dg.svg">
  <link rel="stylesheet" href="/app.css">
  <link rel="stylesheet" href="/workbench.css">
  <link rel="stylesheet" href="/panels.css">
@@ -5465,6 +5527,17 @@ index 3860cc3..3f2a342 100644
  </head>
  <body>
  <script src="/pen.js"></script>
+@@ -21,8 +24,8 @@
+     <div class="drag"></div>
+     <div class="brand">
+       <span class="logo">
+-        <img class="on-light" src="logo-on-light.svg" alt="Freehand">
+-        <img class="on-dark" src="logo-on-dark.svg" alt="Freehand">
++        <img src="freehand-dg.svg" alt="">
++        <span>Freehand DG</span>
+       </span>
+       <span class="brand-tools">
+         <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
 @@ -114,10 +117,19 @@
          <div class="bar">
            <button id="attach" class="icon" type="button" title="Add images or files (or paste, or drop them here)"

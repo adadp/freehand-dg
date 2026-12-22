@@ -225,7 +225,8 @@ distinguishes permitted, reserved and dispatched attempts, local cleanup, observ
 Missing usage is Unknown. Git's Review selected diff opens an explicit review preview; add a requirement and check
 the selected text and side before sending. If the diff changes, refresh and select again. Copy preserves an occupied
 draft. The Changes since last checkpoint panel compares against the conversation checkpoint, not Git status;
-manual edits are included. Use View Git changes to see repository changes.
+manual edits are included. Use View Git changes to see repository changes. The display name Freehand DG does not
+change the existing installed product or profile identity.
 
 Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. The shield opens on Probe, a local capability check. Selecting `/adadp-delivery-guard` from the slash menu opens the same panel without sending. Expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
 

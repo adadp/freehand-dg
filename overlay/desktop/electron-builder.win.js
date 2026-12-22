@@ -5,7 +5,10 @@
 // FREEHAND_WIN_VERSION sets the version (<upstream>-win.<n>, see the repository's README); builds never publish
 // (`--publish never`): a separate release job uploads the installer, its .blockmap and latest.yml.
 const base = require("./package.json").build;
-const NAME = "Freehand (Unofficial Windows)";
+const NAME = "Freehand (Unofficial Windows)"; // stable installer and Electron userData identity
+const DISPLAY_NAME = "Freehand DG";
+// Keep old managed links until collision-safe migration can be qualified on a disposable upgrade.
+const SHORTCUT_NAME = NAME;
 const OWNER = process.env.FREEHAND_WIN_OWNER || "adadp";
 const REPO = process.env.FREEHAND_WIN_REPO || "freehand-windows";
 const VERSION = process.env.FREEHAND_WIN_VERSION;
@@ -25,9 +28,10 @@ module.exports = {
   linux: undefined,
   // electron-builder writes app-update.yml (resources) and latest.yml (next to the installer) from this
   publish: [{ provider: "github", owner: OWNER, repo: REPO, releaseType: "release" }],
-  extraMetadata: { productName: NAME, freehandUnofficialWindows: true, freehandUpdateRepo: `${OWNER}/${REPO}`,
+  extraMetadata: { productName: NAME, freehandDisplayName: DISPLAY_NAME, freehandUnofficialWindows: true, freehandUpdateRepo: `${OWNER}/${REPO}`,
                    freehandUpstream: UPSTREAM, ...(VERSION ? { version: VERSION } : {}) },
-  files: [...base.files.filter((name) => name !== "build/icon-mac.png"), "windows/about.js", "windows/tray.js", "windows/language.js", "windows/manual.js",
+  files: [...base.files.filter((name) => name !== "build/icon-mac.png"), "build/freehand-dg.png",
+    "build/freehand-dg-tray.png", "windows/about.js", "windows/tray.js", "windows/language.js", "windows/manual.js",
     "windows/manual/**/*", "windows/themes.js", "windows/about/**/*", "windows/shared/**/*",
     "windows/updater.js", "windows/updatewindow.js", "windows/update/**/*",
     "windows/startup.js", "windows/contextmenu.js", "windows/whatsnew.js", "windows/whatsnew/**/*"],
@@ -41,7 +45,7 @@ module.exports = {
   directories: { output: "release-win" },
   win: {
     target: [{ target: "nsis", arch: ["x64"] }],
-    icon: "build/icon.png",
+    icon: "build/freehand-dg.ico",
     artifactName: "Freehand-Unofficial-Windows-${version}-x64-Setup.${ext}",
     // a -win.<n> version must still get latest.yml, the file the app asks for, not win.yml
     detectUpdateChannel: false,
@@ -53,7 +57,7 @@ module.exports = {
     perMachine: false,
     allowToChangeInstallationDirectory: true,
     license: "windows/NOTICE-UNOFFICIAL.txt",
-    shortcutName: NAME,
+    shortcutName: SHORTCUT_NAME,
     uninstallDisplayName: NAME,
     deleteAppDataOnUninstall: false,
   },

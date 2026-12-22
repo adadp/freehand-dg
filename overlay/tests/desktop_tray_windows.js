@@ -75,7 +75,7 @@ test("closing the window hides it behind the app's icon, with its tooltip and me
   assert.equal(t.trays.length, 1);
   assert.equal(t.trays[0].image, "icon.png");
   assert.equal(t.trays[0].tooltip, TOOLTIP);
-  assert.equal(TOOLTIP, "Freehand (Unofficial Windows)");
+  assert.equal(TOOLTIP, "Freehand DG");
   assert.deepEqual(t.trays[0].menu.items.filter((i) => i.label).map((i) => i.label),
     ["Show Freehand", "Check for Updates…", "Quit"]);
   assert.equal(t.app.quits, 0);

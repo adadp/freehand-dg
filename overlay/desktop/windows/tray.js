@@ -5,7 +5,7 @@
 // app.isQuitting first (the app's before-quit), and a window being closed while quitting is let go.
 "use strict";
 
-const TOOLTIP = "Freehand (Unofficial Windows)";
+const TOOLTIP = "Freehand DG";
 const NOTICE = { title: "Freehand is still running",
   body: "Freehand is still running in the tray. Click its icon to open it, or choose Quit from its menu to exit." };
 

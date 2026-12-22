@@ -1,4 +1,5 @@
-Freehand (Unofficial Windows) - NOTICE
+Freehand DG - Featuring Delivery Guard by ADADP
+Installed product: Freehand (Unofficial Windows) - NOTICE
 
 Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft.
 FreeHand is Microsoft's project.

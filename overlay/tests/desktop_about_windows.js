@@ -75,16 +75,16 @@ test("About shows the same facts in its own window, translated, with the Windows
   assert.equal(en.dir, "ltr");
   assert.equal(en.title, "About Freehand");
   assert.equal(en.version, "0.1.3-win.2");
-  assert.deepEqual(en.rows.map((r) => r[0]), ["Version", "Upstream version", "Repository and updates", "Runtime"]);
-  assert.match(en.rows[1][1], /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
-  assert.equal(en.rows[2][1], "https://github.com/adadp/freehand-windows");
+  assert.deepEqual(en.rows.map((r) => r[0]), ["Version", "Delivery Guard", "Upstream version", "Repository and updates", "Runtime"]);
+  assert.match(en.rows[2][1], /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
+  assert.equal(en.rows[3][1], "https://github.com/adadp/freehand-windows");
   assert.equal(en.note, DISCLAIMER);
   assert.match(en.copyright[0], /Copyright \(c\) 2026 ADADP AI LTD, MIT License/);
   assert.equal(en.close, undefined);                 // no Close button: Esc and the title bar's close button
   const he = aboutContent(pkg, "0.1.3-win.2", versions, "he");
   assert.equal(he.dir, "rtl");
   assert.equal(he.title, "אודות Freehand");
-  assert.match(he.rows[1][1], /microsoft\/FreeHand v0\.1\.3 \(קומיט \u20660123456789ab\u2069\)/);
+  assert.match(he.rows[2][1], /microsoft\/FreeHand v0\.1\.3 \(קומיט \u20660123456789ab\u2069\)/);
 });
 
 test("the About window opens hidden in the theme's colour, wide, at the height of its page, closes with Esc, and its links open what they say", async () => {
@@ -141,4 +141,20 @@ test("Help -> About Freehand opens the window; the page can open it too", () => 
   assert.match(page, /info\.note\.split\(/, "the disclaimer is a sentence per line");
   const css = fs.readFileSync(path.join(__dirname, "..", "desktop", "windows", "about", "about.css"), "utf8");
   assert.doesNotMatch(css, /\.primary|footer/);
+});
+
+test("Freehand DG uses an independent display label, not the installed product name", () => {
+  const info = aboutContent({ ...pkg, freehandDisplayName: "Freehand DG" }, "0.1.6-win.1", versions, "en");
+  assert.equal(info.product, "Freehand DG");
+  assert.ok(info.rows.some(r => r[0] === "Installed product" && r[1] === pkg.productName));
+  assert.ok(info.rows.some(r => r[0] === "Delivery Guard" && r[1] === "0.3.0"));
+  const config = require("../desktop/electron-builder.win.js");
+  assert.equal(config.productName, pkg.productName);
+  assert.equal(config.extraMetadata.productName, pkg.productName);
+  assert.equal(config.nsis.uninstallDisplayName, pkg.productName);
+  assert.equal(config.nsis.shortcutName, pkg.productName); // pending migration qualification
+  assert.equal(config.extraMetadata.freehandDisplayName, "Freehand DG");
+  assert.equal(config.appId, "io.github.saharben.freehand-windows");
+  assert.equal(config.publish[0].repo, "freehand-windows");
+  assert.equal(config.win.icon, "build/freehand-dg.ico");
 });

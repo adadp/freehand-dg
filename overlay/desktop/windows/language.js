@@ -117,6 +117,7 @@ const HE = {
   "What's new in Freehand": "מה חדש ב-Freehand",
   "Changes in every release of this Windows build.": "שינויים בכל הגרסאות של גרסת Windows הזו.",
   "Release versions": "גרסאות", "Loading changes…": "טוען שינויים…",
+  "Delivery Guard": "Delivery Guard", "Installed product": "המוצר המותקן",
   "The original Freehand (Microsoft)": "Freehand המקורי (Microsoft)", "This Windows build": "גרסת Windows הזו",
   "Freehand {v}, released {d}": "Freehand {v}, פורסמה ב-{d}",
   "No changes in the original Freehand: this release is still based on Freehand {v}.":

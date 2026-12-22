@@ -1,4 +1,8 @@
-# Freehand (Unofficial Windows)
+# Freehand DG
+
+**Featuring Delivery Guard by ADADP**
+
+AI coding. On your terms.
 
 <p align="center">
   <a href="https://github.com/adadp/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
@@ -60,7 +64,7 @@ and [Delivery Guard details](docs/DELIVERY-GUARD.md).
 
    If it prints `False`, don't run the file. The release page also shows each file's SHA-256, and the same value is in the release notes.
 4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
-5. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu, then sign in from the app or with `freehand login`.
+5. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu (the window displays **Freehand DG**), then sign in from the app or with `freehand login`.
 
 Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
 
