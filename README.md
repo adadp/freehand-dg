@@ -7,34 +7,23 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
-Run [Microsoft’s FreeHand](https://github.com/microsoft/FreeHand) coding agent natively on Windows x64 without WSL. Use the desktop app, browser or CLI in English or Hebrew.
+**Featuring Delivery Guard by ADADP**
 
-[Download for Windows x64](https://github.com/adadp/freehand-dg/releases/latest) · [Website](https://freehand.adadp.com/) · [אתר בעברית](https://freehand.adadp.com/he/)
+Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 without WSL. Use the desktop app, browser or CLI. The interface supports English and right-to-left Hebrew.
 
-<p align="center"><img src="docs/assets/freehand-dg.png" alt="Freehand DG for Windows. Delivery Guard reviews a change that would give two tickets the same ID." width="100%"></p>
+**Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-## Review a diff with Delivery Guard
+> **Before installing**
+>
+> You need Git for Windows and Git Bash. The 0.1.6-win.2 installer is **unsigned**. Check the [release record](docs/releases/0.1.6-win.2.md) and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
+>
+> Regular agent commands can run with your Windows account’s permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
-Paste the requirement and the changed lines. Review checks only that text, with at most one model attempt on a supported connection. It has no access to your shell, project files or conversation history. Delivery Guard is off by default.
+[Download for Windows x64](https://github.com/adadp/freehand-dg/releases/latest) · [Installation and verification](#install) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
-[Delivery Guard guide](docs/DELIVERY-GUARD.md) · [English manual](docs/FREEHAND-MANUAL.md) · [מדריך בעברית](docs/FREEHAND-MANUAL.he.md)
+## Get a second opinion on a diff without giving the reviewer a shell
 
-Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
-
-> **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. The GitHub release notes identify the installer's signing status. Checksums establish integrity against trusted release metadata, not publisher identity.
-
-**Requires** [Git for Windows](https://gitforwindows.org/). [Report an issue](https://github.com/adadp/freehand-dg/issues) in this repository.
-
-**Contents:** [Delivery Guard review](#delivery-guard-review) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
-
-<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand Windows edition in four themes" width="100%"></p>
-
-## Delivery Guard review
-
-Get a second opinion on a diff without giving the reviewer a shell. Open the shield beside Attach in an empty chat.
-Probe checks local capabilities; Review sends only the supplied text through a supported Responses HTTP connection.
-A Review permits at most one model attempt with zero tools and subagents. Provider usage or charges may apply.
-Regular chat remains unchanged unless you explicitly enter a guarded command.
+Delivery Guard is off by default. In an empty desktop chat, open the shield beside **Attach**. **Probe** checks capabilities locally without calling a model. For a text-only review, choose **Review** or paste this entire example into the empty message box. Keep the command on the first line.
 
 ```text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
@@ -44,26 +33,39 @@ Ticket IDs are exact strings. Keep Maya and Leo distinct. Does this diff preserv
  Leo=42
 ```
 
-The route next to Send and outgoing-text preview show what the host has validated. The host independently rechecks
-at Send; the receipt records observed activity and limits, not acceptance of the code. See the
-[English manual](docs/FREEHAND-MANUAL.md#delivery-guard-030), [Hebrew manual](docs/FREEHAND-MANUAL.he.md#delivery-guard-030),
-and [Delivery Guard details](docs/DELIVERY-GUARD.md).
+**What to look for.** Removing the leading zeros gives Maya and Leo the same ID. The requirement says their IDs must stay distinct.
+
+Before sending, check that the route beside **Send** says **Review**. Read the outgoing text and check the connection and limits. The app checks them again when you send. In Git, **Review selected diff** opens a preview where you can add your requirement and check the selected lines.
+
+- **Review** sends only the supplied text over a supported Responses HTTP connection. This example allows up to one model attempt in 30 seconds, with no tools, subagents, project files or chat history. Provider usage or charges may apply.
+- **Regular chat**, Feedback and messages starting with `Review:` or `/review` do not apply these limits. They can allow tools.
+- **Work** and **Verify** perform deterministic checks on text in the message. They cannot run a project.
+
+The receipt shows which limits applied and what ran. A finished review can still show **Acceptance: HOLD**. You decide whether to accept the change.
+
+[User manual](docs/FREEHAND-MANUAL.md#delivery-guard-030) · [Delivery Guard guide](docs/DELIVERY-GUARD.md)
+
+**Contents** · [Delivery Guard review](#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
 
 ## Install
 
-The product is now named **Freehand DG**. Existing installations retain their app identity and data location; the Setup filename keeps its legacy spelling for updater compatibility.
+Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. The Setup filename still uses the original name for updater compatibility.
 
-1. **Git for Windows is required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices (EN)](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required) and [Hebrew manual](docs/FREEHAND-MANUAL.he.md). Finish Git setup before starting Freehand DG.
+1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
 2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
-3. **Check the download** (recommended). In PowerShell, in the folder with both files, this prints `True` when the installer's SHA-256 is the one in `SHA256SUMS.txt`:
+3. **Verify the download.** Put both files in a new folder and open PowerShell there. Run this check and confirm that it prints `True`.
 
    ```powershell
-   $exe = Get-Item .\Freehand-Unofficial-Windows-*-x64-Setup.exe
-   $line = Get-Content .\SHA256SUMS.txt | Where-Object { $_.EndsWith("  " + $exe.Name) }
-   $line.Split(" ")[0] -ieq (Get-FileHash $exe -Algorithm SHA256).Hash
+   $files = @(Get-ChildItem -File -Filter 'Freehand-Unofficial-Windows-*-x64-Setup.exe')
+   if ($files.Count -ne 1) { throw 'Expected one installer' }
+   $exe = $files[0]
+   $lines = @(Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop |
+     Where-Object { $_.EndsWith("  " + $exe.Name) })
+   if ($lines.Count -ne 1) { throw 'Expected one matching checksum' }
+   ($lines[0] -split ' ')[0] -ieq (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash
    ```
 
-   If it prints `False`, don't run the file. The release page also shows each file's SHA-256, and the same value is in the release notes.
+   If it prints `False` or reports an error, stop. Compare the installer digest with the one on the release page before running Setup.
 4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
 5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
@@ -75,28 +77,28 @@ These are in the Windows build only; macOS and Linux are unchanged.
 
 ### Minimize to tray on close (Settings → General)
 **On by default.** Closing the window hides Freehand to an icon in the notification area instead of quitting, so running tasks carry on.
-- **Click the icon** to bring the window back. Its menu has **Show Freehand**, **Check for Updates…** and **Quit**.
+- **Click the icon** to bring the window back. Its menu has **Show Freehand DG**, **Check for Updates…** and **Quit**.
 - **The first time** the window is hidden, a notification says Freehand is still running in the tray. It's shown once.
 - **Real quits still quit:** Quit in the tray menu, **File → Quit**, **Ctrl+Q**, Windows shutting down or signing out, and *Restart and install* for an update.
 - **Starting Freehand again** while it's in the tray shows the hidden window.
 - To quit on close instead, turn off **Settings → General → Minimize to tray on close**. The setting is kept with the app's other desktop preferences in `%APPDATA%\Freehand (Unofficial Windows)\state.json` (`minimizeToTray`).
 
-### Help → About Freehand
+### Help → About Freehand DG
 Shows:
 - the build's version (`<upstream>-win.<n>`) and the upstream tag and commit it was built from
 - the "Unofficial Windows build, not affiliated with Microsoft" notice
 - this repository's link
 - buttons for the license and notices (`NOTICE-UNOFFICIAL.txt`) and the third-party notices (`THIRD_PARTY_NOTICES.txt`, `LICENSES.chromium.html`), all installed next to the app
 
-### Help → Freehand Manual (F1)
+### Help → Freehand DG Manual (F1)
 - A short manual, in its own window: what Freehand is, what this build adds, and a few recommended workflows. It is [`docs/FREEHAND-MANUAL.md`](docs/FREEHAND-MANUAL.md) (Hebrew: [`docs/FREEHAND-MANUAL.he.md`](docs/FREEHAND-MANUAL.he.md)), bundled with the app.
-- Also under **Settings → Freehand Manual → Open the manual** (the Freehand group, after About).
+- Also under **Settings → Freehand DG Manual → Open the manual** (the Freehand group, after About).
 - The viewer works offline. [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) and [Mermaid](https://github.com/mermaid-js/mermaid) are bundled from [`vendor/manual/`](vendor/manual) (checked against `SHA256SUMS` by the build, licenses installed next to the app as `THIRD_PARTY_MANUAL_VIEWER.txt`), and nothing is loaded from the internet. HTML in the Markdown is sanitized, web links open in your default browser, `#` links and the Contents list scroll inside the page, and it follows the app's light or dark theme.
 - The Markdown pipeline follows the viewer of `saharben/adadp-kanban-roadmap` (Copyright (c) 2026 ADADP AI LTD).
 
-### Settings → Appearance → Language → עברית (Hebrew)
+### Settings → Appearance → Language → Hebrew
 - Translates the interface text, using a table keyed by the English text (`src/freehand/web/i18n-he.js`, read by `i18n.js` the same way as the Chinese table). Names such as Freehand, MCP, GitHub, Git, gh, `SKILL.md`, `AGENTS.md`, Skills and model names stay in English.
-- Also in Hebrew (since 0.1.4-win.2): the desktop menu bar (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand** window (`desktop/windows/language.js`). They follow the page's language and are rebuilt when it changes. The manual has a Hebrew version, [`docs/FREEHAND-MANUAL.he.md`](docs/FREEHAND-MANUAL.he.md): the viewer opens it when the language is Hebrew (English if the file is missing) and lays it out right to left, with code and diagrams left to right.
+- Also in Hebrew (since 0.1.4-win.2): the desktop menu bar (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand DG** window (`desktop/windows/language.js`). They follow the page's language and are rebuilt when it changes. The manual has a Hebrew version, [`docs/FREEHAND-MANUAL.he.md`](docs/FREEHAND-MANUAL.he.md): the viewer opens it when the language is Hebrew (English if the file is missing) and lays it out right to left, with code and diagrams left to right.
 - The main page uses RTL in Hebrew; code, paths and terminals remain left-to-right. Some native recovery dialogs remain left-to-right.
 - **ACP** (`freehand acp`, new in FreeHand v0.1.4) works on Windows since 0.1.4-win.2: a thread reads stdin and writes block, because Windows pipes cannot be polled with `select()`.
 
@@ -149,6 +151,8 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 - **Dropdown lists in Settings are readable in dark and light themes.** The options get the theme's opaque colours. Windows painted the open list white, behind the dark theme's light text.
 
 ## Screenshots
+
+These examples show an earlier Windows build. The current icon, name and controls may differ.
 
 <table>
   <tr>
@@ -210,8 +214,8 @@ This repository builds and publishes the native Windows x64 installer of [FreeHa
 | Workflow | Trigger | What it does |
 |---|---|---|
 | [`build.yml`](.github/workflows/build.yml) | Manual (upstream tag, default `latest`); called by `release.yml` | First a quick Linux preflight checks that the overlay and the integration patch apply to the exact tag, that the port's Python and JavaScript parse, and that our script tests pass. Then, on `windows-2025` (pinned, with Node.js, uv, Python and PyInstaller at exact versions), it does the following, but never publishes: <ol><li>Clones `microsoft/FreeHand` at the tag and prepares it with `scripts/prepare-source.js`: copies `overlay/` (the files the port adds) and applies `patches/freehand-windows-integration.patch` (its edits to upstream's files).</li><li>Runs the required tests (the Windows port tests, including `freehand acp` over real pipes, and the updater, language and manual tests), and upstream's mandatory ACP tests; the remaining full Python suite is informational.</li><li>Freezes the CLI (PyInstaller) and builds the NSIS installer with `--publish never`.</li><li>Verifies `latest.yml` against the installer.</li><li>Smoke-tests a silent install: `freehand.exe --version`, the background server (`/api/ping`, `/api/shutdown`), the desktop app's own smoke check, two ordinary starts watched for console windows (`scripts/Watch-ConsoleWindows.ps1`), Settings → Skills driven through the DevTools protocol (`scripts/smoke-skills-ui.js`: Import… and Install… with a .zip), `freehand acp` over pipes (`scripts/smoke-acp.js`), Hebrew in the page and the manual viewer (`scripts/smoke-hebrew-ui.js`, plus pictures of the menu bar and About window), closing the window (it must hide to the tray) and starting again (it must show), then a silent uninstall.</li><li>Uploads the files and logs.</li></ol> |
-| [`release.yml`](.github/workflows/release.yml) | Manual; called by `watch-upstream.yml` | Runs `build.yml` and verifies again. It then creates the release `v<version>` as a draft and uploads the installer, its `.blockmap`, `latest.yml` and `SHA256SUMS.txt`. It reads the draft back and checks each file's name, size and SHA-256 (re-downloaded). Only then does it publish the release (not a prerelease, marked latest). If anything fails, the job fails and reports the release's confirmed state (draft, published, or unknown) instead of assuming. It refuses an existing release or Git tag and never overwrites, deletes or moves one (`scripts/publish-release.sh`). |
-| [`watch-upstream.yml`](.github/workflows/watch-upstream.yml) | Daily at 04:17 UTC, and manually | Looks up FreeHand's newest release. If no release here was built from it, it runs `release.yml`. If the patch no longer applies, or a test or the build fails, nothing is released, and one issue (label `upstream-build-failure`) is opened or updated with the log tails. If an unresolved draft release is in the way, nothing is built, one issue (label `release-draft-needs-attention`) is opened or updated in place (never one per day), and the run fails until the draft is resolved. |
+| [`release.yml`](.github/workflows/release.yml) | Manual or called by `watch-upstream.yml` when enabled | Runs `build.yml` and verifies again. It then creates the release `v<version>` as a draft and uploads the installer, its `.blockmap`, `latest.yml` and `SHA256SUMS.txt`. It reads the draft back and checks each file's name, size and SHA-256 (re-downloaded). Only then does it publish the release (not a prerelease, marked latest). If anything fails, the job fails and reports the release's confirmed state (draft, published, or unknown) instead of assuming. It refuses an existing release or Git tag and never overwrites, deletes or moves one (`scripts/publish-release.sh`). |
+| [`watch-upstream.yml`](.github/workflows/watch-upstream.yml) | Currently disabled. When enabled, daily at 04:17 UTC or manually | Looks up FreeHand's newest release. If no release here was built from it, it runs `release.yml`. If the patch no longer applies, or a test or the build fails, nothing is released, and one issue (label `upstream-build-failure`) is opened or updated with the log tails. If an unresolved draft release is in the way, nothing is built, one issue (label `release-draft-needs-attention`) is opened or updated in place (never one per day), and the run fails until the draft is resolved. |
 
 Permissions are set per job: `contents: read` almost everywhere. `contents: write` is held by the publishing job, and also by the resolve job of `build.yml` and the check job of `watch-upstream.yml`. Those two hold it only because GitHub lists draft releases solely to tokens that can push, and they write nothing: they read the release list to find an unresolved draft. `issues: write` is held only by the jobs that file a report (a failed build, or a leftover draft). Third-party actions are pinned to commit SHAs. Publishing uses the workflow's own `GITHUB_TOKEN`, with no other secrets.
 
@@ -275,8 +279,8 @@ macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite
 
 ## Uninstall
 
-1. Go to *Settings → Apps → Installed apps → Freehand (Unofficial Windows) → Uninstall*.
-2. Your data stays behind. To remove it, delete `%USERPROFILE%\.freehand` and `%APPDATA%\Freehand (Unofficial Windows)`.
+1. Quit the app. Open **Settings → Apps → Installed apps**, find **Freehand DG** and choose **Uninstall**. Older installations may appear as **Freehand (Unofficial Windows)**.
+2. Uninstalling leaves your data in place. Back up anything you want to keep. Only if you also want to erase your sessions, settings and credentials, delete `%USERPROFILE%\.freehand` and `%APPDATA%\Freehand (Unofficial Windows)`.
 
 ## Security
 
