@@ -48,6 +48,7 @@
     !insertmacro DGLinkOwnership "un."
   !else
     !insertmacro DGLinkOwnership ""
+    !insertmacro DGGitPrerequisiteFunctions
   !endif
 !macroend
 

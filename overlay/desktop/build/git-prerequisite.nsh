@@ -12,6 +12,7 @@ Var DGAnyGit
 
 # Only checks presence; never runs a PATH-discovered executable as elevated Setup.
 # This is a conservative UI hint, not a runtime or certificate qualification.
+!macro DGGitPrerequisiteFunctions
 Function DGCheckGitRoot
   ${If} $R7 != ""
     ${If} ${FileExists} "$R7\cmd\git.exe"
@@ -91,6 +92,7 @@ Function DGInstallGit
     ${StdUtils.ExecShellAsUser} $0 "https://git-scm.com/download/win" "open" ""
   ${EndIf}
 FunctionEnd
+!macroend
 
 !macro customFinishPage
   !ifndef HIDE_RUN_AFTER_FINISH

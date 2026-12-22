@@ -185,8 +185,8 @@
     },
     {
      "kind": "changed",
-     "en": "Restores the original FreeHand wordmark outlines and welcome animation while retaining the Freehand DG display name and Ribbon app icon.",
-     "he": "משחזר את עיצוב הכיתוב המקורי של FreeHand ואת אנימציית הפתיחה, תוך שמירה על שם התצוגה Freehand DG ועל סמל Ribbon."
+     "en": "Restores the original FreeHand lettering and animation, transitioning to the Ribbon and Freehand DG wordmark.",
+     "he": "משחזר את הכיתוב והאנימציה המקוריים של FreeHand, עם מעבר לסמל Ribbon ולשם Freehand DG."
     }
    ]
   },

@@ -2847,7 +2847,7 @@ index 2fcc04c..7df2541 100644
                  sys.stdout.write("\x1b[?1049h")
                  sys.stdout.flush()
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index f8b4c9b..1428f51 100644
+index f8b4c9b..60911f3 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -61,6 +61,13 @@ stroke='%239b9ba4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -3919,7 +3919,7 @@ index f8b4c9b..1428f51 100644
  #outbox .link { flex-shrink: 0; }
  #outbox .pics img { height: 64px; }
  
-@@ -1830,3 +1849,70 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
+@@ -1830,3 +1849,69 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
      width: 0; flex: 1; min-width: 0;
    }
  }
@@ -3977,8 +3977,7 @@ index f8b4c9b..1428f51 100644
 +  color: var(--ink); text-align: start; }
 +@media (max-width: 740px) { .dg-route { font-size: 11px; padding: 2px 4px; } }
 +
-+.brand .logo { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-+.dg-wordmark-suffix { font: 600 12px/1.25 var(--sans); color: var(--soft); }
++.brand .logo { display: block; line-height: 0; white-space: nowrap; }
 +
 +.dg-receipt-card { padding: 10px 12px; border: 1px solid var(--hair); border-radius: 8px; color: var(--soft); }
 +.dg-receipt-title { color: var(--ink); font-weight: 600; margin-bottom: 6px; }
@@ -3991,7 +3990,7 @@ index f8b4c9b..1428f51 100644
 +@media (max-width: 740px) { .dg-metrics { grid-template-columns: minmax(0, 1fr) auto; } }
 +@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..7573f11 100644
+index 8dc5287..b4ab466 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -4674,11 +4673,13 @@ index 8dc5287..7573f11 100644
  });
  
  const deleteSession = guard(async (id, title) => {
-@@ -3469,14 +3921,16 @@ function welcome(still = false) {
+@@ -3468,15 +3920,17 @@ function welcome(still = false) {
+   const brand = el("div", "welcome-brand");
    for (const theme of ["light", "dark"]) {
      const logo = el("img", `on-${theme}`);
-     logo.src = `logo-on-${theme}.svg`;
+-    logo.src = `logo-on-${theme}.svg`;
 -    logo.alt = "Freehand";
++    logo.src = `freehand-dg-on-${theme}.svg`;
 +    logo.alt = "Freehand DG";
      brand.append(logo);
    }
@@ -5531,7 +5532,7 @@ index 96642a7..ded23ca 100644
 +  window.freehandI18n = { zh, patterns, hebrew, translate };
  })();
 diff --git a/src/freehand/web/index.html b/src/freehand/web/index.html
-index 3860cc3..5f55b5c 100644
+index 3860cc3..0c5804e 100644
 --- a/src/freehand/web/index.html
 +++ b/src/freehand/web/index.html
 @@ -4,13 +4,16 @@
@@ -5553,19 +5554,18 @@ index 3860cc3..5f55b5c 100644
  </head>
  <body>
  <script src="/pen.js"></script>
-@@ -21,8 +24,9 @@
+@@ -21,8 +24,8 @@
      <div class="drag"></div>
      <div class="brand">
        <span class="logo">
 -        <img class="on-light" src="logo-on-light.svg" alt="Freehand">
 -        <img class="on-dark" src="logo-on-dark.svg" alt="Freehand">
-+        <img class="on-light" src="logo-on-light.svg" alt="Freehand DG">
-+        <img class="on-dark" src="logo-on-dark.svg" alt="Freehand DG">
-+        <span class="dg-wordmark-suffix" aria-hidden="true">DG</span>
++        <img class="on-light" src="freehand-dg-on-light.svg" alt="Freehand DG">
++        <img class="on-dark" src="freehand-dg-on-dark.svg" alt="Freehand DG">
        </span>
        <span class="brand-tools">
          <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
-@@ -114,10 +118,19 @@
+@@ -114,10 +117,19 @@
          <div class="bar">
            <button id="attach" class="icon" type="button" title="Add images or files (or paste, or drop them here)"
                    aria-label="Attach images or files"></button>
@@ -5585,7 +5585,7 @@ index 3860cc3..5f55b5c 100644
        </form>
        <div id="hint"></div>
      </div>
-@@ -140,9 +153,11 @@
+@@ -140,9 +152,11 @@
  <script src="/state.js"></script>
  <script src="/app.js"></script>
  <script src="/suggestions.js"></script>
@@ -5750,6 +5750,81 @@ index 5a1d7ce..81c9da8 100644
      input.placeholder = "";
      input.setAttribute("aria-describedby", "next-question-text");
    };
+diff --git a/src/freehand/web/welcome-motion.js b/src/freehand/web/welcome-motion.js
+index 70804ac..1f9eca3 100644
+--- a/src/freehand/web/welcome-motion.js
++++ b/src/freehand/web/welcome-motion.js
+@@ -66,7 +66,7 @@
+      That outline is thinner than the logo's own mark and lies wholly inside it; the logo's mark comes up over it
+      while the logo steps aside, so the drawing ends as the page's image and nothing changes when the image takes its
+      place. */
+-  function logo(svg, tag, logoMark) {
++  function logo(svg, tag, logoMark, branding) {
+     const mark = svg.querySelector(".mark"), word = svg.querySelector(".word");
+     const markPaths = [...mark.querySelectorAll("path")], wordPath = word.querySelector("path");
+     const pen = window.freehandPen(markPaths[0]);
+@@ -75,6 +75,23 @@
+     still.setAttribute("class", "mark-still");
+     still.style.opacity = "0";
+     mark.after(still);
++    // Keep the upstream stroke and static mark as-is, then crossfade to the owner's Ribbon.
++    const oldMark = document.createElementNS(svg.namespaceURI, "g");
++    oldMark.setAttribute("class", "dg-legacy-mark");
++    mark.before(oldMark);
++    oldMark.append(mark, still);
++    const ribbon = branding.querySelector(".dg-ribbon").cloneNode(true);
++    const ids = new Map([...ribbon.querySelectorAll("[id]")].map(n => [n.id, tag + n.id]));
++    for (const n of ribbon.querySelectorAll("*")) {
++      if (n.id) n.id = ids.get(n.id);
++      for (const attr of [...n.attributes]) {
++        const next = attr.value.replace(/url\(#([^)]*)\)/g, (m, id) => ids.has(id) ? "url(#" + ids.get(id) + ")" : m);
++        if (next !== attr.value) n.setAttribute(attr.name, next);
++      }
++    }
++    oldMark.after(ribbon);
++    const suffix = branding.querySelector(".dg-suffix").cloneNode(true);
++    word.after(suffix);
+     const name = wiper(svg, tag, word, 150, 820, 205, 935);  // the opening animation's own numbers
+     const b = mark.getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+     const vb = svg.viewBox.baseVal, DX = vb.x + vb.width / 2 - cx, DY = 23.8, GROW = 1.34;
+@@ -85,6 +102,7 @@
+         ? "rgb(245,245,242)" : "rgb(11,11,12)";
+       wordPath.setAttribute("fill", ink);
+       wordPath.setAttribute("stroke", ink);
++      suffix.setAttribute("fill", ink);
+       const k = io3(seg(t, ...T.draw));
+       if (k !== penK) {
+         penK = k;
+@@ -97,6 +115,11 @@
+         `translate(${cx} ${cy}) scale(${lerp(1, GROW, sh).toFixed(4)}) translate(${-cx} ${-cy})`;
+       mark.setAttribute("transform", move);
+       still.setAttribute("transform", move);
++      ribbon.setAttribute("transform", move);
++      const brandFade = io3(seg(t, T.still[1], T.word[1]));
++      oldMark.style.opacity = (1 - brandFade).toFixed(3);
++      ribbon.style.opacity = brandFade.toFixed(3);
++      suffix.style.opacity = brandFade.toFixed(3);
+       name(out3(seg(t, ...T.word)), seg(t, T.word[0], T.word[0] + 350), 32, 23);
+     };
+   }
+@@ -129,11 +152,14 @@
+     };
+     const end = tagline ? T.line[1] : Math.max(T.word[1], T.still[1]);
+     setTimeout(settle, end + 4000);  // whatever goes wrong, the page is never left without its logo
+-    Promise.all([load("/splash.svg"), load("/logo-on-light.svg"), tagline ? load("/welcome-tagline.svg") : null])
+-      .then(([logoSrc, stillSrc, lineSrc]) => {
++    Promise.all([load("/splash.svg"), load("/logo-on-light.svg"), load("/freehand-dg-on-light.svg"), tagline ? load("/welcome-tagline.svg") : null])
++      .then(([logoSrc, stillSrc, dgSrc, lineSrc]) => {
+         if (over || !box.isConnected) return settle();
+         const logoMark = stillSrc.match(/<path[^>]* d="([^"]+)"/)[1];  // the first path of the logo is its mark
+-        const a = overlay(logoSrc, brand), steps = [logo(a.svg, a.tag, logoMark)];
++        const branding = new DOMParser().parseFromString(dgSrc, "image/svg+xml").documentElement;
++        const a = overlay(logoSrc, brand);
++        a.svg.setAttribute("viewBox", branding.getAttribute("viewBox"));
++        const steps = [logo(a.svg, a.tag, logoMark, branding)];
+         if (lineSrc) {
+           const b = overlay(lineSrc, tagline);
+           steps.push(lettering(b.svg, b.tag));
 diff --git a/src/freehand/web/workbench.css b/src/freehand/web/workbench.css
 index 39e23c1..dbddd02 100644
 --- a/src/freehand/web/workbench.css
@@ -7030,19 +7105,51 @@ index 711bd64..9e7d2f3 100644
      with pytest.raises(SystemExit) as exc:
          cli.main(["--version"])
 diff --git a/tests/test_web_composer.py b/tests/test_web_composer.py
-index bdd2e5c..1462d7c 100644
+index bdd2e5c..78a4440 100644
 --- a/tests/test_web_composer.py
 +++ b/tests/test_web_composer.py
-@@ -72,6 +72,9 @@ def test_new_conversation_uses_readme_lettering_and_a_large_logo_in_default_dark
+@@ -72,6 +72,8 @@ def test_new_conversation_uses_readme_lettering_and_a_large_logo_in_default_dark
      page.wait_for("log.querySelector('.welcome-tagline img').complete")
      assert page.eval("log.querySelector('.welcome-brand img.on-dark').getBoundingClientRect().width") >= 250
      assert page.eval("log.querySelector('.welcome-tagline img').naturalWidth") > 0
-+    assert page.eval("[...log.querySelectorAll('.welcome-brand img')].map(x => x.getAttribute('src'))") == ["logo-on-light.svg", "logo-on-dark.svg"]
-+    assert page.eval("[...document.querySelectorAll('#side .logo img')].map(x => x.getAttribute('src'))") == ["logo-on-light.svg", "logo-on-dark.svg"]
-+    assert page.eval("document.querySelector('#side .dg-wordmark-suffix').textContent") == "DG"
++    assert page.eval("[...log.querySelectorAll('.welcome-brand img')].map(x => x.getAttribute('src'))") == ["freehand-dg-on-light.svg", "freehand-dg-on-dark.svg"]
++    assert page.eval("[...document.querySelectorAll('#side .logo img')].map(x => x.getAttribute('src'))") == ["freehand-dg-on-light.svg", "freehand-dg-on-dark.svg"]
      assert "Your model. Your files." not in page.eval("log.textContent")
      # The asset contains exactly the README's outline, not a platform-dependent approximation of its font.
      box = page.eval("fetch('/welcome-tagline.svg').then(r=>r.text()).then(s=>{"
+@@ -119,9 +121,13 @@ def test_a_new_session_page_writes_its_logo_then_brings_in_the_lettering_and_lea
+     over = "log.querySelector('.welcome-brand .mark-still')"
+     assert page.eval(f"[...{over}.querySelectorAll('path')].every(p => p.getAttribute('d') === {json.dumps(still)})")
+     assert 0 < float(page.eval(f"{over}.style.opacity")) < 1
++    assert page.eval("log.querySelector('.dg-ribbon').style.opacity") == "0"
+     # then the lettering comes in from the left behind a soft edge, as the name does
+     page.eval(f"{step}(2500)")
+     assert page.eval(f"{over}.style.opacity") == "1"
++    assert page.eval("log.querySelector('.dg-ribbon').style.opacity") == "1"
++    assert page.eval("log.querySelector('.dg-suffix').style.opacity") == "1"
++    assert page.eval("log.querySelector('.dg-legacy-mark').style.opacity") == "0"
+     assert page.eval(f"{line}.getAttribute('mask')").startswith("url(#")
+     edge = "+log.querySelector('.welcome-tagline linearGradient[id$=wipe]').getAttribute('x2')"
+     middle = page.eval(edge)
+@@ -418,3 +424,18 @@ def test_withdrawal_during_navigation_restores_the_original_conversation_draft(p
+         assert not controller.deferred
+     finally:
+         page.eval("api=originalWithdrawalApi")
++
++
++def test_dg_brand_disconnected_connected_and_theme_changes(page):
++    page.eval("applyTheme('dark'); freehandLanguage('en'); view.session=null; view.state=null; view.cwd=null;"
++              "view.overview.projects=[]; drawSessions(); view.overview.ready=false; log.replaceChildren(welcome(true)); true")
++    page.wait_for("log.querySelectorAll('.setup-tile').length === 4 && [...log.querySelectorAll('.welcome-brand img')].every(i=>i.complete && i.naturalWidth > 0)")
++    assert page.eval("log.querySelector('.welcome-title').textContent") == "Welcome to Freehand DG"
++    assert page.eval("log.querySelector('.welcome-brand img.on-dark').getAttribute('src')") == "freehand-dg-on-dark.svg"
++    page.eval("view.overview.ready=true; log.replaceChildren(welcome(true)); true")
++    page.wait_for("Boolean(log.querySelector('.welcome-tagline img')?.complete)")
++    for lang in ("en", "he"):
++        for theme in ("light", "dark", "cab-parchment", "omarchy"):
++            page.eval(f"freehandLanguage('{lang}'); applyTheme('{theme}'); log.replaceChildren(welcome(true)); true")
++            assert page.eval("[...log.querySelectorAll('.welcome-brand img')].map(i=>i.getAttribute('src'))") == ["freehand-dg-on-light.svg", "freehand-dg-on-dark.svg"]
++            assert page.eval("document.documentElement.dir") == ("rtl" if lang == "he" else "ltr")
 diff --git a/uv.lock b/uv.lock
 index b75d3e2..5bbea26 100644
 --- a/uv.lock
