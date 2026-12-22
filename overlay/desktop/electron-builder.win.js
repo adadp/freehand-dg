@@ -52,7 +52,7 @@ module.exports = {
     // no publisherName: the build is unsigned, so electron-updater skips its Authenticode check and relies on the
     // SHA-512 in latest.yml
   },
-  beforePack: require("./windows/shortcut-template.js").prepare,
+  beforePack: require("./build/shortcut-template.js").prepare,
   nsis: {
     include: "build/installer-dg.nsh",
     createDesktopShortcut: false,

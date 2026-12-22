@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 const source = path.join(__dirname,"../desktop");
-const hook = require("../desktop/windows/shortcut-template.js");
+const hook = require("../desktop/build/shortcut-template.js");
 test("shortcut migration is narrowly tied to the pinned installer and fails on drift", () => {
   const root=path.join(source,"node_modules/app-builder-lib/templates/nsis");
   for(const edit of hook.edits) {
