@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ADADP AI LTD
 // SPDX-License-Identifier: MIT
 // Smoke test for the in-app manual in the installed desktop app, driven through the DevTools protocol (the app is started
-// with --remote-debugging-port): Settings lists "Freehand Manual", its button opens the viewer window, and the viewer has
+// with --remote-debugging-port): Settings lists "Freehand DG Manual", its button opens the viewer window, and the viewer has
 // drawn every Mermaid diagram offline. Exits 1 when a check fails.
 //   node scripts/smoke-manual-ui.js <debugging port>
 "use strict";
@@ -52,8 +52,8 @@ async function connect(url) {
   void page.evaluate("void openSettings('about')");                       // openSettings waits for the dialog to close
   await sleep(2500);
   const entry = await page.evaluate(`[...document.querySelectorAll("dialog[open] nav button")].map((b) => b.textContent)`);
-  check("Settings lists Freehand Manual under the Freehand group, after About",
-    entry.indexOf("Freehand Manual") === entry.indexOf("About") + 1 && entry.includes("About"), entry.join(", "));
+  check("Settings lists Freehand DG Manual under the Freehand group, after About",
+    entry.indexOf("Freehand DG Manual") === entry.indexOf("About") + 1 && entry.includes("About"), entry.join(", "));
   check("the page can open the manual", await page.evaluate("typeof window.freehandDesktop.openManual") === "function");
   await page.evaluate("void window.freehandDesktop.openManual()");
   const viewer = await target((t) => /viewer\.html/.test(t.url));
