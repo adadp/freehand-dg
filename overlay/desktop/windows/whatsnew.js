@@ -168,5 +168,21 @@ function createWhatsNewWindow({ BrowserWindow, ipcMain, nativeTheme, getParent, 
   };
 }
 
-module.exports = { createWhatsNewWindow, loadReleases, parseVersion, compareVersions, decide, acknowledged, releasesSince, viewFor,
+// Called only after the main local document finishes loading. Never put a second window over its splash.
+async function afterStartupAnimation(parent) {
+  if (!parent || parent.isDestroyed()) return false;
+  try {
+    return await parent.webContents.executeJavaScript(`new Promise(resolve => {
+      const root = document.documentElement;
+      if (!root.classList.contains("splashing")) { resolve(true); return; }
+      const observer = new MutationObserver(check);
+      const timer = setTimeout(() => finish(false), 10500);
+      function finish(ok) { observer.disconnect(); clearTimeout(timer); resolve(ok); }
+      function check() { if (!root.classList.contains("splashing")) finish(true); }
+      observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+      check();
+    })`);
+  } catch { return false; } // navigation, window closure or failed page: leave news for a later launch
+}
+module.exports = { afterStartupAnimation, createWhatsNewWindow, loadReleases, parseVersion, compareVersions, decide, acknowledged, releasesSince, viewFor,
   whatsNewWords, WORDS, WHATSNEW_DIR, DATA_FILE, ASSUMED_FROM };

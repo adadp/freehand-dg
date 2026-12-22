@@ -149,9 +149,10 @@ test("Freehand DG is the displayed installed product; stable installer identity 
   assert.ok(info.rows.some(r => r[0] === "Installed product" && r[1] === "Freehand DG"));
   assert.ok(info.rows.some(r => r[0] === "Delivery Guard" && r[1] === "0.3.0"));
   const config = require("../desktop/electron-builder.win.js");
-  assert.equal(config.productName, pkg.productName);
+  assert.equal(config.productName, "Freehand DG");
+  assert.equal(config.win.executableName, pkg.productName);
   assert.equal(config.extraMetadata.productName, pkg.productName);
-  assert.equal(config.nsis.uninstallDisplayName, pkg.productName);
+  assert.equal(config.nsis.uninstallDisplayName, "Freehand DG");
   assert.equal(config.nsis.shortcutName, "Freehand DG");
   assert.equal(config.nsis.createDesktopShortcut, false);
   assert.equal(config.nsis.createStartMenuShortcut, false);

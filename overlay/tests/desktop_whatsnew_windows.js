@@ -206,3 +206,33 @@ test("a 0.1.5-win.3 app, with the new flow, finds 0.1.5-win.4 and its installer"
   assert.equal(latestRelease([release], "0.1.5-win.4", "preview"), null);
   assert.equal(installerURL(release, "win32", "x64", ""), `${RELEASES}/download/v0.1.5-win.4/${name}`);
 });
+
+test("automatic news waits for the renderer's actual splash completion, not elapsed wall time", async () => {
+  const { afterStartupAnimation } = news;
+  let active = true, callback, disconnected = false, timerCallback;
+  const root = { classList: { contains: () => active } };
+  const parent = { isDestroyed: () => false, webContents: { executeJavaScript: source =>
+    require("node:vm").runInNewContext(source, {
+      document: { documentElement: root },
+      MutationObserver: class { constructor(fn) { callback = fn; } observe() {} disconnect() { disconnected = true; } },
+      setTimeout: fn => { timerCallback = fn; return 1; }, clearTimeout() {}
+    }) } };
+  let completed = false;
+  const wait = afterStartupAnimation(parent).then(v => { completed = true; return v; });
+  await Promise.resolve();
+  assert.equal(completed, false);
+  callback(); // unrelated root class changes cannot open news
+  await Promise.resolve();
+  assert.equal(completed, false);
+  active = false;
+  callback();
+  assert.equal(await wait, true);
+  assert.equal(disconnected, true);
+  assert.equal(await afterStartupAnimation(parent), true); // reduced motion/skip
+  active = true;
+  const stalled = afterStartupAnimation(parent);
+  timerCallback();
+  assert.equal(await stalled, false);
+  assert.equal(await afterStartupAnimation({ isDestroyed: () => true }), false);
+  assert.equal(await afterStartupAnimation({ isDestroyed: () => false, webContents:{executeJavaScript: async () => {throw Error("closed")}} }), false);
+});

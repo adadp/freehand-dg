@@ -23,7 +23,7 @@ module.exports = {
   // The id stays as it was when the repository lived under saharben: installed copies are recognised by it (the update
   // keeps their data, shortcuts and uninstall entry). It is an identifier, not an address; do not change it with the owner.
   appId: "io.github.saharben.freehand-windows",
-  productName: NAME,
+  productName: DISPLAY_NAME,
   mac: undefined,
   linux: undefined,
   // electron-builder writes app-update.yml (resources) and latest.yml (next to the installer) from this
@@ -45,6 +45,7 @@ module.exports = {
   ],
   directories: { output: "release-win" },
   win: {
+    executableName: NAME, // stable executable, upgrade and shortcut target
     target: [{ target: "nsis", arch: ["x64"] }],
     icon: "build/freehand-dg.ico",
     artifactName: "Freehand-Unofficial-Windows-${version}-x64-Setup.${ext}",
@@ -63,7 +64,7 @@ module.exports = {
     allowToChangeInstallationDirectory: true,
     license: "windows/NOTICE-UNOFFICIAL.txt",
     shortcutName: SHORTCUT_NAME,
-    uninstallDisplayName: NAME,
+    uninstallDisplayName: DISPLAY_NAME,
     deleteAppDataOnUninstall: false,
   },
 };
