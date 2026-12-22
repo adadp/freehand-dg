@@ -63,6 +63,10 @@ def exercise_untracked(page, cwd):
     assert content(patch + " .d-add .d-text") == ["synthetic change"]
     pick("added.txt")
     added_line()
+    for _ in range(2):
+        page.eval("freehandWorkbench.open('git')")
+        page.wait_for("Boolean(document.querySelector('.git-files [data-path=\"added.txt\"].on'))")
+        added_line()
     page.eval("[...document.querySelectorAll('.wb-review button')].find(b=>b.textContent==='Preview').click()")
     page.wait_for("view.drawer === 'files' && activeFile?.data?.text === 'synthetic untracked'")
     close_git()
@@ -91,6 +95,21 @@ def exercise_untracked(page, cwd):
     page.wait_for("document.body.textContent.includes('This file is too large to show as a diff.')")
     pick("staged.txt", staged=True)
     assert content(patch + " .d-add .d-text") == ["synthetic staged"]
+    for _ in range(2):
+        page.eval("freehandWorkbench.open('git')")
+        page.wait_for("Boolean(document.querySelector('.git-files [data-path=\"staged.txt\"].on'))")
+        assert content(patch + " .d-add .d-text") == ["synthetic staged"]
+    pick("added.txt")
+    (cwd / "added.txt").unlink()
+    try:
+        page.eval("freehandWorkbench.open('git')")
+        page.wait_for("document.querySelector('.wb-review')?.textContent.includes('Selected change is no longer available.')")
+        assert not content(patch + " .d-add")
+    finally:
+        (cwd / "added.txt").write_bytes(files["added.txt"])
+    page.eval("freehandWorkbench.open('git')")
+    page.wait_for("Boolean(document.querySelector('.git-files [data-path=\"added.txt\"].on'))")
+
     pick("tracked.txt")
     assert content(patch + " .d-add .d-text") == ["synthetic change"]
     assert content(patch + " .d-del .d-text") == ["synthetic baseline"]

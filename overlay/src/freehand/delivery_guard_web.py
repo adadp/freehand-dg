@@ -43,6 +43,65 @@ class Refused(Exception):
     pass
 
 
+def review_credentials(cfg):
+    """The same offline admission check for preview and actual transport; never refresh credentials."""
+    mode = str(cfg.get("auth") or "auto")
+    url = urlsplit(str(cfg.get("api_base") or ""))
+    if (str(cfg.get("provider") or providers.RESPONSES) != providers.RESPONSES
+            or url.scheme not in ("https", "http") or not url.hostname
+            or url.username or url.password or url.query or url.fragment):
+        raise Refused("This connection is not a supported Responses HTTP connection.")
+    from freehand.runtime.agent import plan_signs
+    if plan_signs(cfg):
+        # Do not trigger a token refresh (network or persisted side effect) during a standalone review.
+        acct = auth.Store().active()
+        if (url.scheme != "https" or url.hostname not in ("chatgpt.com", "api.openai.com")
+                or not acct or not acct.get("access_token")
+                or float(acct.get("expires_at") or 0) - auth.REFRESH_MARGIN_S <= time.time()):
+            raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
+        token, kind = acct["access_token"], "chatgpt"
+    elif mode in ("auto", "api_key", "none"):
+        token = None if mode == "none" else providers.request_key(providers.key_env(cfg, ReviewTransport.provider))
+        if token and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+            raise Refused("This review will not send an API key over unencrypted remote HTTP.")
+        kind = "api_key" if token else "none"
+    else:
+        raise Refused("The selected sign-in method is unsupported for bounded review.")
+    return token, kind
+
+
+def preview(text, *, cfg, cwd, idle=True, attachments=False):
+    """Advisory, read-only route decision; never reserve, journal, create a session or dispatch."""
+    if not dg.possible_intent(text):
+        later = any(dg.possible_intent(line) for line in text.splitlines()[1:])
+        return {"route": "NORMAL", "later_header": later}
+    request = dg.parse(text, direct=True)
+    if request.kind in ("NORMAL", "HOLD"):
+        return {"route": "HOLD", "reason": "Start the valid Delivery Guard command at character one of line one."}
+    if attachments:
+        return {"route": "HOLD", "reason": "Delivery Guard does not accept attachments. Remove them to continue."}
+    if not idle:
+        return {"route": "HOLD", "reason": "The session is busy; the guarded request cannot be queued."}
+    decision = dg.admit(request, core=dg.load_core(), idle=idle,
+                        shadowed=shadowed(cwd, cfg.get("project_instructions", True) is not False))
+    if decision.kind == "HOLD":
+        return {"route": "HOLD", "reason": decision.reason}
+    if decision.kind == "PROBE":
+        return {"route": "PROBE"}
+    if decision.kind == "ADMIT_INLINE":
+        return {"route": decision.mode.upper(), "body": decision.body, "limits": asdict(decision.limits)}
+    if decision.kind not in ("ADVICE", "ADMIT_REVIEW"):
+        return {"route": "HOLD", "reason": "This guarded operation is unavailable."}
+    try:
+        review_credentials(cfg)
+    except Refused as exc:
+        return {"route": "HOLD", "reason": str(exc)}
+    from freehand import ui
+    return {"route": "REVIEW", "body": decision.body, "limits": asdict(decision.limits),
+            "connection": ui.service_text(cfg), "model": cfg.get("model"),
+            "advice": decision.kind == "ADVICE"}
+
+
 class ReviewTransport:
     """Only Responses over HTTP. No normal task loop, tools, hooks, fallbacks or auxiliary inference."""
     provider = providers.Responses()
@@ -108,28 +167,7 @@ class ReviewTransport:
             raise Refused("Transport dispatch was denied by Delivery Guard.")
 
     def reply(self, core, text, advice=False):
-        mode = str(self.cfg.get("auth") or "auto")
-        url = urlsplit(str(self.cfg.get("api_base") or ""))
-        if (str(self.cfg.get("provider") or providers.RESPONSES) != providers.RESPONSES
-                or url.scheme not in ("https", "http") or not url.hostname
-                or url.username or url.password or url.query or url.fragment):
-            raise Refused("This connection is not a supported Responses HTTP connection.")
-        from freehand.runtime.agent import plan_signs
-        if plan_signs(self.cfg):
-            # Do not trigger a token refresh (network or persisted side effect) during a standalone review.
-            acct = auth.Store().active()
-            if (url.scheme != "https" or url.hostname not in ("chatgpt.com", "api.openai.com")
-                    or not acct or not acct.get("access_token")
-                    or float(acct.get("expires_at") or 0) - auth.REFRESH_MARGIN_S <= time.time()):
-                raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
-            token, kind = acct["access_token"], "chatgpt"
-        elif mode in ("auto", "api_key", "none"):
-            token = None if mode == "none" else providers.request_key(providers.key_env(self.cfg, self.provider))
-            if token and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
-                raise Refused("This review will not send an API key over unencrypted remote HTTP.")
-            kind = "api_key" if token else "none"
-        else:
-            raise Refused("The selected sign-in method is unsupported for bounded review.")
+        token, kind = review_credentials(self.cfg)
         self.prompt = core + ("\n\nHost facts: text-only advice, no authority or release acceptance."
                               if advice else "\n\nHost facts: standalone review, no tools, no children, release acceptance HOLD.")
         self.items = [self.provider.user([{"type": "input_text", "text": text}])]

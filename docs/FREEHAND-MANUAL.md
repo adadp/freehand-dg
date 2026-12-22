@@ -218,6 +218,15 @@ Example configuration with cache refresh off:
 
 ### Delivery Guard 0.3.0
 
+**Route and receipt.** The indicator beside Send shows Regular chat, guarded Review, or a local Probe, Work or Verify.
+The outgoing-text preview identifies the selected connection, time limit and attempt limit; the header is not part of
+the Review body. The host rechecks when you send. A blocked or invalid command leaves the draft intact. A receipt
+distinguishes permitted, reserved and dispatched attempts, local cleanup, observed usage, and acceptance HOLD.
+Missing usage is Unknown. Git's Review selected diff opens an explicit review preview; add a requirement and check
+the selected text and side before sending. If the diff changes, refresh and select again. Copy preserves an occupied
+draft. The Changes since last checkpoint panel compares against the conversation checkpoint, not Git status;
+manual edits are included. Use View Git changes to see repository changes.
+
 Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. The shield opens on Probe, a local capability check. Selecting `/adadp-delivery-guard` from the slash menu opens the same panel without sending. Expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
 
 Use Delivery Guard to check a plan, spot a missing requirement, or try and verify a small text change without touching your files. It's bundled and off by default. Only a command you send directly from the chat box starts it. Ordinary chat is unchanged; each command applies to one turn.

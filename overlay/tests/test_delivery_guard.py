@@ -676,7 +676,7 @@ def test_guard_ui_malformed_input_and_reopened_receipt(endpoint, chrome_binary, 
             send_from(first, raw)
             first.wait_for("document.getElementById('notice').textContent.includes('HOLD')")
             assert first.eval("input.value") == raw
-            assert first.eval("dgSent.at(-1)") == {"text": raw, "raw": raw}
+            assert first.eval("dgSent.length") == 0  # host preview refused before /message
         for raw in ("/adadp-delivery-guard DG/1 probe\n", "DG/1 invoke=adadp-delivery-guard probe\n"):
             before = first.eval("document.querySelectorAll('[data-dg-run]').length")
             send_from(first, raw)

@@ -92,7 +92,7 @@ def test_revert_file_stays_in_origin(tmp_path, isolated_home, chrome_page, case)
 @pytest.mark.parametrize("previous", ["empty", "disabled", "populated"])
 def test_failed_changes_renders_only_current_assertions(page, language, previous):
     success = {
-        "empty": {"files": [], "label": "Synthetic prior result"},
+        "empty": {"files": [], "label": "Synthetic prior result", "checkpoint": True},
         "disabled": {"files": [], "label": "Synthetic prior result", "off": "Synthetic disabled reason"},
         "populated": diff_fixture(),
     }[previous]
@@ -121,8 +121,8 @@ def test_failed_changes_renders_only_current_assertions(page, language, previous
         })()""")
     else:
         expected = {
-            ("en", "empty"): "No changes yet", ("en", "disabled"): "Changes are not tracked here",
-            ("he", "empty"): "עדיין אין שינויים", ("he", "disabled"): "שינויים לא נעקבים כאן",
+            ("en", "empty"): "No changes since last checkpoint", ("en", "disabled"): "Changes are not tracked here",
+            ("he", "empty"): "אין שינויים מאז נקודת הבדיקה האחרונה", ("he", "disabled"): "שינויים לא נעקבים כאן",
         }[(language, previous)]
         page.wait_for(f"document.querySelector('.panel-empty h3').textContent === {json.dumps(expected)}")
     page.eval("refreshChanged()")

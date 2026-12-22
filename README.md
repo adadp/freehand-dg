@@ -22,9 +22,29 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand)'s AI coding agen
 
 Report problems here, not to the FreeHand project.
 
-**Contents:** [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+**Contents:** [Delivery Guard review](#delivery-guard-review) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
 
 <p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand (Unofficial Windows) in its four themes" width="100%"></p>
+
+## Delivery Guard review
+
+Get a second opinion on a diff without giving the reviewer a shell. Open the shield beside Attach in an empty chat.
+Probe checks local capabilities; Review sends only the supplied text through a supported Responses HTTP connection.
+A Review permits at most one model attempt with zero tools and subagents. Provider usage or charges may apply.
+Regular chat remains unchanged unless you explicitly enter a guarded command.
+
+```text
+/adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
+Ticket IDs are exact strings. Keep Maya and Leo distinct. Does this diff preserve the requirement?
+-Maya=0042
++Maya=42
+ Leo=42
+```
+
+The route next to Send and outgoing-text preview show what the host has validated. The host independently rechecks
+at Send; the receipt records observed activity and limits, not acceptance of the code. See the
+[English manual](docs/FREEHAND-MANUAL.md#delivery-guard-030), [Hebrew manual](docs/FREEHAND-MANUAL.he.md#delivery-guard-030),
+and [Delivery Guard details](docs/DELIVERY-GUARD.md).
 
 ## Install
 

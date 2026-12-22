@@ -272,6 +272,7 @@ class Run:
             instant = self.decided_ns if self.decided_ns is not None else self.clock()
             return dict(protocol="DG/1", version=VERSION, package_sha256=ZIP_SHA256, run=self.id,
                         outcome=self.outcome, reason=self.reason, limit_ms=self.limits.wall_ms,
+                        calls_limit=self.limits.calls, tools_limit=self.limits.tools, agents_limit=self.limits.agents,
                         elapsed_ms=(instant - self.received_ns) // 1_000_000,
                         overrun_ms=max(0, instant - self.deadline) // 1_000_000,
                         acceptance="HOLD", remote_usage="observed" if self.usage else "unknown",
