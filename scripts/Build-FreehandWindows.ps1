@@ -119,7 +119,7 @@ try {
     node $identity @idArgs
   } $patchLog
 
-  # The in-app manual (Help -> Freehand Manual): the viewer's libraries and the manual itself live in this repository, not
+  # The in-app manual (Help -> Freehand DG Manual): the viewer's libraries and the manual itself live in this repository, not
   # in the patch, so the patch stays small. They are checked against vendor\manual\SHA256SUMS and copied into the app.
   Step "Adding the manual viewer's libraries and the manual"
   $manualDir = Join-Path $src "desktop\windows\manual"

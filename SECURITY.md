@@ -11,7 +11,7 @@ This repository is an **unofficial** Windows build of Microsoft's [FreeHand](htt
 | The Windows port in this repository: the installer, the updater, the Windows-only code (MCP and skill installers, the secret store, the GitHub settings, the tray, the manual viewer), the build and release workflows | **Here, privately:** open this repository's **Security** tab, choose **Report a vulnerability**, and describe the problem. Access is limited to authorized repository personnel. |
 | FreeHand itself (code that is the same on macOS and Linux) | Microsoft, as described in [FreeHand's SECURITY.md](https://github.com/microsoft/FreeHand/blob/main/SECURITY.md) and at <https://aka.ms/SECURITY.md>. If you are not sure which side it is on, report it here and it will be passed on. |
 
-Please include the version (Help → About Freehand shows `<upstream>-win.<n>`), your Windows version, what you did, what you expected and what happened.
+Please include the version (Help → About Freehand DG shows `<upstream>-win.<n>`), your Windows version, what you did, what you expected and what happened.
 
 ## What counts as a vulnerability in the port
 

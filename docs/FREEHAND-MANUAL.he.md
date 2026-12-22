@@ -112,7 +112,7 @@ flowchart TD
 
 > ‏Freehand DG היא גרסה של פרויקט FreeHand של Microsoft עבור Windows. חברת ADADP AI LTD מתחזקת אותה באופן עצמאי. אין קשר ארגוני בין ADADP למיקרוסופט. מיקרוסופט אינה נותנת חסות לגרסה זו ואינה ממליצה עליה.
 
-FreeHand של upstream תומך ב-macOS וב-Linux. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) בונה מתקין Windows x64 מקורי מתג של גרסה ב-upstream ועוד תיקון פורט ל-Windows. הוא לא דורש WSL. דווחו על בעיות במאגר הזה, לא לפרויקט FreeHand.
+FreeHand של upstream תומך ב-macOS וב-Linux, וכעת יש לו גם תמיכה מקורית ב-Windows בשלב Preview, שזמינה כרגע בבנייה מקוד המקור. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) בונה מתקין Windows x64 מקורי מתג של גרסה ב-upstream ועוד תיקון פורט ל-Windows. הוא לא דורש WSL. דווחו על בעיות במאגר הזה, לא לפרויקט FreeHand.
 
 ### התקנה
 

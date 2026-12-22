@@ -112,7 +112,7 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 
 > Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-Upstream FreeHand supports macOS and Linux. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
+Upstream FreeHand supports macOS and Linux, and now also has native Windows support in preview, currently built from source. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
 
 ### Install
 

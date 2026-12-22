@@ -127,8 +127,8 @@ if (-not (MainWindow 60)) { throw "The app's window did not appear" }
 $fixture = Join-Path $PSScriptRoot "..\tests\fixtures\android-kotlin-skill.zip"
 & node (Join-Path $PSScriptRoot "smoke-skills-ui.js") $debugPort $fixture $fhHome
 $skillsUi = $LASTEXITCODE
-# the same running app: Settings -> Freehand Manual opens the manual viewer, which must have drawn its diagrams offline
-Write-Host "==> Help / Settings: the Freehand Manual viewer"
+# the same running app: Settings -> Freehand DG Manual opens the manual viewer, which must have drawn its diagrams offline
+Write-Host "==> Help / Settings: the Freehand DG Manual viewer"
 & node (Join-Path $PSScriptRoot "smoke-manual-ui.js") $debugPort
 $manualUi = $LASTEXITCODE
 # Hebrew: the page is switched to Hebrew and must read right to left, the shell must record it, the manual viewer must open
@@ -175,7 +175,7 @@ Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -
 Start-Sleep -Seconds 2
 if ($hebrewUi -ne 0) { throw "The Hebrew UI smoke test failed ($hebrewUi)" }
 if ($skillsUi -ne 0) { throw "The Settings -> Skills smoke test failed ($skillsUi)" }
-if ($manualUi -ne 0) { throw "The Freehand Manual smoke test failed ($manualUi)" }
+if ($manualUi -ne 0) { throw "The Freehand DG Manual smoke test failed ($manualUi)" }
 
 # The app started the way an update leaves it. Settings -> General -> Startup is put in state.json (maximized, then full screen,
 # then neither) together with an earlier recorded version, so What's new opens by itself on the first launch; its box (off

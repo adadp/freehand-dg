@@ -17,7 +17,7 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 w
 >
 > You need Git for Windows and Git Bash. The 0.1.6-win.2 installer is **unsigned**. Check the [release record](docs/releases/0.1.6-win.2.md) and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
 >
-> Regular agent commands can run with your Windows account’s permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
+> Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
 [Download for Windows x64](https://github.com/adadp/freehand-dg/releases/latest) · [Installation and verification](#install) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
@@ -76,11 +76,11 @@ Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The ap
 These are in the Windows build only; macOS and Linux are unchanged.
 
 ### Minimize to tray on close (Settings → General)
-**On by default.** Closing the window hides Freehand to an icon in the notification area instead of quitting, so running tasks carry on.
+**On by default.** Closing the window hides Freehand DG to an icon in the notification area instead of quitting, so running tasks carry on.
 - **Click the icon** to bring the window back. Its menu has **Show Freehand DG**, **Check for Updates…** and **Quit**.
-- **The first time** the window is hidden, a notification says Freehand is still running in the tray. It's shown once.
+- **The first time** the window is hidden, a notification says Freehand DG is still running in the tray. It's shown once.
 - **Real quits still quit:** Quit in the tray menu, **File → Quit**, **Ctrl+Q**, Windows shutting down or signing out, and *Restart and install* for an update.
-- **Starting Freehand again** while it's in the tray shows the hidden window.
+- **Starting Freehand DG again** while it's in the tray shows the hidden window.
 - To quit on close instead, turn off **Settings → General → Minimize to tray on close**. The setting is kept with the app's other desktop preferences in `%APPDATA%\Freehand (Unofficial Windows)\state.json` (`minimizeToTray`).
 
 ### Help → About Freehand DG
@@ -157,21 +157,21 @@ These examples show an earlier Windows build. The current icon, name and control
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Freehand (Unofficial Windows), main screen in the Dark theme"></a><br>
+      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Earlier Windows build, main screen in the Dark theme"></a><br>
       <sub>Dark</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand (Unofficial Windows), main screen in the Light theme"></a><br>
+      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Earlier Windows build, main screen in the Light theme"></a><br>
       <sub>Light</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Freehand (Unofficial Windows), main screen in the CAB Parchment theme"></a><br>
+      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Earlier Windows build, main screen in the CAB Parchment theme"></a><br>
       <sub>CAB Parchment</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Freehand (Unofficial Windows), main screen in the Omarchy (Tokyo Night) theme"></a><br>
+      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Earlier Windows build, main screen in the Omarchy (Tokyo Night) theme"></a><br>
       <sub>Omarchy (Tokyo Night)</sub>
     </td>
   </tr>
@@ -226,8 +226,8 @@ Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, an
 ```powershell
 git clone https://github.com/adadp/freehand-dg.git
 cd freehand-dg
-powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.5 -InstallMissing
-# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-Unofficial-Windows-0.1.5-win.0-x64-Setup.exe
+powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.6 -InstallMissing
+# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-Unofficial-Windows-0.1.6-win.0-x64-Setup.exe
 ```
 
 Options:

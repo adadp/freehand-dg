@@ -9,8 +9,7 @@ Based on Microsoft FreeHand v0.1.6. Freehand DG is the independently maintained 
 - The repository and production updater move to `adadp/freehand-dg`. The installation identity, profile paths and Setup asset naming remain unchanged for upgrades.
 - New installations offer an optional, unchecked Git for Windows setup action. Git and Git Bash are required; updates and silent installs never initiate Git downloads.
 - English and Hebrew manuals explain recommended Git Setup choices.
-- Restores the original Microsoft FreeHand lettering and pen-stroke animation, with a transition to the owner-provided Ribbon and the Freehand DG wordmark.
-
+- Restores the original Microsoft FreeHand lettering and pen-stroke animation, with a transition to the Ribbon artwork and the Freehand DG wordmark.
 - Typing the Delivery Guard slash command opens command help without sending; a new conversation can be named and saved before sending.
 - The Delivery Guard shield opens on the no-inference Probe. The composer shows the actual route and an explicit review of what will be sent.
 - Structured host receipts and an explicit Review selected diff action distinguish local evidence from model output.
