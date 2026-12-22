@@ -31,7 +31,7 @@
     if (!box) { box = make("div", "update-notice"); box.setAttribute("role", "status"); }
     const text = make("button", "update-text");
     text.type = "button";
-    text.append(make("b", "", title), make("span", "update-version", `Freehand ${s.version || ""}`));
+    text.append(make("b", "", title), make("span", "update-version", `Freehand DG ${s.version || ""}`));
     text.addEventListener("click", () => desktop.openUpdates());
     const parts = [text];
     if (action) {

@@ -1,4 +1,4 @@
-// Help -> About Freehand in the unofficial Windows build (desktop/windows/about.js).
+// Help -> About Freehand DG in the unofficial Windows build (desktop/windows/about.js).
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const path = require("node:path");
@@ -16,7 +16,7 @@ test("the upstream version is the Windows version without -win.<n>", () => {
 
 test("About names both versions, says it is unofficial, links the repository and the licenses", () => {
   const info = aboutInfo(pkg, "0.1.3-win.2", versions);
-  assert.equal(info.title, "About Freehand");
+  assert.equal(info.title, "About Freehand DG");
   assert.equal(info.message, "Freehand (Unofficial Windows) 0.1.3-win.2");
   assert.match(info.detail, /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
   assert.ok(info.detail.includes(DISCLAIMER));
@@ -47,7 +47,7 @@ test("each button opens what it says, from the install folder", async () => {
     assert.equal(await showAbout({ dialog, shell, win: null, pkg, version: "0.1.3-win.2", installDir: dir,
       fileExists: () => true }), response);
     assert.equal(shown.type, "info");
-    assert.equal(shown.title, "About Freehand");
+    assert.equal(shown.title, "About Freehand DG");
     assert.deepEqual(opened, expected);
   }
 });
@@ -73,7 +73,7 @@ function fakeWindows() {
 test("About shows the same facts in its own window, translated, with the Windows port's copyright first", () => {
   const en = aboutContent(pkg, "0.1.3-win.2", versions, "en");
   assert.equal(en.dir, "ltr");
-  assert.equal(en.title, "About Freehand");
+  assert.equal(en.title, "About Freehand DG");
   assert.equal(en.version, "0.1.3-win.2");
   assert.deepEqual(en.rows.map((r) => r[0]), ["Version", "Delivery Guard", "Upstream version", "Repository and updates", "Runtime"]);
   assert.match(en.rows[2][1], /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
@@ -83,7 +83,7 @@ test("About shows the same facts in its own window, translated, with the Windows
   assert.equal(en.close, undefined);                 // no Close button: Esc and the title bar's close button
   const he = aboutContent(pkg, "0.1.3-win.2", versions, "he");
   assert.equal(he.dir, "rtl");
-  assert.equal(he.title, "אודות Freehand");
+  assert.equal(he.title, "אודות Freehand DG");
   assert.match(he.rows[2][1], /microsoft\/FreeHand v0\.1\.3 \(קומיט \u20660123456789ab\u2069\)/);
 });
 
@@ -98,7 +98,7 @@ test("the About window opens hidden in the theme's colour, wide, at the height o
   const win = await about.open();
   assert.equal(made[0].options.show, false);
   assert.equal(made[0].options.backgroundColor, "#1a1b26");
-  assert.equal(made[0].options.title, "אודות Freehand");
+  assert.equal(made[0].options.title, "אודות Freehand DG");
   assert.deepEqual(made[0].loaded.options.query, { theme: "dark", palette: "omarchy", lang: "he", dir: "rtl" });
   assert.match(made[0].loaded.file, /about[\\/]about\.html$/);
   assert.ok(made[0].options.width >= 700 && made[0].options.useContentSize, "wide enough that a line does not break for a word or two");
@@ -127,9 +127,9 @@ test("the About window opens hidden in the theme's colour, wide, at the height o
   assert.equal(again.destroyed, true);
 });
 
-test("Help -> About Freehand opens the window; the page can open it too", () => {
+test("Help -> About Freehand DG opens the window; the page can open it too", () => {
   const main = fs.readFileSync(path.join(__dirname, "..", "desktop", "main.js"), "utf8");
-  assert.match(main, /label: t\("About Freehand"\), click: \(\) => openAbout\(\)/);
+  assert.match(main, /label: t\("About Freehand DG"\), click: \(\) => openAbout\(\)/);
   assert.match(main, /ipcMain\.handle\("open-about"/);
   const html = fs.readFileSync(path.join(__dirname, "..", "desktop", "windows", "about", "about.html"), "utf8");
   assert.doesNotMatch(html, /data-action="close"|id="close"/);   // no Close button at the bottom
@@ -143,10 +143,10 @@ test("Help -> About Freehand opens the window; the page can open it too", () => 
   assert.doesNotMatch(css, /\.primary|footer/);
 });
 
-test("Freehand DG uses an independent display label, not the installed product name", () => {
+test("Freehand DG is the displayed installed product; stable installer identity is unchanged", () => {
   const info = aboutContent({ ...pkg, freehandDisplayName: "Freehand DG" }, "0.1.6-win.1", versions, "en");
   assert.equal(info.product, "Freehand DG");
-  assert.ok(info.rows.some(r => r[0] === "Installed product" && r[1] === pkg.productName));
+  assert.ok(info.rows.some(r => r[0] === "Installed product" && r[1] === "Freehand DG"));
   assert.ok(info.rows.some(r => r[0] === "Delivery Guard" && r[1] === "0.3.0"));
   const config = require("../desktop/electron-builder.win.js");
   assert.equal(config.productName, pkg.productName);

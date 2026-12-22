@@ -53,7 +53,7 @@ test("closing records the version as seen; the box (off every time) says whether
   assert.deepEqual(acknowledged(null, "0.1.5-win.4", false), { lastSeen: "0.1.5-win.4", showNextLaunch: false });
 });
 
-test("the releases since the one you came from, with the original Freehand's changes only where upstream changed", () => {
+test("the releases since the one you came from, with the original FreeHand's changes only where upstream changed", () => {
   assert.deepEqual(releasesSince(DATA, "0.1.5-win.3", "0.1.5-win.4").map((r) => r.version), ["0.1.5-win.4"]);
   assert.deepEqual(releasesSince(DATA, "0.1.4-win.3", "0.1.5-win.4").map((r) => r.version), ["0.1.5-win.4", "0.1.5-win.3", "0.1.5-win.1"]);
   assert.deepEqual(releasesSince(DATA, null, "0.1.5-win.4").map((r) => r.version), ["0.1.5-win.4"]);
@@ -107,7 +107,7 @@ test("the window opens hidden in the theme's colour, in Hebrew right to left, an
   const w = await win.open({ mode: "since", from: "0.1.5-win.3" });
   assert.equal(made[0].options.show, false);
   assert.equal(made[0].options.backgroundColor, "#1a1b26");
-  assert.equal(made[0].options.title, "מה חדש", "no Latin name in the native title bar: it would be reordered");
+  assert.equal(made[0].options.title, whatsNewWords("he").windowTitle);
   assert.deepEqual(made[0].loaded.options.query, { theme: "dark", palette: "omarchy", lang: "he", dir: "rtl" });
   assert.match(made[0].loaded.file, /whatsnew[\\/]whatsnew\.html$/);
   const event = { sender: w.webContents };
@@ -149,7 +149,7 @@ test("the window opens hidden in the theme's colour, in Hebrew right to left, an
   assert.deepEqual(state.whatsNew, { lastSeen: "0.1.5-win.4", showNextLaunch: false });
   await assert.rejects(async () => handlers["whatsnew-close"]({ sender: {} }), /Untrusted window/);
   const en = await make("en").open();
-  assert.equal(made.at(-1).options.title, "What's new");
+  assert.equal(made.at(-1).options.title, "What's new in Freehand DG");
   assert.equal(made.at(-1).options.backgroundColor, "#1a1b26");
   en.close();
 });
@@ -157,6 +157,8 @@ test("the window opens hidden in the theme's colour, in Hebrew right to left, an
 test("every word of the window has Hebrew, and the menu, the page and the build use it", () => {
   for (const key of Object.keys(WORDS)) assert.notEqual(whatsNewWords("he")[key], WORDS[key], key);
   assert.equal(whatsNewWords("en").showAgain, "Show again on next launch");
+  assert.equal(whatsNewWords("en").title, "What\x27s new in Freehand DG");
+  assert.equal(whatsNewWords("en").windowTitle, "What\x27s new in Freehand DG");
   const main = read("desktop", "main.js");
   assert.match(main, /label: t\("What's new"\), click: \(\) => openWhatsNew\(\)/);
   assert.match(main, /whatsNewStart = news\.decide\(readState\(\), app\.getVersion\(\)\)/);

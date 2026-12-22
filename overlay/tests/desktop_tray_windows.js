@@ -77,11 +77,11 @@ test("closing the window hides it behind the app's icon, with its tooltip and me
   assert.equal(t.trays[0].tooltip, TOOLTIP);
   assert.equal(TOOLTIP, "Freehand DG");
   assert.deepEqual(t.trays[0].menu.items.filter((i) => i.label).map((i) => i.label),
-    ["Show Freehand", "Check for Updates…", "Quit"]);
+    ["Show Freehand DG", "Check for Updates…", "Quit"]);
   assert.equal(t.app.quits, 0);
 });
 
-test("clicking the icon, or Show Freehand, restores and focuses the window", () => {
+test("clicking the icon, or Show Freehand DG, restores and focuses the window", () => {
   const t = setup();
   t.win.close();
   t.win.minimized = true;
@@ -90,14 +90,14 @@ test("clicking the icon, or Show Freehand, restores and focuses the window", () 
   assert.equal(t.win.isMinimized(), false);
   assert.equal(t.win.focused, 1);
   t.win.close();
-  t.item("Show Freehand").click();
+  t.item("Show Freehand DG").click();
   assert.equal(t.win.isVisible(), true);
   assert.equal(t.win.focused, 2);
   t.item("Check for Updates…").click();
   assert.deepEqual(t.updates, ["checked"]);
 });
 
-test("the first hide says once that Freehand is still running in the tray", () => {
+test("the first hide says once that Freehand DG is still running in the tray", () => {
   const t = setup();
   t.win.close();
   assert.equal(t.notices.length, 1);

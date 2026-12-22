@@ -124,7 +124,7 @@ test("what went wrong is shown with the download page, and the download can be t
   assert.equal((await failing.check()).phase, "error");
 });
 
-test("Restart to update installs silently and opens Freehand again, once the service is idle and stopped", async () => {
+test("Restart to update installs silently and opens Freehand DG again, once the service is idle and stopped", async () => {
   const busy = setup({ busy: true });
   await busy.updates.check(); await settle(); await settle();
   const waiting = await busy.updates.restart();
@@ -139,7 +139,7 @@ test("Restart to update installs silently and opens Freehand again, once the ser
   assert.deepEqual(idle.engine.installs, [[true, true]]);
 });
 
-test("a downloaded update is installed as Freehand quits, unless the service is busy", async () => {
+test("a downloaded update is installed as Freehand DG quits, unless the service is busy", async () => {
   const idle = setup();
   await idle.updates.check(); await settle(); await settle();
   let prevented = false, quits = 0;

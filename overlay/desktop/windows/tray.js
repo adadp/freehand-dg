@@ -6,8 +6,8 @@
 "use strict";
 
 const TOOLTIP = "Freehand DG";
-const NOTICE = { title: "Freehand is still running",
-  body: "Freehand is still running in the tray. Click its icon to open it, or choose Quit from its menu to exit." };
+const NOTICE = { title: "Freehand DG is still running",
+  body: "Freehand DG is still running in the tray. Click its icon to open it, or choose Quit from its menu to exit." };
 
 // the setting, kept with the other desktop preferences (state.json): on unless turned off
 function trayOnClose(state) {
@@ -27,7 +27,7 @@ function createTray({ app, Tray, Menu, Notification, image, readState, remember,
     return true;
   };
   const menu = () => Menu.buildFromTemplate([
-    { label: t("Show Freehand"), click: () => show() },
+    { label: t("Show Freehand DG"), click: () => show() },
     { label: t("Check for Updates…"), click: () => checkUpdates() },
     { type: "separator" },
     { label: t("Quit"), click: () => { app.isQuitting = true; app.quit(); } },

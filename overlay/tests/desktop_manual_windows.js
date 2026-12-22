@@ -1,4 +1,4 @@
-// Help -> Freehand Manual (F1) and Settings -> Freehand Manual in the unofficial Windows build:
+// Help -> Freehand DG Manual (F1) and Settings -> Freehand DG Manual in the unofficial Windows build:
 // desktop/windows/manual.js and the offline viewer in desktop/windows/manual/.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -47,20 +47,20 @@ test("heading ids match GitHub's, so every # link of the manual lands somewhere"
 
 test("the bundled manual is English, has its diagrams and the footer", () => {
   assert.equal((manualText.match(/^```mermaid$/gm) || []).length >= 5, true);
-  assert.match(manualText, /Help → Freehand Manual/);
-  assert.match(manualText, /Unofficial build maintained by ADADP AI LTD; not affiliated with Microsoft\./);
+  assert.match(manualText, /Help → Freehand DG Manual/);
+  assert.match(manualText, /Community Windows build maintained by ADADP AI\. Not affiliated with Microsoft\./);
   assert.ok((manualText.match(/[\u0590-\u05ff]/g) || []).length <= 25, "the manual is English: Hebrew appears only as the language name");
 });
 
-test("Help -> Freehand Manual (F1) is a menu item of the Windows build and Settings has the same entry", () => {
+test("Help -> Freehand DG Manual (F1) is a menu item of the Windows build and Settings has the same entry", () => {
   const main = read("desktop", "main.js");
-  assert.match(main, /label: t\("Freehand Manual"\), accelerator: "F1", click: \(\) => openManual\(\)/);
-  assert.match(main, /\.\.\.\(WINDOWS \? \[\{ label: t\("Freehand Manual"\)/);          // Windows only
+  assert.match(main, /label: t\("Freehand DG Manual"\), accelerator: "F1", click: \(\) => openManual\(\)/);
+  assert.match(main, /\.\.\.\(WINDOWS \? \[\{ label: t\("Freehand DG Manual"\)/);          // Windows only
   assert.match(main, /ipcMain\.handle\("open-manual"/);
   assert.match(read("desktop", "preload.js"), /openManual: process\.platform === "win32" \? \(\) => ipcRenderer\.invoke\("open-manual"\)/);
   const app = read("src", "freehand", "web", "app.js");
-  assert.match(app, /\["about", "About"\],\s*\["manual", "Freehand Manual"\]/);
-  assert.match(app, /SETTINGS_GROUPS = \{ mcp: "Tools", usage: "Data", about: "Freehand" \}/);   // under the Freehand group
+  assert.match(app, /\["about", "About"\],\s*\["manual", "Freehand DG Manual"\]/);
+  assert.match(app, /SETTINGS_GROUPS = \{ mcp: "Tools", usage: "Data", about: "Freehand DG" \}/);   // under the Freehand DG group
   assert.match(app, /desktop\.openManual\(\)/);
   const builder = read("desktop", "electron-builder.win.js");
   assert.match(builder, /"windows\/manual\.js"/);
@@ -105,7 +105,7 @@ test("the manual renders: sanitized, with every Mermaid block drawn as SVG, offl
   assert.equal(info.anchored, true);
   assert.equal(info.theme, "dark");
   assert.match(info.background, /^rgb\(15, 15, 17\)$/);
-  assert.equal(info.title, "Freehand: overview and manual");
+  assert.equal(info.title, "Freehand DG: overview and manual");
   assert.deepEqual(opened, ["https://github.com/adadp/freehand-windows"]);   // the web link went to the browser
   assert.deepEqual(remote, []);                                                  // and nothing was fetched
 });

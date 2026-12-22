@@ -10,8 +10,8 @@
   let payload = null;
   // the viewer's own few words, in the manual's language
   const WORDS = { he: { contents: "תוכן העניינים", loading: "טוען את המדריך…", diagram: "לא ניתן היה לצייר את התרשים הזה.",
-    missing: "קובץ המדריך חסר בהתקנה הזאת. התקינו מחדש את Freehand, או קראו את docs/FREEHAND-MANUAL.he.md במאגר.",
-    failed: "לא ניתן היה לפתוח את המדריך: ", title: "המדריך של Freehand" } };
+    missing: "קובץ המדריך חסר בהתקנה הזאת. התקינו מחדש את Freehand DG, או קראו את docs/FREEHAND-MANUAL.he.md במאגר.",
+    failed: "לא ניתן היה לפתוח את המדריך: ", title: "המדריך של Freehand DG" } };
   const word = (key, english) => (payload && payload.rtl && WORDS.he[key]) || english;
   let sources = [];                                  // the Mermaid text of each diagram, to draw it again after a theme change
   let drawing = 0;
@@ -73,7 +73,7 @@
     if (raw === null) {
       const missing = document.createElement("p");
       missing.className = "status";
-      missing.textContent = word("missing", "The manual file is missing from this installation. Reinstall Freehand, or read "
+      missing.textContent = word("missing", "The manual file is missing from this installation. Reinstall Freehand DG, or read "
         + "docs/FREEHAND-MANUAL.md in the repository.");
       doc.replaceChildren(missing);
       return;
@@ -103,7 +103,7 @@
     }
     buildToc();
     await drawDiagrams();
-    document.title = doc.querySelector("h1")?.textContent || word("title", "Freehand Manual");
+    document.title = doc.querySelector("h1")?.textContent || word("title", "Freehand DG Manual");
   }
 
   function applyTheme() {

@@ -1,5 +1,5 @@
 // The What's new window's page: the releases since the version the person came from (or all of them, from Help), each
-// with two sections, the original Freehand's changes and this Windows build's. Esc or the title bar's close button closes
+// with two sections, the original Freehand DG's changes and this Windows build's. Esc or the title bar's close button closes
 // the window; the main process then remembers that the notes were seen and the "Show again on next launch" box
 // (desktop/windows/whatsnew.js). Copyright (c) 2026 ADADP AI LTD, MIT License.
 "use strict";
@@ -31,7 +31,7 @@
     const release = view.releases.find((r) => r.version === selected);
     const article = $("article");
     if (!release) { article.replaceChildren(node("p", "detail", words.unavailable)); return; }
-    const title = node("h2", "", `Freehand ${release.version}`);
+    const title = node("h2", "", `Freehand DG ${release.version}`);
     const up = node("section"), port = node("section");
     up.append(node("h3", "", words.upstream));
     if (release.upstream.isNew) {
