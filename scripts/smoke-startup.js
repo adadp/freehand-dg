@@ -81,7 +81,7 @@ const saved = () => { try { return JSON.parse(fs.readFileSync(statePath, "utf8")
       background: getComputedStyle(document.body).backgroundColor, buttons: [...document.querySelectorAll("button")].filter((b) => !b.closest("#versions")).length,
       fits: document.documentElement.scrollHeight <= innerHeight + 2 })`), 5000) || {};
     console.log(`  What's new: ${JSON.stringify(w)}`);
-    check("What's new has two sections, its releases and its box off", w.sections === 2 && w.items > 0 && w.again === false && /^Freehand \d+\.\d+\.\d+-win\.\d+$/.test(w.title), JSON.stringify(w));
+    check("What's new has two sections, its releases and its box off", w.sections === 2 && w.items > 0 && w.again === false && /^Freehand DG \d+\.\d+\.\d+-win\.\d+$/.test(w.title), JSON.stringify(w));
     check("What's new is themed and in the page's language, with no Close button", /theme=/.test(w.query || "") && w.buttons === 0 && w.fits === true
       && (w.lang === "he" ? w.dir === "rtl" && /[\u0590-\u05ff]/.test(w.heading) : w.dir === "ltr" && /What's new/.test(w.heading)), `${w.lang} ${w.dir} ${w.heading}`);
     check("What's new is in the page's colour, not white first", w.background === theme || /rgb\((15, 15, 17|26, 27, 38|238, 229, 213)\)/.test(w.background || ""), `${w.background} / ${theme}`);
