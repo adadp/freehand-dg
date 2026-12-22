@@ -152,7 +152,10 @@ test("Freehand DG uses an independent display label, not the installed product n
   assert.equal(config.productName, pkg.productName);
   assert.equal(config.extraMetadata.productName, pkg.productName);
   assert.equal(config.nsis.uninstallDisplayName, pkg.productName);
-  assert.equal(config.nsis.shortcutName, pkg.productName); // pending migration qualification
+  assert.equal(config.nsis.shortcutName, "Freehand DG");
+  assert.equal(config.nsis.createDesktopShortcut, false);
+  assert.equal(config.nsis.createStartMenuShortcut, false);
+  assert.equal(config.nsis.include, "build/installer-dg.nsh");
   assert.equal(config.extraMetadata.freehandDisplayName, "Freehand DG");
   assert.equal(config.appId, "io.github.saharben.freehand-windows");
   assert.equal(config.publish[0].repo, "freehand-windows");

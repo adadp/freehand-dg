@@ -2,6 +2,17 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.6-win.2] - 2026-12-22
+
+Private candidate notes; based on Microsoft FreeHand v0.1.6.
+
+- Typing the Delivery Guard slash command opens command help without sending; a new conversation can be named and saved before sending.
+- The Delivery Guard shield opens on the no-inference Probe. The composer shows the actual route and an explicit review of what will be sent.
+- Structured host receipts and an explicit Review selected diff action distinguish local evidence from model output.
+- Git keeps selected files across refreshes; checkpoint Changes are distinguished from Git changes, including unavailable and empty states.
+- Clearer copy and move labels, with the same project and file semantics.
+- Freehand DG has a new Ribbon icon and display identity, retains the existing installation identity, and migrates eligible managed shortcuts without overwriting unrelated links.
+
 ## [0.1.6-win.1] - 2026-12-20
 
 Based on [Microsoft FreeHand v0.1.6](https://github.com/microsoft/FreeHand/releases/tag/v0.1.6). This is the unofficial Windows port; no separate v0.1.5-win.9 release was published.

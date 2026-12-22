@@ -7,8 +7,8 @@
 const base = require("./package.json").build;
 const NAME = "Freehand (Unofficial Windows)"; // stable installer and Electron userData identity
 const DISPLAY_NAME = "Freehand DG";
-// Keep old managed links until collision-safe migration can be qualified on a disposable upgrade.
-const SHORTCUT_NAME = NAME;
+// Managed link names can change without changing product or installation identity.
+const SHORTCUT_NAME = DISPLAY_NAME;
 const OWNER = process.env.FREEHAND_WIN_OWNER || "adadp";
 const REPO = process.env.FREEHAND_WIN_REPO || "freehand-windows";
 const VERSION = process.env.FREEHAND_WIN_VERSION;
@@ -52,7 +52,11 @@ module.exports = {
     // no publisherName: the build is unsigned, so electron-updater skips its Authenticode check and relies on the
     // SHA-512 in latest.yml
   },
+  beforePack: require("./windows/shortcut-template.js").prepare,
   nsis: {
+    include: "build/installer-dg.nsh",
+    createDesktopShortcut: false,
+    createStartMenuShortcut: false,
     oneClick: false,
     perMachine: false,
     allowToChangeInstallationDirectory: true,
