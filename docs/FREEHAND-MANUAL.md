@@ -1,11 +1,11 @@
-# Freehand: overview and manual
+# Freehand DG for Windows
 
-This manual has four parts: what Freehand is, what the unofficial Windows build adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and the unofficial Windows build 0.1.6-win.1. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand Manual**.
+This manual has four parts: what Freehand is, what Freehand DG adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.1. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand Manual**.
 
 ## Contents
 
 1. [What Freehand is](#1-what-freehand-is)
-2. [The unofficial Windows build](#2-the-unofficial-windows-build-adadpfreehand-windows)
+2. [Freehand DG for Windows](#2-freehand-dg-for-windows-adadpfreehand-windows)
 3. [Recommended workflows](#3-recommended-workflows)
 4. [Troubleshooting](#4-troubleshooting)
 
@@ -104,9 +104,9 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 ---
 
 
-## 2. The unofficial Windows build (adadp/freehand-windows)
+## 2. Freehand DG for Windows (adadp/freehand-windows)
 
-> **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
+> Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
 Upstream FreeHand supports macOS and Linux. [adadp/freehand-windows](https://github.com/adadp/freehand-windows) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
 
@@ -390,4 +390,4 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 
 ---
 
-*Unofficial build maintained by ADADP AI LTD; not affiliated with Microsoft.*
+*ADADP AI LTD maintains Freehand DG independently. ADADP is not affiliated with Microsoft.*
