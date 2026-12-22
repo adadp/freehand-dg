@@ -1,5 +1,5 @@
 name: Bug report (Windows build)
-description: Something does not work in Freehand (Unofficial Windows)
+description: Something does not work in Freehand DG
 labels: [bug]
 body:
   - type: markdown
@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: Build version
-      description: Help → About Freehand, or the installer's file name.
-      placeholder: 0.1.5-win.5
+      description: Help → About Freehand DG, or the installer's file name.
+      placeholder: 0.1.6-win.2
     validations:
       required: true
   - type: input
@@ -27,7 +27,7 @@ body:
     id: git
     attributes:
       label: Is Git for Windows installed?
-      description: Freehand needs its bash.exe to run the model's commands.
+      description: Freehand DG needs Git Bash to run the model's commands.
       options:
         - "Yes"
         - "No"
@@ -80,5 +80,5 @@ body:
     id: logs
     attributes:
       label: Logs or messages (optional)
-      description: Remove anything private first. Freehand's logs are in %USERPROFILE%\.freehand.
+      description: Remove anything private first. Freehand DG's logs are in %USERPROFILE%\.freehand.
       render: text
