@@ -3990,7 +3990,7 @@ index f8b4c9b..8fc3b77 100644
 +@media (max-width: 740px) { .dg-metrics { grid-template-columns: minmax(0, 1fr) auto; } }
 +@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..2fedfc3 100644
+index 8dc5287..84f34db 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -4661,7 +4661,17 @@ index 8dc5287..2fedfc3 100644
  });
  
  const deleteSession = guard(async (id, title) => {
-@@ -3476,7 +3916,9 @@ function welcome(still = false) {
+@@ -3468,15 +3908,17 @@ function welcome(still = false) {
+   const brand = el("div", "welcome-brand");
+   for (const theme of ["light", "dark"]) {
+     const logo = el("img", `on-${theme}`);
+-    logo.src = `logo-on-${theme}.svg`;
+-    logo.alt = "Freehand";
++    logo.src = `freehand-dg-on-${theme}.svg`;
++    logo.alt = "Freehand DG";
+     brand.append(logo);
+   }
+   box.append(brand);
    const ready = !view.overview || view.overview.ready;
    if (ready && $("notice").querySelector("[data-needs-model]")) notice("");   // connected: said and done
    if (!ready) {
