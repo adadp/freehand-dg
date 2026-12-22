@@ -10,7 +10,7 @@ window.freehandHebrew = {
     "Delivery Guard host | HOLD.": "מארח Delivery Guard | בהמתנה.",
     "Welcome to Freehand DG": "ברוכים הבאים ל-Freehand DG",
     "Featuring Delivery Guard by ADADP": "כולל Delivery Guard מבית ADADP",
-    "Community Windows build maintained by ADADP AI LTD. Not affiliated with Microsoft.": "גרסת קהילה ל-Windows המתוחזקת על ידי ADADP AI LTD, ללא שיוך ל-Microsoft.",
+    "Community Windows build maintained by ADADP AI. Not affiliated with Microsoft.": "גרסת קהילה ל-Windows המתוחזקת על ידי ADADP AI, ללא שיוך ל-Microsoft.",
     "Source development build": "גרסת פיתוח מהמקור",
     "Delivery Guard 0.3.0": "Delivery Guard 0.3.0",
     "Open Delivery Guard preview": "פתיחת תצוגה מקדימה של Delivery Guard",

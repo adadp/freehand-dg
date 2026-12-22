@@ -3990,7 +3990,7 @@ index f8b4c9b..60911f3 100644
 +@media (max-width: 740px) { .dg-metrics { grid-template-columns: minmax(0, 1fr) auto; } }
 +@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..b4ab466 100644
+index 8dc5287..fff9fe4 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -4690,7 +4690,7 @@ index 8dc5287..b4ab466 100644
 -    box.append(el("h2", "welcome-title", "Welcome to Freehand"));
 +    box.append(el("h2", "welcome-title", "Welcome to Freehand DG"),
 +      el("p", "lede", "Featuring Delivery Guard by ADADP"),
-+      el("p", "lede", "Community Windows build maintained by ADADP AI LTD. Not affiliated with Microsoft."));
++      el("p", "lede", "Community Windows build maintained by ADADP AI. Not affiliated with Microsoft."));
      // the services as Models offers them, each with its brand; one opens Models on adding it
      const setup = el("div", "setup");
      setup.append(el("p", "setup-lede", "Pick the service you have an account with to start."));
@@ -5317,7 +5317,7 @@ index 8dc5287..b4ab466 100644
 +        const title = el("b", "", "Freehand DG");
 +        words.append(title, el("span", "", `Upstream: FreeHand ${data.version}`),
 +          el("span", "", "Featuring Delivery Guard by ADADP"), el("span", "", "Delivery Guard 0.3.0"),
-+          el("span", "", "Community Windows build maintained by ADADP AI LTD. Not affiliated with Microsoft."));
++          el("span", "", "Community Windows build maintained by ADADP AI. Not affiliated with Microsoft."));
 +        desktop?.aboutIdentity?.().then(info => {
 +          if (!hero.isConnected) return;
 +          title.textContent = `${info.display} ${info.version}`;
@@ -7105,7 +7105,7 @@ index 711bd64..9e7d2f3 100644
      with pytest.raises(SystemExit) as exc:
          cli.main(["--version"])
 diff --git a/tests/test_web_composer.py b/tests/test_web_composer.py
-index bdd2e5c..78a4440 100644
+index bdd2e5c..4d91eef 100644
 --- a/tests/test_web_composer.py
 +++ b/tests/test_web_composer.py
 @@ -72,6 +72,8 @@ def test_new_conversation_uses_readme_lettering_and_a_large_logo_in_default_dark
@@ -7131,7 +7131,7 @@ index bdd2e5c..78a4440 100644
      assert page.eval(f"{line}.getAttribute('mask')").startswith("url(#")
      edge = "+log.querySelector('.welcome-tagline linearGradient[id$=wipe]').getAttribute('x2')"
      middle = page.eval(edge)
-@@ -418,3 +424,18 @@ def test_withdrawal_during_navigation_restores_the_original_conversation_draft(p
+@@ -418,3 +424,19 @@ def test_withdrawal_during_navigation_restores_the_original_conversation_draft(p
          assert not controller.deferred
      finally:
          page.eval("api=originalWithdrawalApi")
@@ -7142,6 +7142,7 @@ index bdd2e5c..78a4440 100644
 +              "view.overview.projects=[]; drawSessions(); view.overview.ready=false; log.replaceChildren(welcome(true)); true")
 +    page.wait_for("log.querySelectorAll('.setup-tile').length === 4 && [...log.querySelectorAll('.welcome-brand img')].every(i=>i.complete && i.naturalWidth > 0)")
 +    assert page.eval("log.querySelector('.welcome-title').textContent") == "Welcome to Freehand DG"
++    assert page.eval("[...log.querySelectorAll('.lede')].map(n=>n.textContent)").count("Community Windows build maintained by ADADP AI. Not affiliated with Microsoft.") == 1
 +    assert page.eval("log.querySelector('.welcome-brand img.on-dark').getAttribute('src')") == "freehand-dg-on-dark.svg"
 +    page.eval("view.overview.ready=true; log.replaceChildren(welcome(true)); true")
 +    page.wait_for("Boolean(log.querySelector('.welcome-tagline img')?.complete)")
