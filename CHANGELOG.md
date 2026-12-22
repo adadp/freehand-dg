@@ -4,8 +4,9 @@ Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand
 
 ## [0.1.6-win.2] - 2026-12-22
 
-Private candidate notes; based on Microsoft FreeHand v0.1.6.
+Based on Microsoft FreeHand v0.1.6. Freehand DG is the independently maintained Windows edition.
 
+- The repository and production updater move to `adadp/freehand-dg`. The installation identity, profile paths and Setup asset naming remain unchanged for upgrades.
 - New installations offer an optional, unchecked Git for Windows setup action. Git and Git Bash are required; updates and silent installs never initiate Git downloads.
 - English and Hebrew manuals explain recommended Git Setup choices.
 - Restores the original Microsoft FreeHand lettering and pen-stroke animation, with a transition to the owner-provided Ribbon and the Freehand DG wordmark.

@@ -108,14 +108,14 @@ sha=$(awk -v f="$exe" '{ sub(/\r$/, "") } $2 == f || $2 == "*" f { print $1 }' "
 test -n "$sha" || fail "no SHA-256 for $exe"
 commit=$(sed -n 's/^upstream_commit=//p' "$dir/BUILD-INFO.txt" | tr -d '\r')
 cat > notes.md <<NOTES
-**Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
+Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
 Native Windows x64 build of [microsoft/FreeHand $UPSTREAM_TAG](https://github.com/microsoft/FreeHand/releases/tag/$UPSTREAM_TAG) (upstream commit \`$commit\`) with this repository's Windows port patch.
 
 - Installer: \`$exe\`
 - SHA-256: \`$sha\`
 - Requires [Git for Windows](https://gitforwindows.org/).
-- The installer is not code-signed: Windows SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- The installer is unsigned. Windows may display a SmartScreen warning. Verify the SHA-256 and release source before deciding whether to proceed.
 - Installed copies check and download updates automatically by default, and install a downloaded update on restart or quit when the service is idle. Both automatic checks and downloads can be disabled in Settings → General → Updates.
 NOTES
 # this version's entry in CHANGELOG.md, when it has one
@@ -123,7 +123,7 @@ changes=$(awk -v v="## [$VERSION]" 'index($0, v) == 1 { on = 1; next } on && /^#
 if [ -n "${changes//[[:space:]]/}" ]; then printf '\n## Changes\n%s\n' "$changes" >> notes.md; fi
 
 creating=true   # from here on a failure is reported with the release's real remote state
-jq -n --arg tag "$tag" --arg target "$GITHUB_SHA" --arg name "Freehand (Unofficial Windows) $VERSION" --rawfile body notes.md \
+jq -n --arg tag "$tag" --arg target "$GITHUB_SHA" --arg name "Freehand DG $VERSION" --rawfile body notes.md \
   '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: true}' > create.json
 # the reply is the created release itself, so its id is known at once; a failed or unreadable reply leaves the id unknown
 created=$(gh api -X POST "repos/$repo/releases" --input create.json) || fail "creating the draft $tag failed or its reply was lost"

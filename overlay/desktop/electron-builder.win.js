@@ -1,6 +1,6 @@
 // UNOFFICIAL Windows x64 build of the desktop app: `npx electron-builder --config electron-builder.win.js --win`.
 // Not a Microsoft build. A different appId and product name keep it apart from any future official Windows build.
-// It updates from its own GitHub releases (adadp/freehand-windows), never from Microsoft's: updates.js reads
+// It updates from its own GitHub releases (adadp/freehand-dg), never from Microsoft's: updates.js reads
 // freehandUpdateRepo below, and on Windows electron-updater only ever reads latest.yml from that repository.
 // FREEHAND_WIN_VERSION sets the version (<upstream>-win.<n>, see the repository's README); builds never publish
 // (`--publish never`): a separate release job uploads the installer, its .blockmap and latest.yml.
@@ -10,7 +10,7 @@ const DISPLAY_NAME = "Freehand DG";
 // Managed link names can change without changing product or installation identity.
 const SHORTCUT_NAME = DISPLAY_NAME;
 const OWNER = process.env.FREEHAND_WIN_OWNER || "adadp";
-const REPO = process.env.FREEHAND_WIN_REPO || "freehand-windows";
+const REPO = process.env.FREEHAND_WIN_REPO || "freehand-dg";
 const VERSION = process.env.FREEHAND_WIN_VERSION;
 // what Help -> About Freehand names as the upstream build (Build-FreehandWindows.ps1 sets both)
 const UPSTREAM = { tag: process.env.FREEHAND_UPSTREAM_TAG || "", commit: process.env.FREEHAND_UPSTREAM_COMMIT || "" };

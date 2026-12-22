@@ -1,4 +1,4 @@
-# Delivery Guard in Freehand for Windows
+# Delivery Guard in Freehand DG for Windows
 
 Delivery Guard 0.3.0 is bundled, off by default, and explicitly invoked. It does not change ordinary chats or require
 a setting, new service, signing key, or enrollment. The isolated prototype from the earlier Gate A packet remains

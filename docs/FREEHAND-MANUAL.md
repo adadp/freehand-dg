@@ -1,11 +1,11 @@
 # Freehand DG: overview and manual
 
-This manual has four parts: what Freehand DG is, what the unofficial Windows build adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.2. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
+This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.2. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
 
 ## Contents
 
 1. [What Freehand DG is](#1-what-freehand-dg-is)
-2. [The unofficial Windows build](#2-the-unofficial-windows-build-adadpfreehand-windows)
+2. [Freehand DG for Windows](#2-freehand-dg-for-windows-adadpfreehand-dg)
 3. [Recommended workflows](#3-recommended-workflows)
 4. [Troubleshooting](#4-troubleshooting)
 
@@ -108,16 +108,16 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 ---
 
 
-## 2. The unofficial Windows build (adadp/freehand-windows)
+## 2. Freehand DG for Windows (adadp/freehand-dg)
 
-> **Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft. FreeHand is Microsoft's project.**
+> Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-Upstream FreeHand supports macOS and Linux. [adadp/freehand-windows](https://github.com/adadp/freehand-windows) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
+Upstream FreeHand supports macOS and Linux. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
 
 ### Install
 
 1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
-2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest).
+2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
 4. **Run the installer after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
 5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
@@ -181,7 +181,7 @@ flowchart TD
     IN --> WN["First start of the new version:<br/>What's new opens once"]
 ```
 
-The app only reads releases from adadp/freehand-windows, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and it can also install when you quit Freehand DG. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
+The app only reads releases from adadp/freehand-dg, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and it can also install when you quit Freehand DG. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
 
 With automatic downloads off, the notice says **Update available** and offers **Download**. In the update window, **Later** keeps a downloaded update for the next start or quit. After an update, the **What's new** window opens once, by itself: the same window as **Help → What's new**, with every release listed on the left and the newest one selected (see the table below).
 
@@ -333,7 +333,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.7 | 15 Dec 2026 | The repository moved to **adadp/freehand-windows** (links, About and the update address now point there; installed copies keep updating). The **What's new** window after an update is now the same full window as **Help → What's new**, with every release on the left. Every scrollbar in the app and its windows is now the thin, subtle one of the Settings navigation. No other changes |
 | 0.1.5-win.8 | 15 Dec 2026 | Slim, arrow-free scrollbars throughout the app. In **What's new**, the details scrollbar sits at the window edge and the release list has more space beside its scrollbar. Windows contrast themes keep their native scrollbars. |
 | 0.1.6-win.1 | 20 Dec 2026 | Based on FreeHand v0.1.6. Adds Delivery Guard 0.3.0, Windows context menus and opt-in Anthropic cache refresh. Fixes Windows folder actions and discovery of named or pinned conversations. |
-| 0.1.6-win.2 | Pending public release | Freehand DG branding, Ribbon icon, Delivery Guard preview and selected Git diff review, improved file selection and checkpoint Changes, named draft conversations, and optional Git for Windows setup. |
+| 0.1.6-win.2 | 22 Dec 2026 | Freehand DG branding, Ribbon icon, Delivery Guard preview and selected Git diff review, improved file selection and checkpoint Changes, named draft conversations, and optional Git for Windows setup. |
 
 ### Where data and secrets live
 

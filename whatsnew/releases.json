@@ -185,8 +185,13 @@
     },
     {
      "kind": "changed",
-     "en": "Restores the original FreeHand lettering and animation, transitioning to the Ribbon and Freehand DG wordmark.",
-     "he": "משחזר את הכיתוב והאנימציה המקוריים של FreeHand, עם מעבר לסמל Ribbon ולשם Freehand DG."
+     "en": "Restores the original FreeHand lettering and animation, with a smooth color and tilt transition into the Ribbon and shield. The news window opens after startup animation.",
+     "he": "משחזר את הכיתוב והאנימציה המקוריים של FreeHand, עם מעבר צבע וזווית חלק לסמל Ribbon והמגן. חלון מה חדש נפתח לאחר אנימציית הפתיחה."
+    },
+    {
+     "kind": "changed",
+     "en": "The repository and updater move to adadp/freehand-dg. The existing installation and profile identities and Setup filename are retained for upgrades.",
+     "he": "המאגר ומנגנון העדכון עוברים אל adadp/freehand-dg. זהות ההתקנה, הפרופיל ושם קובץ ההתקנה נשמרים לצורך שדרוגים."
     }
    ]
   },

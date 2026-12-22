@@ -9,12 +9,12 @@ const desktop = path.join(__dirname, "..", "desktop");
 function windowsUpdates() {
   const dir = fs.mkdtempSync(path.join(desktop, ".test-windows-updates-"));
   fs.copyFileSync(path.join(desktop, "updates.js"), path.join(dir, "updates.js"));
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ freehandUpdateRepo: "adadp/freehand-windows" }));
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ freehandUpdateRepo: "adadp/freehand-dg" }));
   try { return require(path.join(dir, "updates.js")); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 const release = (version, changes = {}) => ({ tag_name: `v${version}`, draft: false, prerelease: false,
   assets: [{ name: `Freehand-Unofficial-Windows-${version}-x64-Setup.exe`, browser_download_url:
-    `https://github.com/adadp/freehand-windows/releases/download/v${version}/Freehand-Unofficial-Windows-${version}-x64-Setup.exe` }],
+    `https://github.com/adadp/freehand-dg/releases/download/v${version}/Freehand-Unofficial-Windows-${version}-x64-Setup.exe` }],
   ...changes });
 
 test("the official build keeps Microsoft's releases", () => {
@@ -25,12 +25,12 @@ test("the official build keeps Microsoft's releases", () => {
 
 test("the Windows build reads only its own repository", async () => {
   const updates = windowsUpdates();
-  assert.equal(updates.RELEASES, "https://github.com/adadp/freehand-windows/releases");
+  assert.equal(updates.RELEASES, "https://github.com/adadp/freehand-dg/releases");
   const asked = [];
   await updates.publishedReleases("preview", async (url) => { asked.push(url); return { ok: true, json: async () => [] }; });
   await updates.publishedReleases("stable", async (url) => { asked.push(url); return { ok: true, json: async () => ({}) }; });
-  assert.deepEqual(asked, ["https://api.github.com/repos/adadp/freehand-windows/releases?per_page=100",
-    "https://api.github.com/repos/adadp/freehand-windows/releases/latest"]);
+  assert.deepEqual(asked, ["https://api.github.com/repos/adadp/freehand-dg/releases?per_page=100",
+    "https://api.github.com/repos/adadp/freehand-dg/releases/latest"]);
   assert.ok(!asked.some((url) => /microsoft/i.test(url)));
 });
 
@@ -53,7 +53,7 @@ test("the Windows installer is the in-place update for win32 x64", () => {
   assert.deepEqual(installerNames("0.1.3-win.2", "win32", "x64"), ["Freehand-Unofficial-Windows-0.1.3-win.2-x64-Setup.exe"]);
   assert.deepEqual(installerNames("0.1.3-win.2", "win32", "arm64"), []);
   assert.ok(installerURL(release("0.1.3-win.2"), "win32", "x64").startsWith(
-    "https://github.com/adadp/freehand-windows/releases/download/v0.1.3-win.2/"));
+    "https://github.com/adadp/freehand-dg/releases/download/v0.1.3-win.2/"));
 });
 
 test("a Windows update installs from latest.yml of the chosen release", async () => {
@@ -72,7 +72,7 @@ test("a Windows update installs from latest.yml of the chosen release", async ()
   const result = await check();
   assert.equal(result.message, "Restarting to install the update.");
   assert.deepEqual(calls[0], ["feed", { provider: "generic", channel: "latest", useMultipleRangeRequest: false,
-    url: "https://github.com/adadp/freehand-windows/releases/download/v0.1.3-win.2/" }]);
+    url: "https://github.com/adadp/freehand-dg/releases/download/v0.1.3-win.2/" }]);
   assert.deepEqual(calls.slice(1), [["download"], ["quit", false, true]]);
 });
 
@@ -81,10 +81,10 @@ test("the Windows build configuration publishes to its own repository, unsigned,
   try {
     delete require.cache[require.resolve("../desktop/electron-builder.win.js")];
     const config = require("../desktop/electron-builder.win.js");
-    assert.deepEqual(config.publish, [{ provider: "github", owner: "adadp", repo: "freehand-windows",
+    assert.deepEqual(config.publish, [{ provider: "github", owner: "adadp", repo: "freehand-dg",
       releaseType: "release" }]);
     assert.equal(config.extraMetadata.version, "0.1.3-win.7");
-    assert.equal(config.extraMetadata.freehandUpdateRepo, "adadp/freehand-windows");
+    assert.equal(config.extraMetadata.freehandUpdateRepo, "adadp/freehand-dg");
     assert.equal(config.win.detectUpdateChannel, false);
     assert.equal(config.win.publisherName, undefined);
     assert.notEqual(config.appId, require("../desktop/package.json").build.appId);
