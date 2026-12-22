@@ -39,7 +39,7 @@ $asar = [System.IO.File]::ReadAllBytes((Join-Path $dir "resources\app.asar"))
 $header = [System.Text.Encoding]::UTF8.GetString($asar, 0, [Math]::Min($asar.Length, 4MB))
 foreach ($f in @('"about.js"', '"tray.js"', '"themes.js"', '"about.html"', '"boot.js"', '"palette.css"', '"updater.js"', '"updatewindow.js"', '"update.html"', '"startup.js"', '"whatsnew.js"', '"whatsnew.html"', '"releases.json"')) { if (-not $header.Contains($f)) { throw "app.asar lacks windows/$f" } }
 $feed = Get-Content -Raw (Join-Path $dir "resources\app-update.yml")
-if ($feed -notmatch "owner: adadp" -or $feed -notmatch "repo: freehand-windows") { throw "app-update.yml points elsewhere:`n$feed" }
+if ($feed -notmatch "owner: adadp" -or $feed -notmatch "repo: freehand-dg") { throw "app-update.yml points elsewhere:`n$feed" }
 
 $cli = Join-Path $dir "resources\freehand\freehand.exe"
 $fhHome = Join-Path ($(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP })) "fh-smoke-home"
@@ -150,7 +150,7 @@ try {
     $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
     $bmp.Save((Join-Path $env:SMOKE_SHOTS $file)); $g.Dispose(); $bmp.Dispose()
   }
-  $mainWin = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Freehand" } | Select-Object -First 1
+  $mainWin = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Freehand DG" } | Select-Object -First 1
   if (-not $mainWin) { $mainWin = MainWindow 10 }
   [void][Win.Native]::ShowWindow($mainWin.MainWindowHandle, 9)
   [void][Win.Native]::SetForegroundWindow($mainWin.MainWindowHandle)
@@ -196,7 +196,7 @@ function StartupRun([string] $Mode, [string] $Language, [bool] $FromEarlier, [st
   Start-Process -FilePath $app.FullName -ArgumentList "--remote-debugging-port=$port" | Out-Null
   $window = $null
   for ($i = 0; $i -lt 90 -and -not $window; $i++) {
-    $window = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Freehand" } | Select-Object -First 1
+    $window = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Freehand DG" } | Select-Object -First 1
     if (-not $window) { Start-Sleep -Milliseconds 500 }
   }
   if (-not $window) { throw "The app's window did not appear ($Mode)" }

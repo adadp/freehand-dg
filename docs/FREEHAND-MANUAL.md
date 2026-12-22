@@ -1,19 +1,21 @@
-# Freehand DG for Windows
+# Freehand DG: overview and manual
 
-This manual has four parts: what Freehand is, what Freehand DG adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.1. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand Manual**.
+This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.2. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
 
 ## Contents
 
-1. [What Freehand is](#1-what-freehand-is)
-2. [Freehand DG for Windows](#2-freehand-dg-for-windows-adadpfreehand-windows)
+1. [What Freehand DG is](#1-what-freehand-dg-is)
+2. [Freehand DG for Windows](#2-freehand-dg-for-windows-adadpfreehand-dg)
 3. [Recommended workflows](#3-recommended-workflows)
 4. [Troubleshooting](#4-troubleshooting)
 
 ---
 
-## 1. What Freehand is
+## 1. What Freehand DG is
 
-Freehand is an agent harness from Microsoft Research. It gives a frontier model a short description of its environment (about 200 words), one tool (`bash`), and control over its own context. You ask for something, and the model decides how to do it: which files to read, which commands to run, and what to keep in its memory.
+The logo animates when the window opens and when you start a new conversation. If Windows requests reduced motion, the static logo is shown instead. To check this preference, open Windows Settings → Accessibility → Visual effects → Animation effects.
+
+Freehand DG is ADADP's Windows community build of FreeHand, an agent harness from Microsoft Research. It gives a frontier model a short description of its environment (about 200 words), one tool (`bash`), and control over its own context. You ask for something, and the model decides how to do it: which files to read, which commands to run, and what to keep in its memory.
 
 You can use it in three ways, and they share the same sessions and settings:
 
@@ -25,7 +27,7 @@ You can use it in three ways, and they share the same sessions and settings:
 
 ```mermaid
 flowchart TD
-    U["You: a request in the conversation"] --> C["Freehand adds context: folder, OS,<br/>AGENTS.md, skill list, MCP server names"]
+    U["You: a request in the conversation"] --> C["Freehand DG adds context: folder, OS,<br/>AGENTS.md, skill list, MCP server names"]
     C --> M["Model"]
     M -- "runs a bash command" --> B["Shell: files, git, tests, builds"]
     B -- "freehand mcp call" --> X["MCP servers"]
@@ -37,12 +39,12 @@ flowchart TD
     R --> U
 ```
 
-- **Folders and projects.** The sidebar lists **Projects**, the folders you have worked in, each with its sessions. **Conversations** holds sessions without a project, which work in a folder Freehand makes under `~/.freehand/workspaces/`. The first time you work in a folder, Freehand asks *"Do you trust the files in this folder?"*. The answer only decides whether that folder's `AGENTS.md` and project skills are given to the model.
+- **Folders and projects.** The sidebar lists **Projects**, the folders you have worked in, each with its sessions. **Conversations** holds sessions without a project, which work in a folder Freehand DG makes under `~/.freehand/workspaces/`. The first time you work in a folder, Freehand DG asks *"Do you trust the files in this folder?"*. The answer only decides whether that folder's `AGENTS.md` and project skills are given to the model.
 - **Models and services.** You can sign in with a ChatGPT plan or use an API key. Services include OpenAI, Anthropic, GitHub Copilot (experimental), Amazon Bedrock, Azure, Google Vertex AI, OpenAI-compatible endpoints and gateways. `/model` or the model chip beside the send button switches the model. Settings → **Models** manages saved connections.
 - **Tools.** The model has one tool, `bash`, and builds what it needs from it. It reaches MCP servers with `freehand mcp tools` and `freehand mcp call`.
 - **Skills.** A skill is a folder with a `SKILL.md`. The model sees each skill's name, description and path, and reads the file when a task matches. Typing `/NAME` asks the model to use that skill.
 - **AGENTS.md.** Your own `~/.freehand/AGENTS.md`, and the `AGENTS.md` files of a trusted folder, are added to the first message.
-- **No approval prompt.** Freehand has no sandbox, and nothing asks you before a command runs. Commands run with your account's rights. Keep a boundary around Freehand, for example a container or VM for code you don't trust. A `pre_bash` hook in `config.json` can refuse commands, and undo can put files back.
+- **No approval prompt.** Freehand DG has no sandbox, and nothing asks you before a command runs. Commands run with your account's rights. Keep a boundary around Freehand DG, for example a container or VM for code you don't trust. A `pre_bash` hook in `config.json` can refuse commands, and undo can put files back.
 
 ### Main capabilities
 
@@ -52,11 +54,13 @@ flowchart TD
 - Git in the app: status, diffs, stage, commit, branches, fetch, pull, push, and pull requests through `gh`.
 - Worktrees, an integrated terminal, and previews of files and local sites.
 - Sessions: search, rename, pin, archive, export as a web page, and a trash you can restore from.
-- New in v0.1.4: math in replies renders better, you can step and swipe between images in the preview, and undo and rewind keep your own edits. ACP sessions (`freehand acp`) let editors and other tools drive Freehand with per-session MCP servers. They also work in the Windows build since win.2. The browser interface no longer keeps its sign-in token in a cookie: the page removes it from the address and sends it in a header (upstream #289).
+- New in v0.1.4: math in replies renders better, you can step and swipe between images in the preview, and undo and rewind keep your own edits. ACP sessions (`freehand acp`) let editors and other tools drive Freehand DG with per-session MCP servers. They also work in the Windows build since win.2. The browser interface no longer keeps its sign-in token in a cookie: the page removes it from the address and sends it in a header (upstream #289).
 
 ### Keep a conversation before sending a message
 
-Give it a title or pin it. It will appear in its usual section in the sidebar, and you can find it in **Search** or **Go anywhere**. An untouched empty conversation stays out of history. Archived conversations still appear in search. A **No project** conversation retains its original working folder when you copy or move its contents to a project; to open that folder, use **Files → Folder actions → Open working folder**.
+Click the title of a new conversation, press **F2**, or use `/rename` to name it before sending anything. This saves it locally without sending a message. If a new Git worktree is queued, clear that choice before naming the conversation without sending.
+
+Give a conversation a title or pin it. It will appear in its usual section in the sidebar, and you can find it in **Search** or **Go anywhere**. An untouched empty conversation stays out of history. Archived conversations still appear in search. A **No project** conversation retains its original working folder when you copy or move its contents to a project; to open that folder, use **Files → Folder actions → Open working folder**.
 
 ### Settings sections
 
@@ -71,10 +75,10 @@ Give it a title or pin it. It will appear in its usual section in the sidebar, a
 | Skills | Your skills: install, import, write, edit, remove |
 | GitHub | Windows build: gh, Git for Windows, GitHub sign-in, GitHub's MCP server |
 | Usage | Estimated cost from token use |
-| Workspaces | Folders Freehand made for conversations without a project |
+| Workspaces | Folders Freehand DG made for conversations without a project |
 | Trash | Deleted conversations |
 | About | Version and service health, and (Windows build) **What's new** |
-| Freehand Manual | Windows build: opens this manual in its own window |
+| Freehand DG Manual | Windows build: opens this manual in its own window |
 
 ### Keys and slash commands
 
@@ -104,19 +108,55 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 ---
 
 
-## 2. Freehand DG for Windows (adadp/freehand-windows)
+## 2. Freehand DG for Windows (adadp/freehand-dg)
 
 > Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-Upstream FreeHand supports macOS and Linux. [adadp/freehand-windows](https://github.com/adadp/freehand-windows) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
+Upstream FreeHand supports macOS and Linux. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
 
 ### Install
 
-1. **Install Git for Windows**, which is required. Freehand runs the model's commands with its `bash.exe`: `winget install --id Git.Git -e`.
-2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest).
+1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
+2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
 4. **Run the installer after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
-5. **Start Freehand (Unofficial Windows)** from the Start menu and sign in.
+5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
+
+### Set up Git for Windows (required)
+
+Freehand DG uses both **Git** and **Git Bash** for repositories, file-change tracking, and shell commands. Git for Windows is required for Freehand DG to work correctly. The optional unchecked Git install choice on the final Setup page appears on a new installation when Git is missing. If it appears, finish Freehand DG Setup, complete Git's own installer, then start Freehand DG from Start. It uses WinGet's `Git.Git` entry with the official `winget` source, interactive choices and no automatic upgrade. WinGet is a Microsoft-maintained catalog, not maintained by the Git for Windows project. If WinGet is missing, use the [official Git for Windows download](https://git-scm.com/download/win). Cancellation, offline mode and skipping do not undo Freehand DG's installation. Install Git before using Freehand DG. If Git is partly configured, follow the guidance below rather than reinstalling blindly.
+
+When Git Setup shows many choices, use these recommendations. The options may differ slightly by installer version; see the [official GUI settings reference](https://gitforwindows.org/mapping-between-git-installer-gui-settings-and-command-line-arguments.html).
+
+| Setup page | Recommended choice | Why |
+|---|---|---|
+| Destination / components | Keep the normal Git for Windows location and default components, including Git Bash. Shortcuts, Git GUI, file associations and Git LFS are personal choices. | Standard detection works; WSL bash is not a substitute. |
+| Default editor | Nano, or Visual Studio Code / your preferred editor if already installed. | Choose an editor you can use for commit messages; Vim is not required. |
+| Initial branch name | Override with `main`. | Affects new repositories only; existing branches are unchanged. |
+| PATH | **Git from the command line and also from 3rd-party software** (middle option, required for reliable Freehand DG use). | Freehand DG needs `git.exe` on PATH; avoid globally replacing Windows system commands with Unix tools. |
+| SSH executable | Bundled OpenSSH. | Works without separate SSH setup. Existing managed SSH configuration may instead use external OpenSSH. |
+| HTTPS transport | Native Windows Secure Channel library (Schannel); OpenSSL is also supported. | Uses Windows certificate trust, especially useful on managed PCs. Never disable TLS verification. |
+| Line endings | Checkout as-is, commit Unix-style line endings (recommended for cross-platform code). | Avoid unintended conversions; always respect the repository's `.gitattributes` and project policy. |
+| Git Bash terminal | MinTTY (default), or Windows console if you prefer. | This affects your interactive Git Bash window, not Freehand DG's internal terminal. |
+| Default `git pull` behavior | Only ever fast-forward (recommended). | If branches diverge Git stops and asks you to decide; it does not silently merge or rebase. |
+| Credential helper | Git Credential Manager. | Secure browser-based sign-in when needed. GitHub CLI is separate and optional; never paste secrets into chats. |
+| Extra / experimental options | Enable file system caching; leave symbolic links disabled unless your project explicitly needs them and the host supports them. Leave experimental options at defaults. | Avoid additional Windows changes and permission requirements. |
+
+Close and reopen your terminal after Git Setup. In a **new PowerShell** check:
+
+```powershell
+git --version
+where.exe git
+```
+
+Then open **Git Bash** from Start and run:
+
+```bash
+bash --version
+git --version
+```
+
+Both must return versions. If PowerShell cannot find Git, reopen the Git installer and choose the middle PATH option or ask your administrator. If Git Bash isn't available, install the normal Git for Windows distribution. Restart Freehand DG and check **Settings → GitHub → Tools**. Follow your organization's approved installation and security policies. Existing Git settings, repositories, credentials and Git installations are not changed or removed by Freehand DG Setup or its uninstaller.
 
 ### How updates reach you
 
@@ -141,25 +181,25 @@ flowchart TD
     IN --> WN["First start of the new version:<br/>What's new opens once"]
 ```
 
-The app only reads releases from adadp/freehand-windows, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and it can also install when you quit Freehand. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
+The app only reads releases from adadp/freehand-dg, never Microsoft's release feeds. Since 0.1.5-win.3 it updates like other desktop apps: it checks and downloads quietly and shows a small notice above the sidebar's footer when an update is ready; **Restart to update** installs it, and it can also install when you quit Freehand DG. Settings → **General** → **Updates** has the two switches (**Automatically check for updates**, **Automatically download updates in the background**), both on by default. Help → **Check for Updates…** opens the update window, which shows the check, the new version and its notes, the download's progress and **Restart to update**.
 
 With automatic downloads off, the notice says **Update available** and offers **Download**. In the update window, **Later** keeps a downloaded update for the next start or quit. After an update, the **What's new** window opens once, by itself: the same window as **Help → What's new**, with every release listed on the left and the newest one selected (see the table below).
 
-### Closing Freehand and upgrading safely
+### Closing Freehand DG and upgrading safely
 
-- **Minimize** (`–`) leaves Freehand in the taskbar. **Close** (`X`) hides the window in the system tray by default.
+- **Minimize** (`–`) leaves Freehand DG in the taskbar. **Close** (`X`) hides the window in the system tray by default.
   Click the tray icon to bring it back. If you turn off **Minimize to tray on close** in Settings → **General**,
   closing the last window exits the desktop app.
 - **File → Exit** and **Quit** from the tray menu exit the desktop app instead of hiding it. On an ordinary exit,
-  Freehand leaves its background service running so active work can continue and reopening can reuse the same service.
+  Freehand DG leaves its background service running so active work can continue and reopening can reuse the same service.
 - By default, the service stops after **10 minutes of inactivity**. The countdown does not run while a conversation
-  task or terminal is running, or while a Freehand page is still listening for updates, including in another browser tab.
+  task or terminal is running, or while a Freehand DG page is still listening for updates, including in another browser tab.
   Closing the desktop window does not start a fixed ten-minute countdown.
 - Before upgrading, finish active tasks, save your drafts and terminal work, stop running terminals when you are done,
-  and close other Freehand pages. For an in-app update, choose **Restart to update**. A downloaded update can also
-  install on exit. Freehand defers installation if the service is busy or cannot be stopped safely.
+  and close other Freehand DG pages. For an in-app update, choose **Restart to update**. A downloaded update can also
+  install on exit. Freehand DG defers installation if the service is busy or cannot be stopped safely.
 - For a standalone upgrade, use **File → Exit** or the tray's **Quit** before running the installer. If it says
-  Freehand is still running, postpone the upgrade, check for open windows or pages and active work, and give the
+  Freehand DG is still running, postpone the upgrade, check for open windows or pages and active work, and give the
   background service time to stop on its own. Don't force-close a process to get past the prompt.
 
 ### Native port specifics
@@ -173,17 +213,17 @@ With automatic downloads off, the notice says **Update available** and offers **
 
 | Feature | Click path | What it does |
 |---|---|---|
-| GitHub | Settings → **GitHub** | **Tools:** shows whether gh and Git for Windows are installed, with versions, and offers **Install with winget…** after showing the command and asking you to confirm.<br/>**Account:** **Sign in with GitHub** runs `gh auth login --web --git-protocol https`. The one-time code is shown with **Copy code**, and github.com/login/device opens. When signed in, you get **Set up Git credentials** (`gh auth setup-git`) and **Sign out…**.<br/>**MCP:** the **Add GitHub MCP server** switch adds `https://api.githubcopilot.com/mcp/`. Its header is `Bearer ${gh:token}`, so Freehand asks gh for the token each time and never stores it. |
+| GitHub | Settings → **GitHub** | **Tools:** shows whether gh and Git for Windows are installed, with versions, and offers **Install with winget…** after showing the command and asking you to confirm.<br/>**Account:** **Sign in with GitHub** runs `gh auth login --web --git-protocol https`. The one-time code is shown with **Copy code**, and github.com/login/device opens. When signed in, you get **Set up Git credentials** (`gh auth setup-git`) and **Sign out…**.<br/>**MCP:** the **Add GitHub MCP server** switch adds `https://api.githubcopilot.com/mcp/`. Its header is `Bearer ${gh:token}`, so Freehand DG asks gh for the token each time and never stores it. |
 | MCP installer | Settings → **MCP servers** → **Add from registry / repo** | Searches the official MCP Registry, or takes a GitHub repository URL. Supports npm (`npx`), PyPI (`uvx`), Docker images, and remote servers (streamable HTTP, SSE). Nothing runs before you confirm. |
 | Skill installer | Settings → **Skills** → **Install…** | Reads a GitHub repository, a `tree/<branch>/<path>` folder, or a `.zip`. It lists the skills it finds, checks their front matter, and installs each one whole into the skills folder after you choose **Install**. |
 | Import… | Settings → **Skills** → **Import…** | For a single `SKILL.md`. Since win.3, a `.zip` picked here opens the Install… preview. Other non-text files are refused with a message. The name comes from the front matter or is a slug of the file name. |
-| Minimize to tray on close | Settings → **General** | **On by default.** Closing the window hides it to a tray icon. Click the icon to bring it back. The icon's menu has **Show Freehand**, **Check for Updates…** and **Quit**. The first time, a notification says Freehand is still running in the tray. The tray's **Quit** and **File → Exit** close the desktop app, not necessarily the background service. |
-| About | **Help → About Freehand** | A window of its own with the build's version, the upstream version and commit, the unofficial notice, the copyright, and links to the repository, the licence and the third-party notices. It follows the theme and the language, and closes with `Esc` or the title bar's close button. |
+| Minimize to tray on close | Settings → **General** | **On by default.** Closing the window hides it to a tray icon. Click the icon to bring it back. The icon's menu has **Show Freehand DG**, **Check for Updates…** and **Quit**. The first time, a notification says Freehand DG is still running in the tray. The tray's **Quit** and **File → Exit** close the desktop app, not necessarily the background service. |
+| About | **Help → About Freehand DG** | A window of its own with the build's version, the upstream version and commit, the unofficial notice, the copyright, and links to the repository, the licence and the third-party notices. It follows the theme and the language, and closes with `Esc` or the title bar's close button. |
 | Updates | Automatic; **Help → Check for Updates…**; Settings → **General** → **Updates** | Checks quietly 15 seconds after start and then every hour while the app is open (and when the computer wakes from sleep), downloads in the background, and shows **Update ready → Restart to update** in the sidebar; the update can also install when you quit. **Check for Updates…** opens the update window (checking, up to date, the new version and its notes, progress, restart, or what went wrong). Two switches, both on by default: automatic checks and automatic downloads. |
-| Startup options | Settings → **General** → **Startup** | Two switches, both **off by default**: **Start Freehand maximized** and **Start Freehand in full screen**. They apply at the next start; the window still opens hidden in the theme's colour and appears already maximized or full screen once its page has drawn. They can't both apply: turning one on turns the other off (full screen wins if a settings file has both). `F11` leaves full screen. The window's last ordinary place is remembered, so un-maximizing or leaving full screen puts it back, and a place on a screen that is no longer connected is dropped. |
-| What's new | Opens by itself on the first launch after an update; **Help → What's new**; Settings → **About** → **What's new** | A window like About and the update window (themed, right to left in Hebrew, no flash, closed with `Esc` or the title bar). It lists every release on the left, the newest first and selected, and for the release you pick it shows two sections: **the original Freehand's changes** (shown with the first release based on each upstream version) and **this Windows build's changes** (added, changed, fixed). It looks and works the same whether it opened by itself after an update or from the menu. The footer checkbox **Show again on next launch** is off each time the window opens; closing the window in any way marks these notes as seen, and only if the box is ticked do they come up again at the next start. A new install shows nothing. |
-| Freehand Manual | **Help → Freehand Manual** (`F1`), or Settings → **Freehand Manual** → **Open the manual** | Opens this manual in a window of its own. It works offline: the Markdown viewer and its Mermaid diagrams are bundled with the app, nothing is loaded from the internet. The Contents list on the left and the `#` links jump within the page, web links open in your default browser, and the colours follow the app's theme (the window opens in it, with no white flash). |
-| Hebrew | Settings → **Appearance** → **Language** → **עברית** | Translates the interface text (sidebar, settings, panels, buttons, tooltips). Names such as Freehand, MCP, GitHub, Git, gh, `SKILL.md` and `AGENTS.md` stay in English. The desktop menus (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand** window follow the language too, and the menus change at once when you switch. Since 0.1.5-win.2 the whole page is laid out right to left, the sidebar on the right, and it changes at once when you switch. Code, paths, terminals and diagrams stay left to right, and each chat message follows its own text, so an English reply reads left to right. The manual opens in Hebrew (`FREEHAND-MANUAL.he.md`), right to left; it falls back to English if the file is missing. In the model list and in the model chip beside the send button, a model's brand icon keeps a space before its name, in Hebrew and English alike. |
+| Startup options | Settings → **General** → **Startup** | Two switches, both **off by default**: **Start Freehand DG maximized** and **Start Freehand DG in full screen**. They apply at the next start; the window still opens hidden in the theme's colour and appears already maximized or full screen once its page has drawn. They can't both apply: turning one on turns the other off (full screen wins if a settings file has both). `F11` leaves full screen. The window's last ordinary place is remembered, so un-maximizing or leaving full screen puts it back, and a place on a screen that is no longer connected is dropped. |
+| What's new | Opens by itself on the first launch after an update; **Help → What's new**; Settings → **About** → **What's new** | A window like About and the update window (themed, right to left in Hebrew, no flash, closed with `Esc` or the title bar). It lists every release on the left, the newest first and selected, and for the release you pick it shows two sections: **the original FreeHand's changes** (shown with the first release based on each upstream version) and **this Windows build's changes** (added, changed, fixed). It looks and works the same whether it opened by itself after an update or from the menu. The footer checkbox **Show again on next launch** is off each time the window opens; closing the window in any way marks these notes as seen, and only if the box is ticked do they come up again at the next start. A new install shows nothing. |
+| Freehand DG Manual | **Help → Freehand DG Manual** (`F1`), or Settings → **Freehand DG Manual** → **Open the manual** | Opens this manual in a window of its own. It works offline: the Markdown viewer and its Mermaid diagrams are bundled with the app, nothing is loaded from the internet. The Contents list on the left and the `#` links jump within the page, web links open in your default browser, and the colours follow the app's theme (the window opens in it, with no white flash). |
+| Hebrew | Settings → **Appearance** → **Language** → **עברית** | Translates the interface text (sidebar, settings, panels, buttons, tooltips). Names such as Freehand DG, MCP, GitHub, Git, gh, `SKILL.md` and `AGENTS.md` stay in English. The desktop menus (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand DG** window follow the language too, and the menus change at once when you switch. Since 0.1.5-win.2 the whole page is laid out right to left, the sidebar on the right, and it changes at once when you switch. Code, paths, terminals and diagrams stay left to right, and each chat message follows its own text, so an English reply reads left to right. The manual opens in Hebrew (`FREEHAND-MANUAL.he.md`), right to left; it falls back to English if the file is missing. In the model list and in the model chip beside the send button, a model's brand icon keeps a space before its name, in Hebrew and English alike. |
 | Themes | Settings → **Appearance** → **Theme** | Besides System, Light and Dark: **CAB Parchment**, a warm paper theme, and **Omarchy (Tokyo Night)**, a dark blue one, both with the colours of the ADADP CAB application. They colour the page, Settings, the dropdowns, the manual and its diagrams, and About. |
 
 ```mermaid
@@ -216,7 +256,17 @@ Example configuration with cache refresh off:
 
 ### Delivery Guard 0.3.0
 
-Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. Start with Probe for a local capability check, or expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
+**Route and receipt.** The indicator beside Send shows Regular chat, guarded Review, or a local Probe, Work or Verify.
+The outgoing-text preview identifies the selected connection, time limit and attempt limit; the header is not part of
+the Review body. The host rechecks when you send. A blocked or invalid command leaves the draft intact. A receipt
+distinguishes permitted, reserved and dispatched attempts, local cleanup, observed usage, and acceptance HOLD.
+Missing usage is Unknown. Git's Review selected diff opens an explicit review preview; add a requirement and check
+the selected text and side before sending. If the diff changes, refresh and select again. Copy preserves an occupied
+draft. The Changes since last checkpoint panel compares against the conversation checkpoint, not Git status;
+manual edits are included. Use View Git changes to see repository changes. The display name Freehand DG does not
+change the existing installed product or profile identity.
+
+Select the **Delivery Guard** shield next to **Attach**. The panel lists **Probe**, **Review**, **Work**, and **Verify**. The shield opens on Probe, a local capability check. Selecting `/adadp-delivery-guard` from the slash menu opens the same panel without sending. Expand **Parameters and limits** for both Probe forms. **Insert example** fills an eligible empty composer without sending anything; edit the example, then explicitly choose **Send**. If the composer contains text (even spaces), an attachment, or is busy, use **Copy** instead. Opening or closing the panel does not activate Guard or change the draft.
 
 Use Delivery Guard to check a plan, spot a missing requirement, or try and verify a small text change without touching your files. It's bundled and off by default. Only a command you send directly from the chat box starts it. Ordinary chat is unchanged; each command applies to one turn.
 
@@ -230,7 +280,7 @@ Use Delivery Guard to check a plan, spot a missing requirement, or try and verif
 DG/1 invoke=adadp-delivery-guard probe
 ~~~
 
-**Review text.** Start the command at the very first character, use spaces between options and put the request on the next line. The review receives only that text, not earlier chat, project instructions or attachments. Use your normal Freehand model connection. It makes at most one model attempt, with no tools, child agents, fallback or automatic retry. Include any relevant requirements or checkpoint in the text.
+**Review text.** Start the command at the very first character, use spaces between options and put the request on the next line. The review receives only that text, not earlier chat, project instructions or attachments. Use your normal Freehand DG model connection. It makes at most one model attempt, with no tools, child agents, fallback or automatic retry. Include any relevant requirements or checkpoint in the text.
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
@@ -269,20 +319,21 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | Version | Date | Main changes |
 |---|---|---|
 | 0.1.3-win.1 | 9 Dec 2026 | First native Windows build of FreeHand v0.1.3, updating from this repository |
-| 0.1.3-win.2 | 9 Dec 2026 | Tray on close, About Freehand, Settings → GitHub, MCP installer, skill installer. Fixes: cmd window at start, duplicate model groups, unreadable dropdowns, skill removal |
+| 0.1.3-win.2 | 9 Dec 2026 | Tray on close, About Freehand DG, Settings → GitHub, MCP installer, skill installer. Fixes: cmd window at start, duplicate model groups, unreadable dropdowns, skill removal |
 | 0.1.3-win.3 | 9 Dec 2026 | Import… sends a `.zip` to the skill installer and refuses binary files. CI drives the Skills page |
-| 0.1.3-win.4 | 9 Dec 2026 | **Help → Freehand Manual** (`F1`) and Settings → **Freehand Manual**: this manual in an offline viewer with diagrams. Hebrew (עברית) in Settings → Appearance → Language |
+| 0.1.3-win.4 | 9 Dec 2026 | **Help → Freehand DG Manual** (`F1`) and Settings → **Freehand DG Manual**: this manual in an offline viewer with diagrams. Hebrew (עברית) in Settings → Appearance → Language |
 | 0.1.4-win.1 | 9 Dec 2026 | Based on FreeHand v0.1.4: the token-in-cookie security fix, math and image preview, undo that keeps your edits. The Windows patch is ported to its bundled-CLI MCP workers; `freehand acp` is not available yet |
 | 0.1.4-win.2 | 9 Dec 2026 | `freehand acp` (ACP sessions) works on Windows. Hebrew now covers the desktop menus, tray, dialogs and About window, 138 more interface strings, and a Hebrew manual (right to left in the viewer) |
 | 0.1.5-win.1 | 10 Dec 2026 | Based on FreeHand v0.1.5: fallback compaction, escape-sequence safety and better mouse copy in the terminal, a private `~/.freehand`, MCP and undo fixes. The Windows patch is ported; the private-home check no longer breaks Windows; Hebrew for the new compaction note |
 | 0.1.5-win.2 | 11 Dec 2026 | Interface release: the Guide opens dark with no white flash, Hebrew for every string, the page right to left in Hebrew, the CAB Parchment and Omarchy (Tokyo Night) themes, and a designed About window |
 | 0.1.5-win.3 | 11 Dec 2026 | Quiet automatic updates (check, background download, Restart to update, install on quit) with two switches in Settings, and an update window instead of message boxes. The Hebrew model selector keeps a space after the icon; About is wider without a Close button |
-| 0.1.5-win.4 | 11 Dec 2026 | **Settings → General → Startup** (start maximized, start in full screen) and the window's place kept better; the **What's new** window after an update and from **Help → What's new**, with the original Freehand's changes and this build's for every release since yours; this manual brought up to date |
+| 0.1.5-win.4 | 11 Dec 2026 | **Settings → General → Startup** (start maximized, start in full screen) and the window's place kept better; the **What's new** window after an update and from **Help → What's new**, with the original FreeHand's changes and this build's for every release since yours; this manual brought up to date |
 | 0.1.5-win.5 | 12 Dec 2026 | The app now checks for updates every hour while it is open (it was every four hours), and after sleep. Behind the scenes: how updates are built, checked and published (overlay-based source preparation, source identity checks, pinned build tools, draft-first publishing). No change to how the app works |
 | 0.1.5-win.6 | 12 Dec 2026 | Security hardening: remote MCP servers cannot receive your credentials at another address or over plain HTTP, adding an MCP server installs exactly what you confirmed, stricter skill imports, Windows secrets only in Credential Manager, stricter update metadata checks, and clearer notes that installers are unsigned. No new features |
 | 0.1.5-win.7 | 15 Dec 2026 | The repository moved to **adadp/freehand-windows** (links, About and the update address now point there; installed copies keep updating). The **What's new** window after an update is now the same full window as **Help → What's new**, with every release on the left. Every scrollbar in the app and its windows is now the thin, subtle one of the Settings navigation. No other changes |
 | 0.1.5-win.8 | 15 Dec 2026 | Slim, arrow-free scrollbars throughout the app. In **What's new**, the details scrollbar sits at the window edge and the release list has more space beside its scrollbar. Windows contrast themes keep their native scrollbars. |
 | 0.1.6-win.1 | 20 Dec 2026 | Based on FreeHand v0.1.6. Adds Delivery Guard 0.3.0, Windows context menus and opt-in Anthropic cache refresh. Fixes Windows folder actions and discovery of named or pinned conversations. |
+| 0.1.6-win.2 | 22 Dec 2026 | Freehand DG branding, Ribbon icon, Delivery Guard preview and selected Git diff review, improved file selection and checkpoint Changes, named draft conversations, and optional Git for Windows setup. |
 
 ### Where data and secrets live
 
@@ -290,7 +341,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 |---|---|
 | `%USERPROFILE%\.freehand\` (or `%FREEHAND_HOME%`) | Sessions, `config.json` (settings and MCP servers), `auth.json` (model sign-in and keys), `skills\`, `AGENTS.md`, snapshots |
 | Windows Credential Manager, `Freehand/<NAME>` | Secrets saved by the MCP installer. `config.json` only holds `${secret:NAME}` |
-| gh's own storage | The GitHub token. Freehand reads it with `gh auth token` when needed |
+| gh's own storage | The GitHub token. Freehand DG reads it with `gh auth token` when needed |
 | `%APPDATA%\Freehand (Unofficial Windows)\state.json` | Desktop preferences: window position, shortcuts, `minimizeToTray` |
 
 ### Known limits
@@ -300,7 +351,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 - ACP on Windows writes to its client with blocking writes, so a client that stops reading can stall it; on Linux and macOS it detects that and stops.
 - You can't paste a clipboard image in the terminal interface, and the terminal theme can't detect the background colour.
 - The MCP installer runs the server's code, so add only servers you trust. Only stdio packages and remotes are supported, and a command guessed from a repository may need editing.
-- winget installs can ask for Windows permission, and Freehand may need a restart to see a newly installed tool.
+- winget installs can ask for Windows permission, and Freehand DG may need a restart to see a newly installed tool.
 - Check the GitHub release notes for the signing status of your version.
 - The native recovery message boxes are translated but laid out left to right (updates have their own window). Dates are written the English way, and the model replies in whatever language it writes.
 
@@ -357,7 +408,7 @@ flowchart TD
 
 ### 3.4 Review and fix loop
 
-Freehand doesn't ask before running commands. You stay in control by reviewing the diff and undoing turns.
+Freehand DG doesn't ask before running commands. You stay in control by reviewing the diff and undoing turns.
 
 1. Ask for a change, for example "Add tests for the parser".
 2. When the turn ends, open **Changes** (the chip in the header) to see what changed.
@@ -368,9 +419,9 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 ### 3.5 Keep up to date
 
 1. Do nothing: the app checks quietly 15 seconds after it starts and then every hour while it is open, and downloads a new release in the background (both switches are in Settings → **General** → **Updates**). To look now, use **Help → Check for Updates…**.
-2. When the download is ready, a notice above the sidebar's footer says **Update ready**. Choose **Restart to update**, or quit Freehand after finishing your work: the update installs if the background service can stop safely. Save your drafts and work first. With automatic downloads off, the notice says **Update available** and offers **Download**.
+2. When the download is ready, a notice above the sidebar's footer says **Update ready**. Choose **Restart to update**, or quit Freehand DG after finishing your work: the update installs if the background service can stop safely. Save your drafts and work first. With automatic downloads off, the notice says **Update available** and offers **Download**.
 3. After the update, **What's new** opens once, listing every release with the newest selected. Open it again from **Help → What's new**.
-4. Check the version in **Help → About Freehand**.
+4. Check the version in **Help → About Freehand DG**.
 
 ---
 
@@ -380,14 +431,14 @@ Freehand doesn't ask before running commands. You stay in control by reviewing t
 |---|---|
 | SmartScreen warns about the installer | Check the release's signing status and SHA-256. Stop if they do not match, or if your organization blocks the installer. |
 | "Git for Windows' bash.exe was not installed" | Install Git for Windows, or set `FREEHAND_BASH` to the full path of its `bash.exe` |
-| A new tool installed with winget isn't found | Restart Freehand so it picks up the new PATH |
+| A new tool installed with winget isn't found | Restart Freehand DG so it picks up the new PATH |
 | An MCP server was added but didn't answer | Check its settings in the review step, and that Node.js, uv or Docker is installed. Remove it under Settings → **MCP servers** and add it again |
 | GitHub MCP server won't turn on | Sign in under Settings → **GitHub** first. If another server is named `github`, remove it |
-| Freehand opens maximized or in full screen and you don't want it | Turn off Settings → **General** → **Startup**. `F11` leaves full screen, and un-maximizing brings the window back to the size it had |
+| Freehand DG opens maximized or in full screen and you don't want it | Turn off Settings → **General** → **Startup**. `F11` leaves full screen, and un-maximizing brings the window back to the size it had |
 | The What's new window comes up again, or you want it back | It comes up once after an update, or again if you ticked **Show again on next launch** before closing it. Open it any time from **Help → What's new** |
 | The window disappeared when you closed it | It's in the tray (on by default). Click the tray icon, or turn off Settings → **General** → **Minimize to tray on close** |
 | The model changed files you didn't want | Use **Undo these**, **Revert this file…**, or rewind to before one of your messages |
 
 ---
 
-*ADADP AI LTD maintains Freehand DG independently. ADADP is not affiliated with Microsoft.*
+*Community Windows build maintained by ADADP AI. Not affiliated with Microsoft.*

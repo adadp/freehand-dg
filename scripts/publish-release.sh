@@ -115,7 +115,7 @@ Native Windows x64 build of [microsoft/FreeHand $UPSTREAM_TAG](https://github.co
 - Installer: \`$exe\`
 - SHA-256: \`$sha\`
 - Requires [Git for Windows](https://gitforwindows.org/).
-- The installer is not code-signed: Windows SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- The installer is unsigned. Windows may display a SmartScreen warning. Verify the SHA-256 and release source before deciding whether to proceed.
 - Installed copies check and download updates automatically by default, and install a downloaded update on restart or quit when the service is idle. Both automatic checks and downloads can be disabled in Settings → General → Updates.
 NOTES
 # this version's entry in CHANGELOG.md, when it has one
@@ -123,7 +123,7 @@ changes=$(awk -v v="## [$VERSION]" 'index($0, v) == 1 { on = 1; next } on && /^#
 if [ -n "${changes//[[:space:]]/}" ]; then printf '\n## Changes\n%s\n' "$changes" >> notes.md; fi
 
 creating=true   # from here on a failure is reported with the release's real remote state
-jq -n --arg tag "$tag" --arg target "$GITHUB_SHA" --arg name "Freehand DG for Windows $VERSION" --rawfile body notes.md \
+jq -n --arg tag "$tag" --arg target "$GITHUB_SHA" --arg name "Freehand DG $VERSION" --rawfile body notes.md \
   '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: true}' > create.json
 # the reply is the created release itself, so its id is known at once; a failed or unreadable reply leaves the id unknown
 created=$(gh api -X POST "repos/$repo/releases" --input create.json) || fail "creating the draft $tag failed or its reply was lost"

@@ -1,4 +1,4 @@
-// Help -> About Freehand, in the unofficial Windows build only (desktop/electron-builder.win.js ships this file and
+// Help -> About Freehand DG, in the unofficial Windows build only (desktop/electron-builder.win.js ships this file and
 // windows/about/). What it shows comes from package.json as electron-builder.win.js wrote it: the version
 // (<upstream>-win.<n>), the upstream tag and commit it was built from, and the repository its updates come from.
 // Since 0.1.5-win.2 it is a window of its own (about/), in the page's theme and language, like the manual viewer;
@@ -21,13 +21,13 @@ function upstreamOf(version) {
 
 function aboutInfo(pkg, version, versions = process.versions) {
   const repo = /^[\w.-]+\/[\w.-]+$/.test(pkg.freehandUpdateRepo || "") ? pkg.freehandUpdateRepo
-    : "adadp/freehand-windows";
+    : "adadp/freehand-dg";
   const upstream = pkg.freehandUpstream || {};
   const tag = upstream.tag || `v${upstreamOf(version)}`;
   const commit = /^[0-9a-f]{7,40}$/.test(upstream.commit || "") ? upstream.commit.slice(0, 12) : "";
   return {
-    title: "About Freehand",
-    message: `${pkg.productName || "Freehand (Unofficial Windows)"} ${version}`,
+    title: "About Freehand DG",
+    message: `${pkg.freehandDisplayName || pkg.productName || "Freehand (Unofficial Windows)"} ${version}`,
     detail: [
       `Built from microsoft/FreeHand ${tag}${commit ? ` (commit ${commit})` : ""} with the Windows port patch.`,
       "",
@@ -79,10 +79,12 @@ function aboutContent(pkg, version, versions = process.versions, language = "en"
     lang: language === "he" ? "he" : "en",
     dir: language === "he" ? "rtl" : "ltr",
     title: say(info.title),
-    product: pkg.productName || "Freehand (Unofficial Windows)",
+    product: pkg.freehandDisplayName || pkg.productName || "Freehand (Unofficial Windows)",
     version: String(version || ""),
     rows: [
       [say("Version"), String(version || "")],
+      [say("Delivery Guard"), "0.3.0"],
+      ...(pkg.freehandDisplayName ? [[say("Installed product"), pkg.freehandDisplayName]] : []),
       // the commit is isolated, so in Hebrew its digits do not join the word before it
       [say("Upstream version"), `microsoft/FreeHand ${tag}${commit ? ` (${say("commit")} ${language === "he" ? `\u2066${commit}\u2069` : commit})` : ""}`],
       [say("Repository and updates"), info.repoUrl],
@@ -137,7 +139,7 @@ function createAbout({ BrowserWindow, ipcMain, shell, nativeTheme, getParent, pa
       const parent = getParent ? getParent() : null;
       window = new BrowserWindow({
         width: ABOUT_WIDTH, height: ABOUT_HEIGHT, useContentSize: true, resizable: false, minimizable: false, maximizable: false,
-        fullscreenable: false, title: t("About Freehand", language()), icon, show: false, autoHideMenuBar: true,
+        fullscreenable: false, title: t("About Freehand DG", language()), icon, show: false, autoHideMenuBar: true,
         backgroundColor: look.background, ...(parent && !parent.isDestroyed() ? { parent } : {}),
         webPreferences: { preload: path.join(ABOUT_DIR, "preload.js"), contextIsolation: true, sandbox: true,
           nodeIntegration: false, spellcheck: false },

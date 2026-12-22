@@ -1,7 +1,7 @@
 # <img src="docs/assets/freehand-dg.svg" width="40" alt=""> Freehand DG for Windows
 
 <p align="center">
-  <a href="https://github.com/adadp/freehand-windows/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-windows?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
+  <a href="https://github.com/adadp/freehand-dg/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-dg?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
   <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
   <a href="docs/DELIVERY-GUARD.md"><img alt="Delivery Guard" src="https://img.shields.io/badge/Delivery_Guard-ADADP-7C3AED?style=for-the-badge&amp;labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
@@ -9,7 +9,7 @@
 
 Run [Microsoft’s FreeHand](https://github.com/microsoft/FreeHand) coding agent natively on Windows x64 without WSL. Use the desktop app, browser or CLI in English or Hebrew.
 
-[Download for Windows x64](https://github.com/adadp/freehand-windows/releases/latest) · [Website](https://freehand.adadp.com/) · [אתר בעברית](https://freehand.adadp.com/he/)
+[Download for Windows x64](https://github.com/adadp/freehand-dg/releases/latest) · [Website](https://freehand.adadp.com/) · [אתר בעברית](https://freehand.adadp.com/he/)
 
 <p align="center"><img src="docs/assets/freehand-dg.png" alt="Freehand DG for Windows. Delivery Guard reviews a change that would give two tickets the same ID." width="100%"></p>
 
@@ -23,16 +23,38 @@ Freehand DG is a Windows edition of Microsoft’s FreeHand project, independentl
 
 > **Security and trust:** Agent-generated commands run with your account's permissions and are not sandboxed. Use trusted repositories, MCP servers and skills; isolate untrusted workloads in a VM. The GitHub release notes identify the installer's signing status. Checksums establish integrity against trusted release metadata, not publisher identity.
 
-**Requires** [Git for Windows](https://gitforwindows.org/). [Report an issue](https://github.com/adadp/freehand-windows/issues) in this repository.
+**Requires** [Git for Windows](https://gitforwindows.org/). [Report an issue](https://github.com/adadp/freehand-dg/issues) in this repository.
 
-**Contents:** [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+**Contents:** [Delivery Guard review](#delivery-guard-review) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+
+<p align="center"><img src="docs/assets/freehand-social-preview.jpg" alt="Freehand Windows edition in four themes" width="100%"></p>
+
+## Delivery Guard review
+
+Get a second opinion on a diff without giving the reviewer a shell. Open the shield beside Attach in an empty chat.
+Probe checks local capabilities; Review sends only the supplied text through a supported Responses HTTP connection.
+A Review permits at most one model attempt with zero tools and subagents. Provider usage or charges may apply.
+Regular chat remains unchanged unless you explicitly enter a guarded command.
+
+```text
+/adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
+Ticket IDs are exact strings. Keep Maya and Leo distinct. Does this diff preserve the requirement?
+-Maya=0042
++Maya=42
+ Leo=42
+```
+
+The route next to Send and outgoing-text preview show what the host has validated. The host independently rechecks
+at Send; the receipt records observed activity and limits, not acceptance of the code. See the
+[English manual](docs/FREEHAND-MANUAL.md#delivery-guard-030), [Hebrew manual](docs/FREEHAND-MANUAL.he.md#delivery-guard-030),
+and [Delivery Guard details](docs/DELIVERY-GUARD.md).
 
 ## Install
 
-The current installer and Windows Start menu still use the name **Freehand (Unofficial Windows)**. If you already have this version installed, the name change requires no action.
+The product is now named **Freehand DG**. Existing installations retain their app identity and data location; the Setup filename keeps its legacy spelling for updater compatibility.
 
-1. **Install Git for Windows.** It's required: FreeHand runs the model's commands, `!commands` and hooks with its `bash.exe`. Get it from [gitforwindows.org](https://gitforwindows.org/) or run `winget install --id Git.Git -e`.
-2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
+1. **Git for Windows is required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices (EN)](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required) and [Hebrew manual](docs/FREEHAND-MANUAL.he.md). Finish Git setup before starting Freehand DG.
+2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
 3. **Check the download** (recommended). In PowerShell, in the folder with both files, this prints `True` when the installer's SHA-256 is the one in `SHA256SUMS.txt`:
 
    ```powershell
@@ -43,7 +65,7 @@ The current installer and Windows Start menu still use the name **Freehand (Unof
 
    If it prints `False`, don't run the file. The release page also shows each file's SHA-256, and the same value is in the release notes.
 4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
-5. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu, then sign in from the app or with `freehand login`.
+5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
 Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
 
@@ -183,7 +205,7 @@ Build metadata (`+win.1`) would be ignored by SemVer precedence, and an invented
 
 ## How it's built (GitHub Actions)
 
-This repository builds and publishes the native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-windows/releases) page.
+This repository builds and publishes the native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-dg/releases) page.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
@@ -198,8 +220,8 @@ Permissions are set per job: `contents: read` almost everywhere. `contents: writ
 Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, and [uv](https://docs.astral.sh/uv/). `-InstallMissing` installs them with winget.
 
 ```powershell
-git clone https://github.com/adadp/freehand-windows.git
-cd freehand-windows
+git clone https://github.com/adadp/freehand-dg.git
+cd freehand-dg
 powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.5 -InstallMissing
 # -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-Unofficial-Windows-0.1.5-win.0-x64-Setup.exe
 ```

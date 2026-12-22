@@ -72,7 +72,7 @@ test("the main window uses them: hidden until drawn, then maximized or full scre
   for (const name of ["startupSettings", "setStartupSettings"]) assert.match(preload, new RegExp(`${name}: process\\.platform === "win32"`));
   assert.ok(read("desktop", "electron-builder.win.js").includes('"windows/startup.js"'));
   const app = read("src", "freehand", "web", "app.js");
-  for (const text of ["Start Freehand maximized", "Start Freehand in full screen", '"Startup"']) assert.ok(app.includes(text), text);
+  for (const text of ["Start Freehand DG maximized", "Start Freehand DG in full screen", '"Startup"']) assert.ok(app.includes(text), text);
   const he = read("src", "freehand", "web", "i18n-he.js");
-  for (const text of ["Start Freehand maximized", "Start Freehand in full screen", "Startup"]) assert.ok(he.includes(`"${text}":`), text);
+  for (const text of ["Start Freehand DG maximized", "Start Freehand DG in full screen", "Startup"]) assert.ok(he.includes(`"${text}":`), text);
 });

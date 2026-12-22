@@ -14,9 +14,9 @@ const read = (name) => fs.readFileSync(path.join(WEB, name), "utf8");
 const WINDOWS_LABELS = ["Add GitHub MCP server", "Add and test", "Add from registry / repo", "Choose a .zip…", "Copy code",
   "Get Git", "Get gh", "Install with winget…", "Install…", "Import…", "Minimize to tray on close", "Not signed in",
   "Review and add…", "Run with", "Search the MCP Registry", "Server name", "Set up Git credentials", "Sign in with GitHub",
-  "Sign out…", "Open the manual", "Freehand Manual", "Also under Help (F1)", "Remove skill?", "Replace skills?",
+  "Sign out…", "Open the manual", "Freehand DG Manual", "Also under Help (F1)", "Remove skill?", "Replace skills?",
   "Install skills", "Install a skill from a .zip", "GitHub CLI (gh)", "Git for Windows", "HTTP header",
-  "Closing the window quits Freehand", "Closing the window keeps Freehand in the tray", "Reading…", "Searching…"];
+  "Closing the window quits Freehand DG", "Closing the window keeps Freehand DG in the tray", "Reading…", "Searching…"];
 const NOT_UI = new Set(["en", "zh", "he"]);
 
 // every "English", "中文" pair the web scripts write (tr(en, zh), arrays of labels) plus the Chinese table's own keys
@@ -89,7 +89,7 @@ test("every pattern of the Chinese table has a Hebrew one with the same captures
 
 test("product and technical names stay in English", () => {
   const { ctx } = load();
-  const names = ["Freehand", "MCP", "GitHub", "Git", "gh", "SKILL.md", "AGENTS.md", "auth.json", "config.json", "freehand mcp",
+  const names = ["Freehand DG", "MCP", "GitHub", "Git", "gh", "SKILL.md", "AGENTS.md", "auth.json", "config.json", "freehand mcp",
     "freehand web", "Skills", "Skill", "OpenAI", "Anthropic", "Claude", "ChatGPT", "Copilot", "Codex"];
   const errors = [];
   for (const [en, he] of Object.entries(ctx.freehandHebrew.table)) {

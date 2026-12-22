@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/adadp/freehand-windows/security/advisories/new
+    url: https://github.com/adadp/freehand-dg/security/advisories/new
     about: Report a security problem in the Windows port privately. Do not use a public issue. Problems in FreeHand itself go to Microsoft (https://aka.ms/SECURITY.md).
   - name: Problem in FreeHand itself (macOS, Linux, or the same on Windows)
     url: https://github.com/microsoft/FreeHand/issues

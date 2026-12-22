@@ -18,8 +18,8 @@ test("every word of the application menu and the tray menu has a Hebrew label", 
   for (const m of main.matchAll(/lang\.role\("\w+", "([^"]+)"\)/g)) wanted.add(m[1]);
   for (const m of read("desktop", "windows", "tray.js").matchAll(/\bt\("([^"]+)"\)/g)) wanted.add(m[1]);
   for (const [, label] of main.matchAll(/\["\w+", "([A-Za-z ]+)", "Alt\+\d"\]/g)) wanted.add(label);   // the View items
-  for (const word of ["File", "Edit", "View", "Window", "Help", "Freehand Manual", "Check for Updates…", "About Freehand",
-    "Show Freehand", "Quit", "Minimize", "Close"]) wanted.add(word);
+  for (const word of ["File", "Edit", "View", "Window", "Help", "Freehand DG Manual", "Check for Updates…", "About Freehand DG",
+    "Show Freehand DG", "Quit", "Minimize", "Close"]) wanted.add(word);
   assert.ok(wanted.size >= 30, `found only ${wanted.size} labels`);
   const names = new Set(["Git"]);                       // a product name stays in English
   const missing = [...wanted].filter((w) => !names.has(w) && !HEBREW.test(lang.t(w, "he")));
@@ -43,9 +43,9 @@ test("every message of the update, recovery and About dialogs has a Hebrew text"
 });
 
 test("messages with a version or a name are translated, other languages stay English", () => {
-  assert.match(lang.t("Freehand 0.1.4-win.2 is available", "he"), /^Freehand 0\.1\.4-win\.2 [\u0590-\u05ff]+$/);
+  assert.match(lang.t("Freehand DG 0.1.4-win.2 is available", "he"), /^Freehand DG 0\.1\.4-win\.2 [\u0590-\u05ff]+$/);
   assert.match(lang.t("You're up to date on the stable channel.", "he"), /stable/);
-  assert.equal(lang.t("Freehand 1.0 is available", "en"), "Freehand 1.0 is available");
+  assert.equal(lang.t("Freehand DG 1.0 is available", "en"), "Freehand DG 1.0 is available");
   assert.equal(lang.set("zh"), "en");                  // only Hebrew is translated
   assert.equal(lang.t("File"), "File");
   assert.equal(lang.set("he"), "he");
@@ -63,11 +63,11 @@ test("the About window is translated line by line, and its facts stay as they we
   const he = lang.dialogOptions(info, "he");
   assert.match(he.title, /אודות Freehand/);
   assert.match(he.detail, /microsoft\/FreeHand v0\.1\.4 \([\u0590-\u05ff]+ abcdef123456\)/);
-  assert.match(he.detail, /https:\/\/github\.com\/adadp\/freehand-windows/);
+  assert.match(he.detail, /https:\/\/github\.com\/adadp\/freehand-dg/);
   assert.match(he.detail, /ADADP AI LTD/);
   assert.equal(he.buttons.length, 4);
   assert.ok(he.buttons.every((b) => HEBREW.test(b)));
-  assert.equal(info.title, "About Freehand");           // English is unchanged
+  assert.equal(info.title, "About Freehand DG");           // English is unchanged
 });
 
 test("the page tells the shell its language and the shell rebuilds its menus", () => {
@@ -92,10 +92,10 @@ test("the tray menu is built again, with its words, when the language changes", 
   const tray = createTray({ app, Tray, Menu, Notification: null, image: {}, readState: () => ({}), remember() {},
     checkUpdates() {}, getWindow: () => win, t: (s) => lang.t(s, language) });
   tray.attach(win);
-  assert.deepEqual(menus.at(-1).map((i) => i.label).filter(Boolean), ["Show Freehand", "Check for Updates…", "Quit"]);
+  assert.deepEqual(menus.at(-1).map((i) => i.label).filter(Boolean), ["Show Freehand DG", "Check for Updates…", "Quit"]);
   language = "he";
   tray.rebuild();
-  assert.deepEqual(menus.at(-1).map((i) => i.label).filter(Boolean), ["הצגת Freehand", "בדיקת עדכונים…", "יציאה"]);
+  assert.deepEqual(menus.at(-1).map((i) => i.label).filter(Boolean), ["הצגת Freehand DG", "בדיקת עדכונים…", "יציאה"]);
 });
 
 test("the manual viewer opens the Hebrew manual right to left, and falls back to English", () => {

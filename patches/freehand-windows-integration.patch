@@ -1,5 +1,5 @@
 diff --git a/.gitignore b/.gitignore
-index 459835c4de1519b61272672972c7fc1df531f27e..d9736468a673e3b54aea8ee44de368ceddd96af8 100644
+index 459835c..d973646 100644
 --- a/.gitignore
 +++ b/.gitignore
 @@ -16,4 +16,11 @@ node_modules/
@@ -15,9 +15,24 @@ index 459835c4de1519b61272672972c7fc1df531f27e..d9736468a673e3b54aea8ee44de368ce
 +/desktop/windows/manual/FREEHAND-MANUAL.he.md
 +/desktop/windows/whatsnew/releases.json
 diff --git a/desktop/main.js b/desktop/main.js
-index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b29624cc41 100644
+index 61579e0..65c0422 100644
 --- a/desktop/main.js
 +++ b/desktop/main.js
+@@ -1,4 +1,4 @@
+-// Freehand's desktop app: a window around `freehand web`.
++// Freehand DG's desktop app: a window around `freehand web`.
+ //
+ // The shell has no agent logic. It asks the bundled (or development) CLI for the browser interface's server running
+ // in the background (`freehand web --background`, which starts one when there is none), and shows its page. The
+@@ -11,7 +11,7 @@ const fs = require("node:fs");
+ const os = require("node:os");
+ const path = require("node:path");
+ 
+-const ICON = path.join(__dirname, "build", "icon.png");
++const ICON = path.join(__dirname, "build", process.platform === "win32" ? "freehand-dg.png" : "icon.png");
+ // macOS draws an icon as it is given, so the Dock's has the margin every Mac icon has; the full one would look large
+ const DOCK_ICON = path.join(__dirname, "build", "icon-mac.png");
+ const DEVELOPMENT = !app.isPackaged || Boolean(require("./package.json").freehandDevelopment);
 @@ -19,7 +19,12 @@ const SMOKE = process.env.FREEHAND_DESKTOP_SMOKE === "1";   // load the page, re
  const recovery = require("./recovery");
  const { createNotices } = require("./notice");
@@ -66,7 +81,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
      const timer = setTimeout(() => { run.kill();
        reject(new Error("Local service startup timed out (45 seconds).")); }, 45000);
      run.on("error", (error) => { clearTimeout(timer); reject(error); });
-@@ -165,67 +174,94 @@ function buildMenu() {
+@@ -165,74 +174,101 @@ function buildMenu() {
    const mac = process.platform === "darwin";
    const shortcuts = readState().shortcuts || {};
    const accelerator = (name, fallback) => (shortcuts[name] || fallback).replace("Mod", "CmdOrCtrl");
@@ -128,7 +143,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +      : [{ role: "windowMenu" }]),
 +    { label: t("Help"), submenu: [
 +      // the unofficial Windows build's offline manual (desktop/windows/manual.js)
-+      ...(WINDOWS ? [{ label: t("Freehand Manual"), accelerator: "F1", click: () => openManual() }, { type: "separator" }] : []),
++      ...(WINDOWS ? [{ label: t("Freehand DG Manual"), accelerator: "F1", click: () => openManual() }, { type: "separator" }] : []),
 +      { label: t("Service Health & Recovery"), click: () => tell("workbench", "health") },
 +      // the Windows build: the update window (desktop/windows/updatewindow.js) instead of message boxes
 +      { label: t("Check for Updates…"), click: WINDOWS ? () => openUpdates() : async () => {
@@ -139,7 +154,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +      // the unofficial Windows build's changes since the version before (desktop/windows/whatsnew.js)
 +      ...(WINDOWS ? [{ label: t("What's new"), click: () => openWhatsNew() }] : []),
 +      // the unofficial Windows build's version, its upstream, and its licenses (desktop/windows/about.js)
-+      ...(WINDOWS ? [{ type: "separator" }, { label: t("About Freehand"), click: () => openAbout() }] : []),
++      ...(WINDOWS ? [{ type: "separator" }, { label: t("About Freehand DG"), click: () => openAbout() }] : []),
      ] },
    ]));
  }
@@ -156,8 +171,9 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
      width: bounds.width || 1280, height: bounds.height || 860, x: bounds.x, y: bounds.y, minWidth: 420,
      // shown once the page has drawn its first frame, never as an empty window first; until then, and while it is
      // resized, the window is the colour of the system's appearance
-     minHeight: 480, show: false, title: "Freehand", icon: ICON,
+-    minHeight: 480, show: false, title: "Freehand", icon: ICON,
 -    backgroundColor: nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#ffffff",
++    minHeight: 480, show: false, title: WINDOWS ? "Freehand DG" : "Freehand", icon: ICON,
 +    // the Windows build remembers the page's theme (set-theme), so the window opens in its colour, not the system's
 +    backgroundColor: WINDOWS ? require("./windows/themes").resolveTheme(readState().theme,
 +      Boolean(nativeTheme?.shouldUseDarkColors)).background : (nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#ffffff"),
@@ -188,7 +204,15 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
    win.on("focus", () => {
      notices.clear();
      unseenTurns = 0;
-@@ -269,7 +305,15 @@ function createWindow(url) {
+     if (app.dock) app.dock.setBadge("");
+     win.flashFrame(false);
+   });
+-  // The window shows Freehand's own page and nothing else: links the model writes open in the browser.
++  // The window shows Freehand DG's own page and nothing else: links the model writes open in the browser.
+   win.webContents.setWindowOpenHandler(({ url: target }) => {
+     if (/^https?:\/\//.test(target)) shell.openExternal(target);
+     return { action: "deny" };
+@@ -269,12 +305,25 @@ function createWindow(url) {
      const reveal = () => {
        if (shown || !win || win.isDestroyed()) return;
        shown = true;
@@ -197,15 +221,43 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +      if (startMode === "fullscreen") { win.setFullScreen(true); win.show(); }
 +      else if (startMode === "maximized") { win.maximize(); win.show(); }
 +      else win.show();
-+      if (WINDOWS && whatsNewStart && whatsNewStart.show) {
-+        const start = whatsNewStart;
-+        whatsNewStart = null;
-+        setTimeout(() => openWhatsNew({ mode: "since", from: start.from }).catch(() => {}), 1200);
-+      }
      };
      win.once("ready-to-show", reveal);
      // a page that failed to load, or never drew, still gets its window
-@@ -326,12 +370,36 @@ if (SMOKE) app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "freeha
+     win.webContents.once("did-finish-load", reveal);
+     win.webContents.once("did-fail-load", reveal);
++    if (WINDOWS && whatsNewStart?.show) {
++      const parent = win, start = whatsNewStart;
++      whatsNewStart = null;
++      parent.webContents.once("did-finish-load", async () => {
++        if (parent !== win || parent.isDestroyed()) return;
++        if (!await require("./windows/whatsnew").afterStartupAnimation(parent)) return;
++        if (parent === win && !parent.isDestroyed() && parent.isVisible() && !parent.isMinimized() && !whatsNew?.window())
++          openWhatsNew({ mode: "since", from: start.from }).catch(() => {});
++      });
++    }
+   }
+   win.webContents.on("did-finish-load", showServiceUpdate);
+   win.loadURL(url);
+@@ -296,7 +345,7 @@ ipcMain.on("focus", (event) => {                     // a notification of the pa
+   win.show();
+   win.focus();
+ });
+-// A turn ended out of sight, with notifications on: Freehand's own card (notice.js), which needs no signature.
++// A turn ended out of sight, with notifications on: Freehand DG's own card (notice.js), which needs no signature.
+ const notices = createNotices({ BrowserWindow, screen, platform: process.platform, onOpen(id) {
+   if (!win) return;
+   if (win.isMinimized()) win.restore();
+@@ -307,7 +356,7 @@ const notices = createNotices({ BrowserWindow, screen, platform: process.platfor
+ ipcMain.on("notify", (event, title, body, id, look) => {
+   if (!trusted(event) || !win || win.isFocused()) return;
+   look = look && typeof look === "object" ? look : {};
+-  void notices.show({ title: String(title || "Freehand").slice(0, 200), body: String(body || "").slice(0, 500),
++  void notices.show({ title: String(title || "Freehand DG").slice(0, 200), body: String(body || "").slice(0, 500),
+                       id: String(id || ""), ok: Boolean(look.ok), dark: Boolean(look.dark),
+                       lang: String(look.lang || "en").slice(0, 16) });
+ });
+@@ -326,12 +375,36 @@ if (SMOKE) app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "freeha
  if (!app.requestSingleInstanceLock()) {
    app.quit();
  } else {
@@ -215,7 +267,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +    else if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
 +  });
    app.on("before-quit", () => { app.isQuitting = true; });   // the server and its running turns carry on
-+  // the Windows build: a downloaded update is installed as Freehand quits (desktop/windows/updater.js)
++  // the Windows build: a downloaded update is installed as Freehand DG quits (desktop/windows/updater.js)
 +  app.on("before-quit", (event) => { if (WINDOWS && winUpdates) winUpdates.beforeQuit(event, () => app.quit()); });
    app.on("window-all-closed", () => app.quit());
    app.whenReady().then(async () => {
@@ -231,7 +283,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +    }
 +    if (WINDOWS && !SMOKE) {
 +      const { Tray, Notification, autoUpdater, powerMonitor } = require("electron");
-+      const image = nativeImage.createFromPath(ICON);
++      const image = nativeImage.createFromPath(path.join(__dirname, "build", "freehand-dg-tray.png"));
 +      tray = require("./windows/tray").createTray({ app, Tray, Menu, Notification,
 +        image: image.getSize().width > 32 ? image.resize({ width: 32, height: 32, quality: "best" }) : image,
 +        readState, remember, getWindow: () => win, t,
@@ -243,7 +295,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
      await launchWithRecovery();
    });
  }
-@@ -399,22 +467,23 @@ async function launchWithRecovery() {
+@@ -399,22 +472,23 @@ async function launchWithRecovery() {
          await replayRecovery();
          createWindow(address + (readState().session || ""));
          keepServer(serviceBin);
@@ -252,9 +304,10 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +        if (!DEVELOPMENT && !SMOKE) { if (WINDOWS) windowsUpdates().schedule(); else setTimeout(() => checkUpdates(), 15000); }
          return;
        } catch (failure) { error = failure.message; }
-     } else error = "The bundled CLI is missing. Reinstall Freehand, or choose an existing CLI for development.";
+-    } else error = "The bundled CLI is missing. Reinstall Freehand, or choose an existing CLI for development.";
 -    const answer = await dialog.showMessageBox({ type: "error", title: "Freehand recovery",
-+    const answer = await dialog.showMessageBox(lang.dialogOptions({ type: "error", title: "Freehand recovery",
++    } else error = "The bundled CLI is missing. Reinstall Freehand DG, or choose an existing CLI for development.";
++    const answer = await dialog.showMessageBox(lang.dialogOptions({ type: "error", title: "Freehand DG recovery",
        message: "The local service could not start",
 -      detail: error + "\n\nConversations and credentials were not removed.",
 -      buttons: ["Retry", "Choose CLI…", "Open data folder", "Installation help", "Quit"], defaultId: 0, cancelId: 4 });
@@ -274,7 +327,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
    }
  }
  ipcMain.handle("file-thumbnail", async (event, file) => {
-@@ -449,6 +518,43 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
+@@ -449,6 +523,43 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
    recovery.ack(recoveryPath(), changes);
  });
  let installedUpdates = null;
@@ -318,7 +371,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
  async function checkUpdates() {
    if (DEVELOPMENT) return { message: "Updates are available in installed releases, not development builds." };
    if (!installedUpdates) {
-@@ -463,7 +569,7 @@ async function checkUpdates() {
+@@ -463,7 +574,7 @@ async function checkUpdates() {
        channel: metadata.freehandUpdateChannel, macSigned: metadata.freehandMacSigned === true,
        platform: process.platform, arch: app.runningUnderARM64Translation ? "arm64" : process.arch, packageType,
        getUpdater: () => require("electron-updater").autoUpdater,
@@ -327,11 +380,11 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
        callService, prepareInstall: () => prepareMacInstall(require("electron").autoUpdater),
        recoverService: () => restartService(false), saveDrafts: async () => {
          if (!win || win.isDestroyed()) throw new Error("No window to save");
-@@ -473,10 +579,87 @@ async function checkUpdates() {
+@@ -473,10 +584,94 @@ async function checkUpdates() {
    }
    return installedUpdates();
  }
-+// Help -> Freehand Manual and Settings -> Freehand Manual (the Windows build only): the viewer window of its own
++// Help -> Freehand DG Manual and Settings -> Freehand DG Manual (the Windows build only): the viewer window of its own
 +let manual = null;
 +// the page's theme as Settings -> Appearance names it (light, dark, cab-parchment, omarchy; "" for the system's)
 +async function pageTheme() {
@@ -347,7 +400,7 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +  }
 +  return manual.open().then(() => true);
 +}
-+// Help -> About Freehand (the Windows build only): a window of its own, in the page's theme and language
++// Help -> About Freehand DG (the Windows build only): a window of its own, in the page's theme and language
 +let about = null;
 +function openAbout() {
 +  if (!about) {
@@ -377,6 +430,13 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
 +});
 +ipcMain.handle("open-manual", (event) => { assertTrusted(event); if (!WINDOWS) throw new Error("Not available"); return openManual(); });
 +ipcMain.handle("open-about", (event) => { assertTrusted(event); if (!WINDOWS) throw new Error("Not available"); return openAbout(); });
++ipcMain.handle("about-identity", (event) => {
++  assertTrusted(event);
++  if (!WINDOWS) throw new Error("Not available");
++  const pkg = require("./package.json");
++  return { version: app.getVersion(), packaged: app.isPackaged,
++    display: pkg.freehandDisplayName || "Freehand DG", installed: pkg.productName };
++});
 +// Settings -> General: Minimize to tray on close (the Windows build only)
 +ipcMain.handle("tray-on-close", (event) => { assertTrusted(event); return tray ? tray.enabled() : null; });
 +ipcMain.handle("set-tray-on-close", (event, on) => {
@@ -415,11 +475,55 @@ index 61579e0b93206cb8691f62fd7d54d94a5ca6f7e6..8203e73d3a786a8d1dc57344f82fe7b2
  
  ipcMain.handle("set-shortcuts", (event, keys) => {
    if (!trusted(event) || !keys || typeof keys !== "object") throw new Error("Untrusted shortcut request");
+diff --git a/desktop/notice.html b/desktop/notice.html
+index b1d61ec..8d79cf6 100644
+--- a/desktop/notice.html
++++ b/desktop/notice.html
+@@ -4,9 +4,9 @@
+ <meta charset="utf-8">
+ <meta http-equiv="Content-Security-Policy"
+       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src file: data:">
+-<title>Freehand notice</title>
++<title>Freehand DG notice</title>
+ <style>
+-  /* The app's own palette (src/freehand/web/app.css), so the notice reads as part of Freehand. */
++  /* The app's own palette (src/freehand/web/app.css), so the notice reads as part of Freehand DG. */
+   :root {
+     --raised: #ffffff; --ink: #18181b; --soft: #3f3f46; --muted: #71717a; --hair: rgba(24, 24, 27, .09);
+     --hover: rgba(24, 24, 27, .06); --ok: #22a355; --bad: #e5484d;
+@@ -153,7 +153,7 @@ function show(note) {
+   mark.innerHTML = note.ok ? CHECK : BANG;
+   art.append(icon, mark);
+   const text = el("div", "text"), head = el("div", "head"), status = el("div", "status");
+-  head.append(el("span", "title", note.title || "Freehand"), el("span", "when", words.now));
++  head.append(el("span", "title", note.title || "Freehand DG"), el("span", "when", words.now));
+   status.append(el("span", "body", note.ok ? words.done : (note.body || words.stopped)));
+   text.append(head, status);
+   const close = el("button", "close");
+diff --git a/desktop/notice.js b/desktop/notice.js
+index 86140f4..93ef7e3 100644
+--- a/desktop/notice.js
++++ b/desktop/notice.js
+@@ -1,4 +1,4 @@
+-// Freehand's own notice for a reply that finished out of sight: a small card in the top right corner, in the app's
++// Freehand DG's own notice for a reply that finished out of sight: a small card in the top right corner, in the app's
+ // look, that opens its session when clicked. macOS gives an app without an Apple team signature no notifications,
+ // and the system's grey banner is the system's look; this needs neither. It never takes focus from what the person
+ // is doing, and goes when they come back to the app.
+@@ -28,7 +28,7 @@ function createNotices({ BrowserWindow, screen, platform = process.platform, onO
+       width: WIDTH, height: HEIGHT, show: false, frame: false, transparent: true, backgroundColor: "#00000000",
+       hasShadow: false, resizable: false, movable: false, minimizable: false, maximizable: false,
+       fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: true, acceptFirstMouse: true,
+-      title: "Freehand notice", ...(platform === "darwin" ? { type: "panel" } : {}),
++      title: "Freehand DG notice", ...(platform === "darwin" ? { type: "panel" } : {}),
+       webPreferences: { preload: path.join(__dirname, "notice-preload.js"), contextIsolation: true,
+                         nodeIntegration: false, sandbox: true,
+                         autoplayPolicy: "no-user-gesture-required",     // its chime plays with no click first
 diff --git a/desktop/preload.js b/desktop/preload.js
-index 3da6e557fb2f6bad9b7f6728f13be36fe00bd60c..790c57b308060f975f22693b0bd817d77ed7bd5b 100644
+index 3da6e55..aef374d 100644
 --- a/desktop/preload.js
 +++ b/desktop/preload.js
-@@ -10,6 +10,31 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
+@@ -10,6 +10,32 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
    saveAs: (name) => ipcRenderer.invoke("save-as", String(name)),
    restartService: () => ipcRenderer.invoke("restart-service"),
    checkUpdates: () => ipcRenderer.invoke("check-updates"),
@@ -430,6 +534,7 @@ index 3da6e557fb2f6bad9b7f6728f13be36fe00bd60c..790c57b308060f975f22693b0bd817d7
 +  openManual: process.platform === "win32" ? () => ipcRenderer.invoke("open-manual") : undefined,
 +  // the Windows build: Help -> About Freehand, the window of its own
 +  openAbout: process.platform === "win32" ? () => ipcRenderer.invoke("open-about") : undefined,
++  aboutIdentity: process.platform === "win32" ? () => ipcRenderer.invoke("about-identity") : undefined,
 +  // the Windows build: the page's language, so the application menu, tray menu and dialogs follow it
 +  setLanguage: process.platform === "win32" ? (value) => ipcRenderer.invoke("set-language", String(value)) : undefined,
 +  // the Windows build: the page's theme, so the manual, About and the next start open in it with no flash
@@ -452,7 +557,7 @@ index 3da6e557fb2f6bad9b7f6728f13be36fe00bd60c..790c57b308060f975f22693b0bd817d7
    ackUIState: (changes) => ipcRenderer.invoke("ack-ui-state", changes),
    lastFolder: () => ipcRenderer.invoke("last-folder"),
 diff --git a/desktop/updates.js b/desktop/updates.js
-index 9f04e36603b40d889fa2aa1c18c20ae13f57c9f0..267b145d711f18ebc25a856e930f6d73a58cef78 100644
+index 9f04e36..3c5bf83 100644
 --- a/desktop/updates.js
 +++ b/desktop/updates.js
 @@ -1,7 +1,18 @@
@@ -491,6 +596,38 @@ index 9f04e36603b40d889fa2aa1c18c20ae13f57c9f0..267b145d711f18ebc25a856e930f6d73
    if (platform === "darwin" && arch === "arm64") return [`Freehand-${version}-arm64.dmg`];
    if (platform === "darwin" && arch === "x64") return [`Freehand-${version}.dmg`];
    if (platform === "linux" && arch === "x64") {
+@@ -87,19 +99,19 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+ 
+   async function manual(release, reason) {
+     const url = installerURL(release, platform, arch, packageType);
+-    const answer = await showDialog({ type: "info", message: `Freehand ${release.tag_name.slice(1)} is available`,
++    const answer = await showDialog({ type: "info", message: `Freehand DG ${release.tag_name.slice(1)} is available`,
+       detail: `${reason}\n${url ? "Download the installer for this computer, then install it manually."
+         : "No matching installer was found. Open the release page to review supported platforms."}`,
+       buttons: [url ? "Open installer download" : "Open release page", "Later"], cancelId: 1 });
+     if (answer.response !== 0) return { message: "Update postponed." };
+     await openExternal(url || `${RELEASES}/tag/${release.tag_name}`);
+-    return { message: "Opened the official download. Finish tasks and close Freehand before replacing the app." };
++    return { message: "Opened the official download. Finish tasks and close Freehand DG before replacing the app." };
+   }
+ 
+   async function install() {
+     const release = ready;
+     let stopped = false;
+-    const answer = await showDialog({ type: "info", message: `Freehand ${ready.tag_name.slice(1)} is ready`,
++    const answer = await showDialog({ type: "info", message: `Freehand DG ${ready.tag_name.slice(1)} is ready`,
+       detail: "Installation waits until tasks and integrated terminals are finished.",
+       buttons: ["Restart and install", "Later"], cancelId: 1 });
+     if (answer.response !== 0) return { message: "Update downloaded. Check for updates again when ready to install." };
+@@ -161,7 +173,7 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+       if (found.isUpdateAvailable === false) {
+         return manual(release, "This update cannot be installed automatically on this system.");
+       }
+-      const answer = await showDialog({ type: "info", message: `Freehand ${found.updateInfo.version} is available`,
++      const answer = await showDialog({ type: "info", message: `Freehand DG ${found.updateInfo.version} is available`,
+         detail: "Download the update? You will be asked again before restarting to install.",
+         buttons: ["Download", "Later"], cancelId: 1 });
+       if (answer.response !== 0) return { message: "Update postponed." };
 @@ -183,4 +195,5 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
    };
  }
@@ -499,7 +636,7 @@ index 9f04e36603b40d889fa2aa1c18c20ae13f57c9f0..267b145d711f18ebc25a856e930f6d73
 +module.exports = { createUpdates, publishedReleases, latestRelease, installerNames, installerURL, prepareMacInstall,
 +  REPO, RELEASES, API, windowsBuild };
 diff --git a/pyproject.toml b/pyproject.toml
-index 937e6c32ec76865680782d52d3a5922dd19d39b2..9bbf87229bc917c77cd42913636fc5e923af78f1 100644
+index 937e6c3..9bbf872 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -31,6 +31,7 @@ dependencies = [
@@ -520,7 +657,7 @@ index 937e6c32ec76865680782d52d3a5922dd19d39b2..9bbf87229bc917c77cd42913636fc5e9
  [tool.pytest.ini_options]
  pythonpath = ["src", "tests"]
 diff --git a/src/freehand/acp.py b/src/freehand/acp.py
-index e6412e4e282830221ca3fffa0dec30d75ee2a698..f7805b65d966c86a752733288db240ccf162eeb8 100644
+index e6412e4..f7805b6 100644
 --- a/src/freehand/acp.py
 +++ b/src/freehand/acp.py
 @@ -18,6 +18,7 @@ from pathlib import Path
@@ -648,7 +785,7 @@ index e6412e4e282830221ca3fffa0dec30d75ee2a698..f7805b65d966c86a752733288db240cc
                  break
              buffer += chunk
 diff --git a/src/freehand/acp_mcp.py b/src/freehand/acp_mcp.py
-index 64508df818c6315edb1e6c57f286b0592d1d250b..90f198c8de7c0b77f7b0a01cd9d6ee2ea684ce92 100644
+index 64508df..90f198c 100644
 --- a/src/freehand/acp_mcp.py
 +++ b/src/freehand/acp_mcp.py
 @@ -6,13 +6,12 @@ A separate process group per server lets cancellation stop HTTP requests as well
@@ -763,7 +900,7 @@ index 64508df818c6315edb1e6c57f286b0592d1d250b..90f198c8de7c0b77f7b0a01cd9d6ee2e
  
  
 diff --git a/src/freehand/cli.py b/src/freehand/cli.py
-index f34af1f5e837d03fc1ad258835a3372524d7cf1b..31a5b815e5cc3190bae30fd9dcc8d05651864f4c 100644
+index f34af1f..31a5b81 100644
 --- a/src/freehand/cli.py
 +++ b/src/freehand/cli.py
 @@ -16,7 +16,7 @@ from typing import Any
@@ -842,7 +979,7 @@ index f34af1f5e837d03fc1ad258835a3372524d7cf1b..31a5b815e5cc3190bae30fd9dcc8d056
                                       "Run without a command for an interactive session in the current directory.")
      parser.add_argument("--version", action="version", version=f"freehand {__version__}")
 diff --git a/src/freehand/connections.py b/src/freehand/connections.py
-index 5d71184343e2ce669c0e5445c97ed0c6b753a411..798049a824c6fa3400eb235c255c12095fe7c67e 100644
+index 5d71184..798049a 100644
 --- a/src/freehand/connections.py
 +++ b/src/freehand/connections.py
 @@ -132,6 +132,21 @@ def service_preset(name: str, spec: dict) -> dict:
@@ -891,7 +1028,7 @@ index 5d71184343e2ce669c0e5445c97ed0c6b753a411..798049a824c6fa3400eb235c255c1209
          {"id": "custom", "name": "Custom compatible service", "config": {"provider": providers.CHAT,
           "auth": "api_key"}},
 diff --git a/src/freehand/control.py b/src/freehand/control.py
-index 227b45204dc4cf17017d3812141c3d66754d49c8..ce2e168319e593c4c3d1ad9cd893ef44737db941 100644
+index 227b452..626991c 100644
 --- a/src/freehand/control.py
 +++ b/src/freehand/control.py
 @@ -25,10 +25,12 @@ from freehand.runtime.agent import Agent, Cancelled, SessionBusy, image_part
@@ -1114,6 +1251,25 @@ index 227b45204dc4cf17017d3812141c3d66754d49c8..ce2e168319e593c4c3d1ad9cd893ef44
              if self.shell_proc is not None:
                  raise ControlError("A shell command is already running. Stop it before starting another.")
              self.invalidate_suggestion()
+@@ -965,15 +1045,15 @@ class Controller:
+         last message, which is what undo() would put back."""
+         self._wait_snapshot()
+         if self.snaps.disabled:
+-            return {"off": self.snaps.disabled, "files": [], "patch": "", "label": ""}
++            return {"off": self.snaps.disabled, "files": [], "patch": "", "label": "", "checkpoint": None}
+         label = ""
+         if commit is None:
+             entries = self.snaps.entries()
+             if not entries:
+-                return {"files": [], "patch": "", "label": ""}
++                return {"files": [], "patch": "", "label": "", "checkpoint": False}
+             commit, label = entries[-1]["commit"], entries[-1]["label"]
+         try:
+-            return {**self.snaps.diff(commit, to), "label": label}
++            return {**self.snaps.diff(commit, to), "label": label, "checkpoint": True}
+         except SnapshotError as exc:
+             raise ControlError("The saved checkpoint for these changes could not be read, so they cannot be shown "
+                                "here. The Git panel still shows the folder's uncommitted changes.",
 @@ -1091,6 +1171,7 @@ class Controller:
                  self.agent.items = self.agent.items[:cut]
                  self.agent.save_transcript()
@@ -1142,7 +1298,7 @@ index 227b45204dc4cf17017d3812141c3d66754d49c8..ce2e168319e593c4c3d1ad9cd893ef44
  
      IMAGE_FILE_MAX = 20_000_000
 diff --git a/src/freehand/daemon.py b/src/freehand/daemon.py
-index 9ef3271706c0d0dcfa8f9e1b4de2f973778ba9dd..dac6f46312b27c50fd61795041fb3123b3e58109 100644
+index 9ef3271..dac6f46 100644
 --- a/src/freehand/daemon.py
 +++ b/src/freehand/daemon.py
 @@ -20,7 +20,7 @@ import urllib.request
@@ -1173,7 +1329,7 @@ index 9ef3271706c0d0dcfa8f9e1b4de2f973778ba9dd..dac6f46312b27c50fd61795041fb3123
  
      def watch() -> None:
 diff --git a/src/freehand/export.py b/src/freehand/export.py
-index 240fc769a4e0205d0d4d8cc748fcec02ab3cbf28..e282e9ac701e42bb368671efc89c602ac71e2860 100644
+index 240fc76..e282e9a 100644
 --- a/src/freehand/export.py
 +++ b/src/freehand/export.py
 @@ -91,7 +91,19 @@ def timeline(d: Path, events: Iterable[dict[str, Any]] | None = None, first: int
@@ -1227,7 +1383,7 @@ index 240fc769a4e0205d0d4d8cc748fcec02ab3cbf28..e282e9ac701e42bb368671efc89c602a
              r = e.get("result") or {}
              command = str(e["args"].get("command") or e["args"].get("_truncated") or "")    # _truncated: unreadable
 diff --git a/src/freehand/hooks.py b/src/freehand/hooks.py
-index 21e069af8d6411cd0cf3fdf8d157e9f185012d47..138e8622885c0d84d2df476da706c34e0ae2c33e 100644
+index 21e069a..138e862 100644
 --- a/src/freehand/hooks.py
 +++ b/src/freehand/hooks.py
 @@ -21,12 +21,21 @@ from pathlib import Path
@@ -1266,7 +1422,7 @@ index 21e069af8d6411cd0cf3fdf8d157e9f185012d47..138e8622885c0d84d2df476da706c34e
                  reason = _hook_reason(stderr, stdout) if blocking and done.returncode != 0 else ""
          except subprocess.TimeoutExpired:
 diff --git a/src/freehand/inputs.py b/src/freehand/inputs.py
-index 7ebac385044e8a537258110cfb28b7ec8078b465..8bd0cf3d9233416f2d43856ed59397bd30b46ad6 100644
+index 7ebac38..8bd0cf3 100644
 --- a/src/freehand/inputs.py
 +++ b/src/freehand/inputs.py
 @@ -15,6 +15,7 @@ from prompt_toolkit.completion import Completer, Completion
@@ -1359,7 +1515,7 @@ index 7ebac385044e8a537258110cfb28b7ec8078b465..8bd0cf3d9233416f2d43856ed59397bd
              pass
      proc.wait()
 diff --git a/src/freehand/limits.py b/src/freehand/limits.py
-index 722efe391d6cf058a29804142463e8d0f41db875..d346fa32310523a70f1e5d87b08173aaf5562471 100644
+index 722efe3..d346fa3 100644
 --- a/src/freehand/limits.py
 +++ b/src/freehand/limits.py
 @@ -25,7 +25,7 @@ from pathlib import Path
@@ -1416,7 +1572,7 @@ index 722efe391d6cf058a29804142463e8d0f41db875..d346fa32310523a70f1e5d87b08173aa
      timer.start()
      try:
 diff --git a/src/freehand/mcp.py b/src/freehand/mcp.py
-index 4d0419978642e46cdf0f27a8f79bfa46fa0be229..f4e2df58407ba0686eef0adb9543a6c724181ed5 100644
+index 4d04199..f4e2df5 100644
 --- a/src/freehand/mcp.py
 +++ b/src/freehand/mcp.py
 @@ -24,6 +24,7 @@ import json
@@ -1703,7 +1859,7 @@ index 4d0419978642e46cdf0f27a8f79bfa46fa0be229..f4e2df58407ba0686eef0adb9543a6c7
          while time.time() < deadline:
              if self.sock.exists():
 diff --git a/src/freehand/runtime/agent.py b/src/freehand/runtime/agent.py
-index f535a76073e34dc79a82ee36ed5609e10d867573..0c31fc81f64dacf06fa1d150fd99eb7b207a7f0e 100755
+index f535a76..0c31fc8 100755
 --- a/src/freehand/runtime/agent.py
 +++ b/src/freehand/runtime/agent.py
 @@ -31,7 +31,6 @@ import os
@@ -1796,7 +1952,7 @@ index f535a76073e34dc79a82ee36ed5609e10d867573..0c31fc81f64dacf06fa1d150fd99eb7b
                      pass
                  rc = p.wait()
 diff --git a/src/freehand/runtime/auth.py b/src/freehand/runtime/auth.py
-index c77a29951c11a694048e90dd845695166c7895c1..c3d0ac91221214fb246a5bfca4f6e04aacfa4cd1 100644
+index c77a299..c3d0ac9 100644
 --- a/src/freehand/runtime/auth.py
 +++ b/src/freehand/runtime/auth.py
 @@ -27,10 +27,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1838,7 +1994,7 @@ index c77a29951c11a694048e90dd845695166c7895c1..c3d0ac91221214fb246a5bfca4f6e04a
  
      def save(self, data: dict[str, Any]) -> None:
 diff --git a/src/freehand/runtime/copilot.py b/src/freehand/runtime/copilot.py
-index 425949a9e6a985b4830ecf5c8107aa5174e038c2..41ca90929989e7f2f457e124506e63f8d1cee1e6 100644
+index 425949a..41ca909 100644
 --- a/src/freehand/runtime/copilot.py
 +++ b/src/freehand/runtime/copilot.py
 @@ -14,10 +14,11 @@ import time
@@ -1865,7 +2021,7 @@ index 425949a9e6a985b4830ecf5c8107aa5174e038c2..41ca90929989e7f2f457e124506e63f8
              raise CopilotError("Could not start the Copilot SDK adapter. " + INSTALL) from None
          self.process = proc
 diff --git a/src/freehand/runtime/imagefiles.py b/src/freehand/runtime/imagefiles.py
-index 5484483b852d5120ba9ec5d2990546a995e354a1..61c00f9ae483999d205bc64efb3989fb719700d9 100644
+index 5484483..61c00f9 100644
 --- a/src/freehand/runtime/imagefiles.py
 +++ b/src/freehand/runtime/imagefiles.py
 @@ -86,6 +86,12 @@ def local_data(raw: str, workdir: Path, home: Path | None = None, limit: int = M
@@ -1892,7 +2048,7 @@ index 5484483b852d5120ba9ec5d2990546a995e354a1..61c00f9ae483999d205bc64efb3989fb
          workdir = Path(agent.cfg.get("workdir") or "/app")
          cap = agent.cfg.get("image_max_bytes")
 diff --git a/src/freehand/runtime/providers.py b/src/freehand/runtime/providers.py
-index 78a1d081b17ed72b4008e5a616f3d4d24b895c80..c080e6e489cda18e945ee9fe2a2eb19aadd2e093 100644
+index 78a1d08..c080e6e 100644
 --- a/src/freehand/runtime/providers.py
 +++ b/src/freehand/runtime/providers.py
 @@ -700,7 +700,14 @@ def _post(agent: Any, url: str, headers: dict[str, str], body: dict[str, Any], r
@@ -1912,7 +2068,7 @@ index 78a1d081b17ed72b4008e5a616f3d4d24b895c80..c080e6e489cda18e945ee9fe2a2eb19a
                  agent._resp = resp
                  try:
 diff --git a/src/freehand/server.py b/src/freehand/server.py
-index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77bdff12e3 100644
+index 00e24bb..164cf14 100644
 --- a/src/freehand/server.py
 +++ b/src/freehand/server.py
 @@ -40,6 +40,7 @@ from freehand import (__version__, attachments, connections, export, mcp, modeli
@@ -1993,6 +2149,27 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
  
      def expand(self, c: Controller, text: str) -> str:
          """A message that starts with the name of a command (`/review this`): the text it stands for. Anything else
+@@ -736,7 +750,7 @@ class Hub:
+             found.append((str(name), path.read_bytes()))
+         return found
+ 
+-    def create(self, cwd: Path | None, worktree: Any = None) -> Controller:
++    def create(self, cwd: Path | None, worktree: Any = None, *, title: str = "") -> Controller:
+         """A new session in *cwd*, started as the terminal interface starts one: whether the folder's AGENTS.md and
+         skills are loaded follows whether it is trusted, and a folder nobody has decided about is asked about first
+         (code "needs_trust")."""
+@@ -752,9 +766,9 @@ class Hub:
+             base = str(worktree.get("base") or "")
+             target = gitflow.new_worktree(cwd, worktree.get("branch"), base)
+             d = session.create(target, interactive=True, worktree={"project": cwd, "branch": worktree["branch"],
+-                                                                   "base": base}, web=True)
++                                                                   "base": base}, web=True, title=title)
+         else:
+-            d = session.create(cwd, interactive=True, web=True)
++            d = session.create(cwd, interactive=True, web=True, title=title)
+         if str(cwd) in ((session.load_settings().get("web_projects") or {}).get("hidden") or []):
+             self.list_project(cwd, True)              # worked in again: it is a project of the sidebar again
+         with self.lock:
 @@ -974,10 +988,16 @@ class Handler(BaseHTTPRequestHandler):
                  if page is None:
                      raise ApiError(409, "Conversation changed. Reopen it to see earlier messages.", "history_changed")
@@ -2030,15 +2207,55 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
                  *(missed or []),
              ]
              while True:
-@@ -1129,6 +1152,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1129,7 +1152,37 @@ class Handler(BaseHTTPRequestHandler):
              self.json(unexpected(exc), 500)
  
      def post(self, parts: list[str], data: dict[str, Any]) -> dict[str, Any]:
 +        received_ns, received_utc = time.monotonic_ns(), time.time()
          hub = self.hub
++        if parts == ["api", "delivery-guard-preview"]:
++            from freehand import delivery_guard as dg, delivery_guard_web as dg_web
++            text = data.get("text")
++            if not isinstance(text, str):
++                raise ApiError(400, "A draft is required.")
++            if not dg.possible_intent(text):
++                return {"route": "NORMAL", "later_header": any(
++                    dg.possible_intent(line) for line in text.splitlines()[1:])}
++            # This endpoint never opens a new controller or creates a conversation.
++            sid = data.get("session")
++            if sid:
++                with hub.lock:
++                    c = hub.controllers.get(sid) if isinstance(sid, str) else None
++                if c is None:
++                    return {"route": "HOLD", "reason": "Reopen this conversation before reviewing."}
++                with c.lock:
++                    cfg, cwd = dict(c.agent.cfg), c.cwd
++                    idle = not (c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed)
++            else:
++                project = hub.location(data)
++                cwd = project or auth.home() / "workspaces"
++                cfg = session.new_config(cwd, interactive=True)
++                if isinstance(data.get("model"), str) and data.get("models_scope") == ui.models_scope(cfg):
++                    cfg = session.new_config(cwd, interactive=True, overrides={"model": data["model"]})
++                cfg.setdefault("project_instructions", project is not None and session.trust(project) is True)
++                if project is None:
++                    cfg["project_instructions"] = False
++                idle = not bool(data.get("worktree"))
++            return dg_web.preview(text, cfg=cfg, cwd=cwd, idle=idle, attachments=bool(data.get("attachments")))
          if parts == ["api", "model-icons"]:          # the brand icons of model names, asked for in one batch
              asked = data.get("models") if isinstance(data.get("models"), list) else []
-@@ -1186,7 +1210,8 @@ class Handler(BaseHTTPRequestHandler):
+             names = [str(n)[:200] for n in asked[:1000] if n]
+@@ -1152,7 +1205,8 @@ class Handler(BaseHTTPRequestHandler):
+             session.set_trust(hub.folder(data.get("cwd")), bool(data.get("trusted")))
+             return {"ok": True}
+         if parts == ["api", "sessions"]:
+-            return {"id": hub.create(hub.location(data), data.get("worktree")).dir.name}
++            title = " ".join(str(data.get("title") or "").split())[:200]
++            return {"id": hub.create(hub.location(data), data.get("worktree"), title=title).dir.name}
+         if parts == ["api", "projects"]:
+             return {"path": hub.list_project(data.get("path"), not data.get("remove"))}
+         if parts == ["api", "settings"]:
+@@ -1186,7 +1240,8 @@ class Handler(BaseHTTPRequestHandler):
              name, raw = str(data.get("name") or ""), session.read_settings().get("mcp_servers")
              raw = raw if isinstance(raw, dict) else {}
              if data.get("remove"):
@@ -2048,7 +2265,7 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
                  return hub.settings(hub.location(data))
              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                  raise ApiError(400, "A server's name is letters, digits, `_`, `.` and `-`.")
-@@ -1212,6 +1237,32 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1212,6 +1267,32 @@ class Handler(BaseHTTPRequestHandler):
                  linked_file_action(path, action, browser_url=url, editor=str(data.get("editor", "code")))
                  return {"ok": True}
              if action == "message":
@@ -2081,7 +2298,7 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
                  images = []
                  for img in (data.get("images") or [])[:IMAGES_MAX]:
                      try:
-@@ -1225,7 +1276,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1225,7 +1306,7 @@ class Handler(BaseHTTPRequestHandler):
                  mode = data.get("mode", "steer")
                  if mode not in ("steer", "queue"):
                      raise ApiError(400, "Message mode must be steer or queue.")
@@ -2091,7 +2308,7 @@ index 00e24bb3c0f17e08dcd6150334ec22ad86bd1574..02869a5bb5d41fae34ff476421eeee77
              if action == "shell":
                  return c.shell(str(data.get("command") or ""), share=data.get("share") is not False)
 diff --git a/src/freehand/session.py b/src/freehand/session.py
-index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4a93cca3a 100644
+index a0d4133..93f2c5e 100644
 --- a/src/freehand/session.py
 +++ b/src/freehand/session.py
 @@ -9,17 +9,21 @@ import contextlib
@@ -2127,7 +2344,26 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
  
  
  def write_settings(data: dict[str, Any]) -> None:
-@@ -612,6 +616,37 @@ def project_path(info: dict[str, Any]) -> str | None:
+@@ -577,7 +581,8 @@ def new_config(cwd: Path, *, interactive: bool, overrides: dict[str, Any] | None
+ 
+ 
+ def create(cwd: Path | None, *, interactive: bool, overrides: dict[str, Any] | None = None,
+-           project: bool = True, worktree: dict[str, Any] | None = None, web: bool = False) -> Path:
++           project: bool = True, worktree: dict[str, Any] | None = None, web: bool = False,
++           title: str = "") -> Path:
+     sid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+     d = sessions_dir() / sid
+     d.mkdir(parents=True)
+@@ -600,6 +605,8 @@ def create(cwd: Path | None, *, interactive: bool, overrides: dict[str, Any] | N
+     (d / "config.json").write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
+     info = {"id": sid, "cwd": str(cwd), "project": str(cwd) if project else None,
+             "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "interactive": interactive}
++    if title:
++        info.update(title=title, title_kind="manual")
+     if worktree and project:
+         info.update(project=str(worktree["project"]), worktree={k: str(worktree.get(k) or "")
+                                                                  for k in ("branch", "base")})
+@@ -612,6 +619,37 @@ def project_path(info: dict[str, Any]) -> str | None:
      return info.get("project", info.get("cwd"))
  
  
@@ -2165,7 +2401,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
  def info(d: Path) -> dict[str, Any]:
      try:
          data = json.loads((d / "session.json").read_text(encoding="utf-8"))
-@@ -634,8 +669,19 @@ def info(d: Path) -> dict[str, Any]:
+@@ -634,8 +672,19 @@ def info(d: Path) -> dict[str, Any]:
          data["has_messages"] = bool(records)
      except (FileNotFoundError, ValueError, KeyError, TypeError, IndexError):
          data["asked"], data["has_messages"] = 0.0, False
@@ -2187,7 +2423,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      data["path"] = d
      data["meta"] = meta
      return data
-@@ -681,14 +727,18 @@ def clip_title(line: str, limit: int = 80) -> str:
+@@ -681,14 +730,18 @@ def clip_title(line: str, limit: int = 80) -> str:
      return cut.rstrip(" ,;:-") + "…"
  
  
@@ -2209,7 +2445,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
                    reverse=True)
  
  
-@@ -720,7 +770,8 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
+@@ -720,7 +773,8 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
              shutil.copytree(d / name, new / name)
      (new / "log").mkdir(exist_ok=True)
      if (d / "log" / "journal.jsonl").exists():
@@ -2219,7 +2455,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      meta = {}
      try:
          meta = json.loads((d / ".state" / "meta.json").read_text(encoding="utf-8"))
-@@ -746,7 +797,7 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
+@@ -746,7 +800,7 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
      copy.save_transcript()
      copy.save_meta()
      title = src.get("title") or "Untitled"
@@ -2228,7 +2464,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      return new
  
  
-@@ -758,8 +809,15 @@ def locked(d: Path) -> Iterator[None]:
+@@ -758,8 +812,15 @@ def locked(d: Path) -> Iterator[None]:
          return
      # A session that never ran has no lock yet. Create it only inside the managed session folder.
      lock = safepath.check_within(sessions_dir(), d / ".state" / "session.lock")
@@ -2246,7 +2482,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
          try:
              fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
          except BlockingIOError:
-@@ -787,10 +845,11 @@ def _move_to_trash(d: Path) -> Path:
+@@ -787,10 +848,11 @@ def _move_to_trash(d: Path) -> Path:
      return target
  
  
@@ -2259,7 +2495,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      _atomic_write_json(path, data)
  
  
-@@ -838,7 +897,7 @@ def auto_title(d: Path) -> str | None:
+@@ -838,7 +900,7 @@ def auto_title(d: Path) -> str | None:
      title = clean_title(reply)
      if not title or calls or json.loads((d / "session.json").read_text(encoding="utf-8")).get("title"):
          return None                                   # named by the person meanwhile: theirs stays
@@ -2268,7 +2504,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      return title
  
  
-@@ -939,7 +998,7 @@ def for_cwd(cwd: Path, interactive_only: bool = True) -> list[dict[str, Any]]:
+@@ -939,7 +1001,7 @@ def for_cwd(cwd: Path, interactive_only: bool = True) -> list[dict[str, Any]]:
      if not root.is_dir():
          return []
      found = [info(d) for d in root.iterdir() if d.is_dir()]
@@ -2277,7 +2513,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
                     and (s.get("interactive") or not interactive_only)), key=lambda s: s["asked"], reverse=True)
  
  
-@@ -952,7 +1011,7 @@ GIT = ("git", "-c", "core.fsmonitor=false")
+@@ -952,7 +1014,7 @@ GIT = ("git", "-c", "core.fsmonitor=false")
  def git_root(cwd: Path) -> Path | None:
      try:
          out = subprocess.run([*GIT, "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
@@ -2286,7 +2522,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      except (OSError, subprocess.SubprocessError):
          return None
      return Path(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip() else None
-@@ -998,7 +1057,10 @@ def environment(cwd: Path) -> str:
+@@ -998,7 +1060,10 @@ def environment(cwd: Path) -> str:
      system = platform.system()
      os_name = f"macOS {platform.mac_ver()[0]}" if system == "Darwin" else f"{system} {platform.release()}"
      shell = Path(os.environ.get("SHELL") or "sh").name
@@ -2299,7 +2535,7 @@ index a0d4133e66868e6908b41184344dd60ea85585b1..ee7cb0564216b632beae337b51cc17f4
      root = git_root(cwd)
      if root:
 diff --git a/src/freehand/snapshots.py b/src/freehand/snapshots.py
-index a3dde2b60d2d66b1a88c9ba64ca4292c83469763..46f8c1d72a48c2b9ab279c9f8758c607b83435d5 100644
+index a3dde2b..46f8c1d 100644
 --- a/src/freehand/snapshots.py
 +++ b/src/freehand/snapshots.py
 @@ -17,6 +17,7 @@ import hashlib
@@ -2665,7 +2901,7 @@ index a3dde2b60d2d66b1a88c9ba64ca4292c83469763..46f8c1d72a48c2b9ab279c9f8758c607
  def _status(now: Any, result: Any) -> str:
      """As changes_since() says it: A (the file is there now, and goes), D (it is not, and comes back), M."""
 diff --git a/src/freehand/tui.py b/src/freehand/tui.py
-index d1ece26544a8069721dde413e61d8a0db4d142b2..3b694147a8d0ae578cf512f78e42b222f75fe5a3 100644
+index d1ece26..3b69414 100644
 --- a/src/freehand/tui.py
 +++ b/src/freehand/tui.py
 @@ -564,10 +564,12 @@ def copy_to_clipboard(text: str, output: Any) -> None:
@@ -2695,7 +2931,7 @@ index d1ece26544a8069721dde413e61d8a0db4d142b2..3b694147a8d0ae578cf512f78e42b222
      line, col = len(lines), len(lines[-1]) + 1
      found = shutil.which(argv[0])
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 2fcc04c7c0c9f167ee07abf1160fdcfe7ca56fb9..7df2541e293504978fc77b6fcb6f407d52c28221 100644
+index 2fcc04c..7df2541 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
 @@ -42,7 +42,7 @@ from rich.text import Text
@@ -2730,7 +2966,7 @@ index 2fcc04c7c0c9f167ee07abf1160fdcfe7ca56fb9..7df2541e293504978fc77b6fcb6f407d
                  sys.stdout.write("\x1b[?1049h")
                  sys.stdout.flush()
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index f8b4c9b496cfeafd2889d2a4c09fd359482ce739..6cddc72f0b5d459f4ca3df7aa6b66747bb8dde4b 100644
+index f8b4c9b..60911f3 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -61,6 +61,13 @@ stroke='%239b9ba4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -3802,7 +4038,7 @@ index f8b4c9b496cfeafd2889d2a4c09fd359482ce739..6cddc72f0b5d459f4ca3df7aa6b66747
  #outbox .link { flex-shrink: 0; }
  #outbox .pics img { height: 64px; }
  
-@@ -1830,3 +1849,43 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
+@@ -1830,3 +1849,69 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
      width: 0; flex: 1; min-width: 0;
    }
  }
@@ -3846,8 +4082,34 @@ index f8b4c9b496cfeafd2889d2a4c09fd359482ce739..6cddc72f0b5d459f4ca3df7aa6b66747
 +  .dg-composer .dg-options { grid-template-columns: minmax(0, 1fr); }
 +  .dg-modes .btn { padding-inline: 7px; }
 +}
++
++/* Route is a status, not a selector; the composer command remains authoritative. */
++.dg-route { color: var(--soft); font-size: 12px; border: 1px solid var(--hair); border-radius: 6px;
++  padding: 4px 7px; flex: none; }
++.dg-route[data-route="REVIEW"], .dg-route[data-route="PROBE"], .dg-route[data-route="WORK"],
++.dg-route[data-route="VERIFY"] { color: var(--accent); }
++.dg-route[data-route="HOLD"], .dg-route-note { color: var(--amber); }
++.dg-route-note, .dg-outgoing { margin: 6px 12px; font-size: 12px; }
++.dg-outgoing { color: var(--soft); border: 1px solid var(--hair); border-radius: 6px; padding: 8px; }
++.dg-outgoing summary { cursor: pointer; }
++.dg-outgoing pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto;
++  color: var(--ink); text-align: start; }
++@media (max-width: 740px) { .dg-route { font-size: 11px; padding: 2px 4px; } }
++
++.brand .logo { display: block; line-height: 0; white-space: nowrap; }
++
++.dg-receipt-card { padding: 10px 12px; border: 1px solid var(--hair); border-radius: 8px; color: var(--soft); }
++.dg-receipt-title { color: var(--ink); font-weight: 600; margin-bottom: 6px; }
++.dg-outcome { font-weight: 600; }
++.dg-metrics { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
++  gap: 3px 12px; margin: 8px 0; }
++.dg-metrics dt { font-weight: 400; } .dg-metrics dd { margin: 0; overflow-wrap: anywhere; }
++.dg-receipt-more summary { cursor: pointer; } .dg-receipt-reason { color: var(--ink); }
++
++@media (max-width: 740px) { .dg-metrics { grid-template-columns: minmax(0, 1fr) auto; } }
++@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d88a8030fa 100644
+index 8dc5287..e9b4d9d 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -3866,6 +4128,15 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    path.setAttribute("d", ICONS[name]);
    if (name === "more" || name === "moreVertical") path.setAttribute("stroke-width", "2.6");
    svg.append(path);
+@@ -127,7 +129,7 @@ async function api(path, body) {
+   }
+   return readResponse(response);
+ }
+-const GONE = "Freehand's server cannot be reached. Is `freehand web` still running? What you typed is kept.";
++const GONE = "Freehand DG's server cannot be reached. Is `freehand web` still running? What you typed is kept.";
+ const STALE = "This page is from a server that has since restarted. Open the address `freehand web` printed "
+   + "(running it again prints it); what you typed is kept.";
+ const at = (path) => `/api/sessions/${view.session}/${path}`;
 @@ -296,11 +298,21 @@ function recordDiag(where, detail) {
    if (view.diag.length > 30) view.diag.shift();
  }
@@ -3936,11 +4207,12 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    box.addEventListener("pointerdown", start);
    box.addEventListener("pointerup", finish);
    box.addEventListener("pointercancel", cancel);
-@@ -656,6 +689,225 @@ function stackedDialog(build, cls) {
+@@ -656,6 +689,226 @@ function stackedDialog(build, cls) {
    });
  }
  
 +// The examples are renderer data only; eligibility and execution belong to the host.
++const dgCommand = "/adadp-delivery-guard";
 +const dgExamples = Object.freeze({
 +  probe: "/adadp-delivery-guard DG/1 probe",
 +  probeAlternate: "DG/1 invoke=adadp-delivery-guard probe",
@@ -4012,7 +4284,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +  if (dialog.open) return;
 +  const button = $("dg-composer-toggle");
 +  const key = draftKey(), generation = sessionLoad, folder = folderLoad;
-+  let mode = "review", epoch = 0, inserted = false;
++  let mode = "probe", epoch = 0, inserted = false;
 +  const current = () => dialog.open && dialog.classList.contains("dg-composer")
 +    && generation === sessionLoad && folder === folderLoad && key === draftKey();
 +  const problem = () => {
@@ -4133,7 +4405,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +    };
 +    button.setAttribute("aria-expanded", "true");
 +    position();
-+    draw("review");
++    draw(mode);
 +    queueMicrotask(() => {
 +      if (!current()) return;
 +      dgPanelSync?.();
@@ -4162,7 +4434,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  function choose(title, text, options) {
    return openDialog((box, done) => {
      box.append(el("h2", "", title));
-@@ -800,7 +1052,8 @@ function feed(p, delta) {
+@@ -800,7 +1053,8 @@ function feed(p, delta) {
  // *now*: shown in full at once, as when a reply is stopped
  function closePaced(p, now = false) {
    p.closed = true;
@@ -4172,7 +4444,16 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      view.paced.delete(p);
      p.shown = p.drawn = p.raw.length;
      p.end();
-@@ -1720,6 +1973,38 @@ function show(ev) {
+@@ -1690,7 +1944,7 @@ function contextLine(what, note, cls = "") {
+   return line;
+ }
+ 
+-// Whether the model works on this session: here, or in another Freehand process (the terminal, another window).
++// Whether the model works on this session: here, or in another Freehand DG process (the terminal, another window).
+ const atWork = (state) => Boolean(state && (state.busy || state.elsewhere));
+ 
+ const FOLDS_LIVE = new Set(["model_call", "tool_start", "tool_end", "context_edit"]);
+@@ -1720,6 +1974,73 @@ function show(ev) {
    if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
  }
  
@@ -4194,24 +4475,68 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +  const r = ev.receipt;
 +  const checked = (r.candidate_result || r.local_operation)?.passed;
 +  const error = r.outcome === "ERROR" || r.persistence === "failed";
-+  const held = r.acceptance === "HOLD" && /Acceptance: HOLD\.\s*$/.test(ev.summary || "");
++  const held = r.acceptance === "HOLD" && r.outcome !== "PROBE";
 +  let details = ev.summary || "";
 +  if (held) details = details.replace(/\s*Acceptance: HOLD\.\s*$/, "");
 +  if (typeof checked === "boolean") details = details.replace(checked ? " | check PASS" : " | check FAIL", "");
 +  node.classList.toggle("dg-error", error);
-+  node.replaceChildren(el("div", "dg-receipt-detail", details));
++  const info = el("div", "dg-receipt-card");
++  info.append(el("div", "dg-receipt-title", "Delivery Guard host receipt"));
 +  const verdicts = el("div", "dg-verdicts");
++  verdicts.append(el("span", "dg-outcome", r.outcome || "Unknown"));
++  const known = (v) => Number.isSafeInteger(v) && v >= 0 ? String(v)
++    : window.freehandI18n?.translate("Unknown", document.documentElement.lang) || "Unknown";
++  const local = r.scope === "inline_text" || Boolean(r.local_operation || r.local_accounting);
++  const metrics = el("dl", "dg-metrics");
++  const row = (label, value) => {
++    const field = el("dd", "", value);
++    field.dir = label === "Time" ? "ltr" : "auto";
++    metrics.append(el("dt", "", label), field);
++  };
++  if (r.outcome !== "PROBE") {
++    row("Time", `${known(r.elapsed_ms)} / ${known(r.limit_ms)} ms`);
++    row("Model attempts permitted", known(r.calls_limit));
++    row("Model attempts reserved", known(r.calls_reserved));
++    row("Model attempts dispatched", known(r.calls_dispatched));
++    row(local ? "Local operations permitted" : "Model tools permitted", known(r.tools_limit));
++    row(local ? "Local operations started" : "Model tools started", known(r.tools_started));
++    row("Subagents permitted", known(r.agents_limit));
++    row("Subagents started", known(r.agents_started));
++    row("Token input", known(r.usage?.input_tokens));
++    row("Token output", known(r.usage?.output_tokens));
++    row("Token total", known(r.usage?.gross_tokens));
++    const status = { unknown: "Unknown", pending: "Pending", finished: "Finished",
++      not_dispatched: "Not dispatched", observed: "Observed" };
++    if (r.local_cleanup) row("Local cleanup", status[r.local_cleanup] || r.local_cleanup);
++    if (r.remote_usage) row("Remote usage", status[r.remote_usage] || r.remote_usage);
++  }
++  info.append(verdicts, metrics);
++  if (r.reason) info.append(el("p", "dg-receipt-reason", r.reason));
++  const more = el("details", "dg-receipt-more");
++  more.append(el("summary", "", "Host details"), el("div", "dg-receipt-detail", details));
++  more.open = node.querySelector(".dg-receipt-more")?.open ?? (r.outcome === "PROBE" || local);
++  info.append(more);
++  node.replaceChildren(info);
 +  if (typeof checked === "boolean") verdicts.append(el("span", checked ? "dg-pass" : "dg-fail",
 +    checked ? "Check: PASS" : "Check: FAIL"));
 +  if (held) verdicts.append(el("span", "dg-hold", "Acceptance: HOLD"));
-+  if (verdicts.childNodes.length) node.append(verdicts);
++  if (held) verdicts.append(el("span", "", "Developer decides"));
 +  return node;
 +}
 +
  function showEvent(ev) {
    if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
      view.editing.remove();                            // the command did not edit the context after all
-@@ -1741,6 +2026,7 @@ function showEvent(ev) {
+@@ -1731,7 +2052,7 @@ function showEvent(ev) {
+   switch (ev.type) {
+     case "deleted":                                   // in another tab or window
+       if (view.deleting === view.session) break;
+-      toast("this session was deleted (moved to Freehand's trash folder)");
++      toast("this session was deleted (moved to Freehand DG's trash folder)");
+       clearSession();
+       loadOverview().catch(() => {});
+       break;
+@@ -1741,6 +2062,7 @@ function showEvent(ev) {
      case "hello":
      case "idle":
        setState(ev.state);
@@ -4219,7 +4544,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (!ev.state?.retry) { view.retry = null; drawRetry(); }
        if (ev.state?.retry && atWork(ev.state)) retryState(ev.state.retry);
        if (ev.state?.transport_notice && atWork(ev.state)) transportNotice(ev.state.transport_notice);
-@@ -1804,7 +2090,7 @@ function showEvent(ev) {
+@@ -1804,7 +2126,7 @@ function showEvent(ev) {
        endGroup();
        add(el("div", "note", "Shared with the model: " + (ev.text.split("\n")[1] || ev.text.split("\n")[0])));
        break;
@@ -4228,7 +4553,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (document.activeElement !== $("title")) setState({ ...view.state, title: ev.title });
        loadOverview().catch(() => {});
        break;
-@@ -1851,7 +2137,11 @@ function showEvent(ev) {
+@@ -1851,7 +2173,11 @@ function showEvent(ev) {
      case "assistant":
        closeBlocks();
        endGroup();
@@ -4241,7 +4566,24 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        break;
      case "reasoning":
      case "thought":
-@@ -1978,8 +2268,21 @@ function showEvent(ev) {
+@@ -1939,14 +2265,14 @@ function showEvent(ev) {
+       add(el("div", "note")).append(filesChip(ev));
+       if (!view.replaying) refreshChanged();
+       break;
+-    case "external": {                                // another Freehand process works on this session
++    case "external": {                                // another Freehand DG process works on this session
+       if (view.replaying) break;
+       const top = log.scrollTop, stick = nearBottom();
+       drawHistory(ev.history, atWork(ev.state));
+       setState(ev.state);
+       if (!stick) { view.stuck = false; log.scrollTop = top; syncLatest(); }   // where the person was reading
+       // "send it once that turn is done": it is done, and the note would stay to say otherwise
+-      if (!ev.state.elsewhere && $("notice").textContent.includes("another Freehand window or terminal")) notice("");
++      if (!ev.state.elsewhere && $("notice").textContent.includes("another Freehand DG window or terminal")) notice("");
+       refreshChanged();
+       loadOverview().catch(() => {});
+       if (ev.done) {
+@@ -1978,8 +2304,21 @@ function showEvent(ev) {
        transportNotice(ev);
        working("thinking");
        break;
@@ -4263,7 +4605,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
        view.callNodes = new Set();
        const cut = ev.status === "interrupted" && view.text && !view.replaying ? view.text.node : null;
-@@ -2004,7 +2307,8 @@ function showEvent(ev) {
+@@ -2004,7 +2343,8 @@ function showEvent(ev) {
        view.workDescription = "";
        const text = good ? "" : ev.summary || ENDINGS[ev.status] || "The turn failed.";
        if (text) {
@@ -4273,7 +4615,23 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          if (ev.status === "error" && view.asked) {      // as ChatGPT has it: the same message once more
            const again = el("button", "link again", "Try again");
            again.type = "button";
-@@ -2559,7 +2863,9 @@ function commandPalette() {
+@@ -2047,13 +2387,13 @@ function ended(id, title, body) {
+     return;
+   }
+   if (desktop && desktop.notify) {                    // the app's own card (desktop/notice.js), in the page's look
+-    desktop.notify(title || "Freehand", body, id, { ok: body === "The model is done.",
++    desktop.notify(title || "Freehand DG", body, id, { ok: body === "The model is done.",
+       dark: getComputedStyle(document.documentElement).colorScheme === "dark", lang: document.documentElement.lang });
+     return;
+   }
+   if (!window.Notification || Notification.permission !== "granted") return;
+   try {
+-    const note = new Notification(title || "Freehand", { body, tag: `freehand-${id}` });
++    const note = new Notification(title || "Freehand DG", { body, tag: `freehand-${id}` });
+     note.onclick = () => {
+       window.focus();
+       if (desktop && desktop.focus) desktop.focus();
+@@ -2559,7 +2899,9 @@ function commandPalette() {
        const q = search.value.trim().toLowerCase();
        const matches = (text) => text.toLowerCase().includes(q);
        const projects = view.overview?.projects || [];
@@ -4284,15 +4642,97 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          .sort((a, b) => (b.updated || 0) - (a.updated || 0));
        const groups = [
          ["Sessions", sessions.filter((s) => found || matches(s.title || "")).slice(0, 40).map((s) => ({
-@@ -2719,6 +3025,7 @@ function initPanelResize() {
+@@ -2716,9 +3058,89 @@ function initPanelResize() {
+ }
+ 
+ // ---- state: the header, the composer's bar ------------------------------------------------------------------------
++// The preview shares the host's parser, is read-only and is never used as proof of permission.
++let routeKey = "", routeRevision = 0, routeTimer = 0, routeResult = null;
++const likelyGuard = (text) => /^(?:\/adadp-delivery-guard(?:\s|$)|DG\/)/i.test(text.trim().normalize("NFKC"));
++const routeInput = () => {
++  const picked = view.next || {};
++  return { ...locationBody(), session: view.session, text: input.value,
++    attachments: Boolean(view.images.length || view.files.length || attachmentReads.some(r => r.key === draftKey())),
++    model: picked.model, models_scope: picked.models_scope,
++    worktree: !view.session && Boolean(window.freehandNewSession?.()?.worktree) };
++};
++const routeIdentity = (data) => JSON.stringify([data, sessionLoad, folderLoad, view.state?.busy,
++  view.state?.elsewhere, view.state?.connection, view.state?.model, view.overview?.connection, view.overview?.ready]);
++function renderRoute(result) {
++  const tags = { NORMAL: "Regular chat", REVIEW: "Delivery Guard · Review", PROBE: "Delivery Guard · Probe",
++    WORK: "Delivery Guard · Work", VERIFY: "Delivery Guard · Verify", HOLD: "Delivery Guard · HOLD",
++    UNKNOWN: "Route unknown" };
++  const say = (words) => window.freehandI18n?.translate(words, document.documentElement.lang) || words;
++  const route = $("dg-route"), note = $("dg-route-note"), details = $("dg-outgoing");
++  const name = say(tags[result?.route] || "Validating route…");
++  if (route.textContent !== name) route.textContent = name;
++  route.dataset.route = result?.route || "pending";
++  note.textContent = say(result?.reason || (result?.later_header
++    ? "Regular chat may use tools. A Delivery Guard header must be the first line." : ""));
++  note.hidden = !note.textContent;
++  if (result?.later_header) {
++    const help = el("button", "quiet", "Open Delivery Guard preview");
++    help.type = "button";
++    help.addEventListener("click", openDeliveryGuardComposer);
++    note.append(" ", help);
++  }
++  const review = result?.route === "REVIEW";
++  details.hidden = !review;
++  if (review) {
++    const limits = $("dg-preview-limits");
++    limits.replaceChildren();
++    for (const [value, dir] of [[result.connection, "ltr"], [result.model, "ltr"],
++      [`${result.limits.wall_ms} ms`, "ltr"], [`${result.limits.calls} ${say("model attempt(s)")}`, "auto"],
++      [say("No tools or subagents"), "auto"]]) {
++      if (!value) continue;
++      const part = el("bdi", "", value);
++      part.dir = dir;
++      if (limits.childNodes.length) limits.append(" · ");
++      limits.append(part);
++    }
++    $("dg-preview-scope").textContent = say("Fixed host instructions are included. No prior chat, project prompts or attachments.");
++    $("dg-preview-body").textContent = result.body;
++  } else {
++    $("dg-preview-body").textContent = "";
++    details.open = false;
++  }
++}
++function refreshRoute() {
++  // Some early startup draws precede the composer and session counters.
++  if (!$("dg-route") || !window.freehandAuthHeaders) return;
++  const data = routeInput(), key = routeIdentity(data);
++  if (key === routeKey) return;
++  routeKey = key;
++  const revision = ++routeRevision;
++  clearTimeout(routeTimer);
++  routeResult = !data.text.trim() ? { route: "NORMAL" } : null;
++  renderRoute(routeResult);
++  if (routeResult) return;
++  routeTimer = setTimeout(async () => {
++    try {
++      const result = await api("/api/delivery-guard-preview", data);
++      if (revision !== routeRevision || routeIdentity(routeInput()) !== key) return;
++      routeResult = result;
++    } catch {
++      if (revision !== routeRevision || routeIdentity(routeInput()) !== key) return;
++      routeResult = likelyGuard(data.text)
++        ? { route: "HOLD", reason: "Guarded route could not be validated. Your draft was kept." }
++        : { route: "UNKNOWN", reason: "Route preview unavailable." };
++    }
++    renderRoute(routeResult);
++    drawSendButton();
++  }, 140);
++}
++
  // One button: send; while the model works and the input is empty, stop. With something typed it sends that to the
  // model as it works (steering it where the service can, else for its next step).
  function drawSendButton() {
 +  dgPanelSync?.();
++  refreshRoute();
    const busy = Boolean(view.state && view.state.busy);
    const stopping = Boolean(busy && view.state && view.state.stopping);
    const typed = Boolean($("input").value.trim() || view.images.length || view.files.length
-@@ -2756,7 +3063,7 @@ function setState(state) {
+@@ -2756,7 +3178,7 @@ function setState(state) {
    queueMicrotask(() => dispatchEvent(new Event("freehand-state")));   // workspace tools follow the current session
    const busy = atWork(state);
    if (!$("title").isContentEditable) {                // being renamed: what the person types stays
@@ -4301,7 +4741,16 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
-@@ -2923,12 +3230,12 @@ function paintService() {
+@@ -2782,7 +3204,7 @@ function drawTitle() {
+   // the open session by its live state: its row is only as fresh as the last overview
+   const busy = atWork(st) || rows.some((r) => r.busy && r.id !== view.session);
+   const unseen = rows.some((r) => !r.busy && r.id in seen && r.updated > seen[r.id] + 1 && !looking(r.id));
+-  document.title = (busy ? "● " : unseen ? "✓ " : "") + (st && st.title ? `${st.title} · Freehand` : "Freehand");
++  document.title = (busy ? "● " : unseen ? "✓ " : "") + (st && st.title ? `${st.title} · Freehand DG` : "Freehand DG");
+ }
+ 
+ // The model and the effort of this session. Before there is one: those a session started here would get, or those
+@@ -2923,12 +3345,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
  }
@@ -4316,7 +4765,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    serviceLimits.asking = true;
    try {
      const found = await api("/api/workbench/limits");
-@@ -2939,7 +3246,7 @@ async function drawService(name, fresh = false) {
+@@ -2939,7 +3361,7 @@ async function drawService(name, fresh = false) {
    } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
  }
  
@@ -4325,16 +4774,27 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const from = view.state || (view.overview && view.overview.ready ? view.overview : {});
    const chip = $("model");
    // what was chosen while the model works shows as what the next message gets
-@@ -2955,7 +3262,7 @@ function drawModel() {
+@@ -2955,8 +3377,9 @@ function drawModel() {
    view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
    chip.append(icon("down"));
    // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
 -  drawService(from.service || "");
 +  drawService(from.service || "", false, localOnly);
    chip.hidden = !from.model;
++  if ($("dg-route")) refreshRoute();
  }
  
-@@ -2973,7 +3280,7 @@ function hint() {
+ function hint() {
+@@ -2965,7 +3388,7 @@ function hint() {
+   const left = stopping ? "Stopping…"
+     : busy ? (view.state && view.state.steer ? `Enter steers · ${MOD}Enter queues · Esc stops`
+       : `Enter sends for the next step · ${MOD}Enter queues · Esc stops`)
+-    : view.state && view.state.elsewhere ? "Working in another Freehand window or terminal: followed here as it goes"
++    : view.state && view.state.elsewhere ? "Working in another Freehand DG window or terminal: followed here as it goes"
+       : `Enter sends · ${MOD}Enter queues · Shift+Enter new line`;
+   $("hint").replaceChildren(el("span", "", left));
+ }
+@@ -2973,7 +3396,7 @@ function hint() {
  // ---- the sidebar --------------------------------------------------------------------------------------------------
  // Projects past the first few dozen, and the sessions of a project past its first few dozen, are asked for when the
  // person asks to see them ("Show more"): the list is complete, and what is polled stays small.
@@ -4343,7 +4803,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const req = (loadOverview.req = (loadOverview.req || 0) + 1);
    const where = cwd === undefined ? view.cwd : cwd;
    const query = new URLSearchParams();
-@@ -2997,10 +3304,15 @@ async function loadOverview(cwd, current = () => true) {
+@@ -2997,10 +3420,15 @@ async function loadOverview(cwd, current = () => true) {
    const moved = view.cwd !== data.cwd;
    view.cwd = data.cwd;
    if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
@@ -4361,7 +4821,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    $("about").textContent = "";                        // the version is in Settings, About
    drawSessions();
    return data;
-@@ -3434,12 +3746,16 @@ const flagSession = guard(async (id, name, on, undone = false) => {
+@@ -3434,17 +3862,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
    name === "archived" && on && !undone ? ["Undo", () => flagSession(id, name, false, true)] : null);
  });
  
@@ -4378,10 +4838,68 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +const renameSession = guard(async (id, title) => {
 +  const name = await askText("Rename", "A title for this session.", title || "", { action: "Rename" });
 +  if (name) await saveSessionTitle(id, name);
++});
++
++const nameCurrentConversation = guard(async () => {
++  if (view.session) return renameSession(view.session, view.state?.title);
++  if (dialog.open || view.opening || dgLoadingSession !== null || view.sending) return;
++  const worktreeSelected = () => Boolean(window.freehandNewSession?.()?.worktree);
++  const worktreeNotice = () => toast("Clear the pending worktree selection before naming this conversation.");
++  if (worktreeSelected()) { worktreeNotice(); return; }
++  const generation = sessionLoad, folder = folderLoad;
++  const stillCurrent = () => sessionLoad === generation && folderLoad === folder && !view.opening && !view.session;
++  const name = await askText("Rename", "A title for this session.", "", { action: "Rename" });
++  if (!name || !stillCurrent() || view.sending) return;
++  if (worktreeSelected()) { worktreeNotice(); return; }
++  if (pendingAttachments().length) { toast("Wait for the attached files to finish reading"); return; }
++  view.sending = true;
++  try {
++    await ensureSession({ initialTitle: name, stillCurrent, folder });
++  } finally {
++    view.sending = false;
++  }
  });
  
  const deleteSession = guard(async (id, title) => {
-@@ -3619,8 +3935,11 @@ function pickProject(anchor) {
+   const sure = await confirmDialog("Delete this session?", `“${title || id}”\nIt is moved to the trash folder in `
+-    + "Freehand's home, not erased. The files it changed stay as they are.", "Delete", { danger: true });
++    + "Freehand DG's home, not erased. The files it changed stay as they are.", "Delete", { danger: true });
+   if (!sure) return;
+   view.deleting = id;                                 // its "deleted" event is this tab's own doing
+   await api(`/api/sessions/${id}/delete`, {});
+@@ -3468,15 +3920,17 @@ function welcome(still = false) {
+   const brand = el("div", "welcome-brand");
+   for (const theme of ["light", "dark"]) {
+     const logo = el("img", `on-${theme}`);
+-    logo.src = `logo-on-${theme}.svg`;
+-    logo.alt = "Freehand";
++    logo.src = `freehand-dg-on-${theme}.svg`;
++    logo.alt = "Freehand DG";
+     brand.append(logo);
+   }
+   box.append(brand);
+   const ready = !view.overview || view.overview.ready;
+   if (ready && $("notice").querySelector("[data-needs-model]")) notice("");   // connected: said and done
+   if (!ready) {
+-    box.append(el("h2", "welcome-title", "Welcome to Freehand"));
++    box.append(el("h2", "welcome-title", "Welcome to Freehand DG"),
++      el("p", "lede", "Featuring Delivery Guard by ADADP"),
++      el("p", "lede", "Community Windows build maintained by ADADP AI. Not affiliated with Microsoft."));
+     // the services as Models offers them, each with its brand; one opens Models on adding it
+     const setup = el("div", "setup");
+     setup.append(el("p", "setup-lede", "Pick the service you have an account with to start."));
+@@ -3500,8 +3954,9 @@ function welcome(still = false) {
+       tile.addEventListener("click", () => connect(tab));
+       tiles.append(tile);
+     }
+-    setup.append(tiles, el("p", "setup-note", "Freehand talks to the service directly, with your own account or key."));
++    setup.append(tiles, el("p", "setup-note", "Freehand DG talks to the service directly, with your own account or key."));
+     box.append(setup);
++    if (!still) window.freehandWelcomeMotion?.(box);
+     return box;
+   }
+   const title = el("h2", "welcome-title welcome-tagline");
+@@ -3619,8 +4074,11 @@ function pickProject(anchor) {
  // ---- sessions -----------------------------------------------------------------------------------------------------
  let sessionLoad = 0;
  let sessionReady = null;
@@ -4393,13 +4911,18 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    sessionLoad += 1;                                  // even two loads of the same session can finish out of order
    clearTimeout(view.assetTimer);
    view.assetTimer = null;
-@@ -3737,6 +4056,18 @@ async function openSession(id, carry = false) {
+@@ -3733,10 +4191,22 @@ function clearSession(loading = false) {
+ 
+ // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
+ // stay where they are, instead of the input showing the new session's empty draft
+-async function openSession(id, carry = false) {
++async function openSession(id, carry = false, expectedFolder = null) {
    window.freehandSuggestions?.leave();
    const focusStart = typeof document === "undefined" ? null : document.activeElement;
    const load = stopListening();
 +  dgLoadingSession = load;
 +  try {
-+    return await loadSessionView(id, carry, focusStart, load);
++    return await loadSessionView(id, carry, focusStart, load, expectedFolder);
 +  } finally {
 +    if (dgLoadingSession === load) {
 +      dgLoadingSession = null;
@@ -4408,11 +4931,21 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +  }
 +}
 +
-+async function loadSessionView(id, carry, focusStart, load) {
++async function loadSessionView(id, carry, focusStart, load, expectedFolder) {
    const current = () => load === sessionLoad;
    let data;
    try {
-@@ -3751,6 +4082,8 @@ async function openSession(id, carry = false) {
+@@ -3747,10 +4217,18 @@ async function openSession(id, carry = false) {
+     throw err;
+   }
+   if (!current()) return false;
++  if (expectedFolder !== null && expectedFolder !== folderLoad) return false;
++  // Do not move a draft while an attachment read is still tied to its previous key.
++  if (expectedFolder !== null && pendingAttachments().length) {
++    window.freehandSuggestions?.resume();
++    return false;
++  }
+   if (!data.asset_ticket) throw new Error("This page is from a server that does not issue session tickets; reload it.");
    view.assetTicket = String(data.asset_ticket);
    scheduleAssetTicket(id, data.asset_ticket_expires_in);
    if (view.session !== id) {
@@ -4421,7 +4954,74 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      closeDrawer();
      if (carry) {
        const from = draftKey();
-@@ -4398,28 +4731,31 @@ async function send(mode = "steer") {
+@@ -3848,46 +4326,55 @@ function watchServer(id, stream) {
+   setTimeout(check, 1000);
+ }
+ 
+-async function createSession() {
+-  const extra = window.freehandNewSession?.() || {};      // a worktree of its own, chosen under the message
++async function createSession(initialTitle = "", stillCurrent = () => true) {
++  const extra = initialTitle ? {} : (window.freehandNewSession?.() || {});      // a worktree of its own, chosen under the message
++  const body = { ...locationBody(), ...extra, ...(initialTitle ? { title: initialTitle } : {}) };
+   const made = (id) => {
+     dispatchEvent(new CustomEvent("freehand-session-created", { detail: { id, ...extra } }));
+     return id;
+   };
+   try {
+-    return made((await api("/api/sessions", { ...locationBody(), ...extra })).id);
++    return made((await api("/api/sessions", body)).id);
+   } catch (err) {
+     if (err.code !== "needs_trust") throw err;
++    if (!stillCurrent()) return null;
+     // the folder on a line of its own, where it can be read, and what trusting it does and does not mean
+     const about = el("div");
+     const folder = el("div", "trust-folder");
+     folder.title = err.project;
+     folder.append(icon("folder"), el("span", "", short(err.project)));
+-    about.append(folder, el("p", "", "Either way, commands run with your permissions: Freehand has no sandbox. "
++    about.append(folder, el("p", "", "Either way, commands run with your permissions: Freehand DG has no sandbox. "
+       + "Use a container for code you do not trust."));
+     const trusted = await choose("Do you trust the files in this folder?", about, [
+       { value: true, label: "Yes, I trust this folder", detail: "Its AGENTS.md and project skills are loaded" },
+       { value: false, label: "No", detail: "Its AGENTS.md and project skills are left out" }]);
+-    if (trusted === null) return null;
++    if (trusted === null || !stillCurrent()) return null;
+     await api("/api/trust", { cwd: view.cwd, trusted });
+-    return made((await api("/api/sessions", { ...locationBody(), ...extra })).id);
++    if (!stillCurrent()) return null;
++    return made((await api("/api/sessions", body)).id);
+   }
+ }
+ 
+-async function ensureSession() {
++async function ensureSession({ initialTitle = "", stillCurrent = () => true, folder = null } = {}) {
+   if (view.session) return true;
+   if (view.opening) await view.opening.catch(() => {});   // the project just chosen, not the one before it
+   if (view.session) return true;
+-  const id = await createSession();
+-  if (!id) return false;
+-  if (!(await openSession(id, true))) return false;
++  if (!stillCurrent()) return false;
++  const id = await createSession(initialTitle, stillCurrent);
++  if (!id || !stillCurrent()) return false;
++  if (!(await openSession(id, true, folder))) return false;
++  const active = () => view.session === id && (folder === null || (!view.opening && folder === folderLoad));
++  if (initialTitle && !active()) return false;
++  if (initialTitle) loadOverview(view.cwd, active).catch(() => {});  // discoverable without a message
+   const chosen = view.next || {};                     // picked on the new-session page: now the session's
+   view.next = null;
+   keep("next", null);
+   for (const key of ["model", "reasoning_effort"]) {
+     if (chosen[key] && chosen[key] !== view.state[key]
+         && (key !== "model" || chosen.models_scope === view.state.models_scope)) {
+-      setState((await api(at("config"), { key, value: chosen[key] })).state);
++      const { state } = await api(`/api/sessions/${id}/config`, { key, value: chosen[key] });
++      if (!active()) return false;
++      setState(state);
+     }
+   }
+   return true;
+@@ -4398,28 +4885,50 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -4429,7 +5029,26 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +  const composer = input.value;
 +  const text = composer.trim();
 +  // Transport the raw composer text and attachment presence for the host's reserved namespace.
-+  const dg = /^(?:\/adadp-delivery-guard(?:\s|$)|DG\/)/i.test(text.normalize("NFKC"));
++  const dg = likelyGuard(composer);
++  if (dg) {
++    const data = routeInput(), key = routeIdentity(data);
++    view.sending = true;
++    try {
++      const result = await api("/api/delivery-guard-preview", data);
++      if (routeIdentity(routeInput()) !== key) return;
++      routeRevision += 1;
++      clearTimeout(routeTimer);
++      routeResult = result;
++      renderRoute(result);
++      if (!["REVIEW", "PROBE", "WORK", "VERIFY"].includes(result.route)) {
++        notice("Delivery Guard host | HOLD. " + (result.reason || "Guarded route could not be validated. Your draft was kept."), { dgHelp: true });
++        return;
++      }
++    } catch (error) {
++      if (routeIdentity(routeInput()) === key) notice("Delivery Guard host | HOLD. " + error.message, { dgHelp: true });
++      return;
++    } finally { view.sending = false; }
++  }
    if (!text && !view.images.length && !view.files.length) return;
    if (text) rememberSent(text);
    backlog.at = -1;
@@ -4457,7 +5076,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -4446,7 +4782,7 @@ async function send(mode = "steer") {
+@@ -4446,7 +4955,7 @@ async function send(mode = "steer") {
    view.sending = true;
    view.sentAt = Date.now();
    const images = view.images, files = view.files;
@@ -4466,7 +5085,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    input.value = "";
    view.images = [];
    view.files = [];
-@@ -4456,7 +4792,8 @@ async function send(mode = "steer") {
+@@ -4456,7 +4965,8 @@ async function send(mode = "steer") {
      if (!(await ensureSession())) { giveBack(); return; }
      log.querySelector(".welcome")?.remove();
      view.sentPics = images.length ? images.map((i) => i.url) : null;
@@ -4476,7 +5095,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -4472,14 +4809,14 @@ async function send(mode = "steer") {
+@@ -4472,14 +4982,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -4493,7 +5112,17 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      view.sending = false;
-@@ -4535,6 +4872,7 @@ const COMMANDS = [
+@@ -4514,8 +5024,7 @@ const COMMANDS = [
+   ["/undo", "put the files back as they were before your last message", () => undo()],
+   ["/rewind", "go back to before one of your messages", () => pickRewind()],
+   ["/context", "look inside the model's context", () => showContext()],
+-  ["/rename", "give this session a title",
+-   () => (view.session ? renameSession(view.session, view.state.title) : toast("there is no session yet"))],
++  ["/rename", "give this session a title", nameCurrentConversation],
+   ["/export", "save this session as a web page",
+    () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
+   ["/copy", "copy the model's last reply", () => copyLast()],
+@@ -4535,6 +5044,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -4501,7 +5130,40 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -5097,7 +5435,9 @@ function pickModelAndEffort() {
+@@ -4581,11 +5091,19 @@ async function suggest() {
+   const before = input.value.slice(0, input.selectionStart);
+   if (/^\/[\w-]*$/.test(before)) {
+     const word = before.toLowerCase();
+-    const items = [...COMMANDS.filter((c) => c[0].startsWith(word)).map(([key, detail, run]) => ({ key, detail, run })),
+-                   ...view.commands.filter((c) => `/${c.name}`.startsWith(word))
++    const items = [...(dgCommand.startsWith(word) ? [{
++      key: dgCommand, detail: "Open Delivery Guard without sending", guardPanel: true,
++    }] : []), ...COMMANDS.filter((c) => c[0].startsWith(word)).map(([key, detail, run]) => ({ key, detail, run })),
++                   ...view.commands.filter((c) => c.name.toLowerCase() !== dgCommand.slice(1)).filter((c) => `/${c.name}`.startsWith(word))
+                      .map((c) => ({ key: `/${c.name}`, detail: c.description, message: true }))];
+     showPopup(items, (item) => {
+       hidePopup();
++      if (item.guardPanel) {
++        if (dialog.open) return;
++        if (input.value === before) setInput("", 0);
++        openDeliveryGuardComposer();
++        return;
++      }
+       if (item.message) {                             // a command that is a message: written out, for its words
+         const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
+         setInput(`${item.key} ${rest}`, item.key.length + 1);
+@@ -4640,7 +5158,9 @@ function help() {
+                   ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
+                   ["@", "mention a file"], ["!command", "run in your own shell and share it"],
+                   ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
+-                  ...view.commands.map((c) => [`/${c.name}`, `${c.description} (sent to the model)`])];
++                  ...view.commands.filter((c) => c.name.toLowerCase() !== dgCommand.slice(1))
++                     .map((c) => [`/${c.name}`, `${c.description} (sent to the model)`])];
++    rows.push([dgCommand, "Open Delivery Guard without sending"]);
+     for (const [key, detail] of rows) {
+       const row = el("button");
+       row.type = "button";
+@@ -5097,7 +5617,9 @@ function pickModelAndEffort() {
        if (!current()) return;
        // Every overview item is a real connection (Settings' "Your connections" lists them all, the legacy
        // "current" profile included); only the active one is already the default list above.
@@ -4512,7 +5174,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (!others.length) return;                     // one connection: the panel is exactly as before
        mainName = (overview.items || []).find((item) => item.id === overview.active)?.name || mainName;
        groupOrder = others;
-@@ -5207,57 +5547,92 @@ function setChanges(data) {
+@@ -5207,57 +5729,93 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -4572,7 +5234,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +    if (!Array.isArray(data.files)) throw new Error("The service returned an invalid file preview.");
 +  } catch (err) { error = err; }
 +  if (!current()) return;
-+  if (live) setChanges(error ? { error: error.message } : { files: data.files, label: data.label, off: data.off });
++  if (live) setChanges(error ? { error: error.message } : { files: data.files, label: data.label, off: data.off, checkpoint: data.checkpoint });
 +  if (!showing()) return;
 +  const same = diffKey === key;
 +  if (error) {
@@ -4596,7 +5258,8 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +    && (view.drawerCommit || null) === (commit || null);
 +  if (!same) {
 +    view.drawerCommit = commit || null;
-+    openDrawer("changes", "Changes", [], [el("p", "lede", "Loading changes…")]);
++    openDrawer("changes", commit ? "What that turn changed" : "Changes since last checkpoint", [],
++      [el("p", "lede", "Loading changes…")]);
 +    diffKey = "";                          // the old diff is no longer in the drawer
 +  }
 +  if (!commit) clearTimeout(changedTimer);
@@ -4636,25 +5299,30 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -5266,12 +5641,13 @@ function drawChanges(preserve = true) {
+@@ -5266,12 +5824,16 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
 -  const body = [];
 -  if (data.off) body.push(panelEmpty("pencil", "Changes are not tracked here", data.off));
 -  else if (!data.files.length) body.push(panelEmpty("pencil", commit ? "Nothing changed" : "No changes yet",
+-    "No file has changed" + (commit ? " in that turn." : ` ${since(data.label)}. What the model edits shows up `
+-      + "here, to review before you keep it.")));
+-  else {
 +  const hasDiff = !data.off && data.files.length > 0;
 +  const body = error ? [changesError(error, commit, to, hasDiff)] : [];
 +  if (!error && data.off) body.push(panelEmpty("pencil", "Changes are not tracked here", data.off));
-+  else if (!error && !hasDiff) body.push(panelEmpty("pencil", commit ? "Nothing changed" : "No changes yet",
-     "No file has changed" + (commit ? " in that turn." : ` ${since(data.label)}. What the model edits shows up `
-       + "here, to review before you keep it.")));
--  else {
++  else if (!error && !hasDiff) body.push(panelEmpty("pencil",
++    commit ? "Nothing changed" : data.checkpoint === false ? "No conversation checkpoint yet"
++      : "No changes since last checkpoint",
++    commit ? "No file has changed in that turn." : data.checkpoint === false
++      ? "Git may already show changes. This panel compares files with a conversation checkpoint."
++      : "Manual and model edits since the checkpoint appear here."));
 +  else if (hasDiff) {
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -5289,9 +5665,9 @@ function drawChanges(preserve = true) {
+@@ -5289,9 +5851,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -4666,7 +5334,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          tools.append(back);
        }
        n.append(tools);
-@@ -5319,7 +5695,7 @@ function drawChanges(preserve = true) {
+@@ -5319,7 +5881,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -4675,19 +5343,25 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -5344,9 +5720,9 @@ function drawChanges(preserve = true) {
+@@ -5344,9 +5906,15 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
 -    if (data.files.length) tools.push(button);
 +    if (hasDiff) tools.push(button);
++  }
++  if (!commit && window.freehandWorkbench) {
++    const gitLink = el("button", "btn", "View Git changes");
++    gitLink.type = "button";
++    gitLink.addEventListener("click", () => window.freehandWorkbench.open("git"));
++    body.unshift(gitLink);
    }
 -  openDrawer("changes", commit ? "What that turn changed" : cap(`changes ${since(data.label)}`), tools, body);
-+  openDrawer("changes", error && !hasDiff ? "Changes" : commit ? "What that turn changed" : cap(`changes ${since(data.label)}`), tools, body);
++  openDrawer("changes", commit ? "What that turn changed" : "Changes since last checkpoint", tools, body);
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -5374,7 +5750,10 @@ function drawChanges(preserve = true) {
+@@ -5374,7 +5942,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -4698,7 +5372,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -5384,13 +5763,13 @@ const undo = guard(async () => {
+@@ -5384,13 +5955,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -4715,27 +5389,34 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -5697,7 +6076,9 @@ const showContext = guard(async () => {
+@@ -5697,24 +6268,28 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
 -              ["usage", "Usage"], ["workspaces", "Workspaces"], ["trash", "Trash"], ["about", "About"]];
+-const SETTINGS_GROUPS = { mcp: "Tools", usage: "Data", about: "Freehand" };
 +              ["github", "GitHub"],
 +              ["usage", "Usage"], ["workspaces", "Workspaces"], ["trash", "Trash"], ["about", "About"],
-+              ["manual", "Freehand Manual"]];
- const SETTINGS_GROUPS = { mcp: "Tools", usage: "Data", about: "Freehand" };
++              ["manual", "Freehand DG Manual"]];
++const SETTINGS_GROUPS = { mcp: "Tools", usage: "Data", about: "Freehand DG" };
  // what each page is for, under its title: one line, in the person's terms
  const SETTINGS_HEADS = {
-@@ -5708,13 +6089,15 @@ const SETTINGS_HEADS = {
+-  defaults: ["General", "How conversations behave, and when Freehand asks for your attention."],
++  defaults: ["General", "How conversations behave, and when Freehand DG asks for your attention."],
+   appearance: ["Appearance", "Theme, type and spacing. The theme follows you to every window."],
+   shortcuts: ["Shortcuts", "Keys for what you do most. Choose one and press the new keys."],
+-  account: ["Models", "The model new conversations use, and how Freehand reaches it. Open conversations keep theirs."],
++  account: ["Models", "The model new conversations use, and how Freehand DG reaches it. Open conversations keep theirs."],
    context: ["Context", "What happens when a long conversation outgrows the model's context window."],
    mcp: ["MCP servers", "Tools from MCP servers. The model reaches them from bash with freehand mcp."],
    skills: ["Skills", "Instructions you keep for particular kinds of task, read by the model when one matches."],
 +  github: ["GitHub", "The GitHub CLI, your GitHub sign-in, and GitHub's MCP server."],
    usage: ["Usage", "What your conversations cost, estimated from the tokens they used."],
-   workspaces: ["Workspaces", "Folders Freehand made so a conversation could work apart from your checkout."],
+-  workspaces: ["Workspaces", "Folders Freehand made so a conversation could work apart from your checkout."],
++  workspaces: ["Workspaces", "Folders Freehand DG made so a conversation could work apart from your checkout."],
    trash: ["Trash", "Deleted conversations, with their history, until you delete them for good."],
    about: ["About", ""],
-+  manual: ["Freehand Manual", "A short guide to Freehand and to this Windows build. It opens in its own window and works offline."],
++  manual: ["Freehand DG Manual", "A short guide to Freehand DG and to this Windows build. It opens in its own window and works offline."],
  };
  // the pages the workbench draws (its panels), in the one settings window rather than in a second one of their own
 -const WORKBENCH_TABS = { context: "compaction", appearance: "appearance", shortcuts: "shortcuts",
@@ -4743,7 +5424,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -5987,6 +6370,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -5987,6 +6562,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -4754,10 +5435,10 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +          desktop.trayOnClose().then((on) => {
 +            if (on === null || !alive()) return;
 +            const control = toggle(on, async (enabled) => {
-+              try { await desktop.setTrayOnClose(enabled); toast(enabled ? "Closing the window keeps Freehand in the tray"
-+                : "Closing the window quits Freehand"); } catch (err) { toast(err.message); }
++              try { await desktop.setTrayOnClose(enabled); toast(enabled ? "Closing the window keeps Freehand DG in the tray"
++                : "Closing the window quits Freehand DG"); } catch (err) { toast(err.message); }
 +            }, "Minimize to tray on close");
-+            const row = card("Minimize to tray on close", "Closing the window keeps Freehand running in the "
++            const row = card("Minimize to tray on close", "Closing the window keeps Freehand DG running in the "
 +              + "notification area: click its icon to open it again, or choose Quit from its menu (or File → Quit, "
 +              + "Ctrl+Q) to exit. On by default.", control);
 +            row.classList.add("tray-setting");
@@ -4774,11 +5455,11 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +            const change = async (changes) => {
 +              try { await desktop.setUpdateSettings(changes); } catch (err) { toast(err.message); }
 +            };
-+            const checkRow = card("Automatically check for updates", "Checks quietly when Freehand starts and every "
++            const checkRow = card("Automatically check for updates", "Checks quietly when Freehand DG starts and every "
 +              + "few hours. On by default.", toggle(now.autoCheck, (on) => change({ autoCheck: on }),
 +              "Automatically check for updates"));
 +            const downloadRow = card("Automatically download updates in the background", "A downloaded update is "
-+              + "installed when you restart or quit Freehand. On by default.", toggle(now.autoDownload,
++              + "installed when you restart or quit Freehand DG. On by default.", toggle(now.autoDownload,
 +              (on) => change({ autoDownload: on }), "Automatically download updates in the background"));
 +            const open = el("button", "btn", "Check for updates…");
 +            open.type = "button";
@@ -4803,11 +5484,11 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +                fullscreen.setAttribute("aria-checked", String(kept.fullscreen));
 +              } catch (err) { toast(err.message); }
 +            };
-+            maximized = toggle(now.maximized, (on) => change({ maximized: on }), "Start Freehand maximized");
-+            fullscreen = toggle(now.fullscreen, (on) => change({ fullscreen: on }), "Start Freehand in full screen");
-+            const maximizedRow = card("Start Freehand maximized", "The window opens maximized and goes back to its "
++            maximized = toggle(now.maximized, (on) => change({ maximized: on }), "Start Freehand DG maximized");
++            fullscreen = toggle(now.fullscreen, (on) => change({ fullscreen: on }), "Start Freehand DG in full screen");
++            const maximizedRow = card("Start Freehand DG maximized", "The window opens maximized and goes back to its "
 +              + "last size when you restore it. Off by default.", maximized);
-+            const fullscreenRow = card("Start Freehand in full screen", "The window opens in full screen; F11 leaves "
++            const fullscreenRow = card("Start Freehand DG in full screen", "The window opens in full screen; F11 leaves "
 +              + "it. Turning this on turns off the maximized option. Off by default.", fullscreen);
 +            maximizedRow.classList.add("startup-setting"); fullscreenRow.classList.add("startup-setting");
 +            startSlot.replaceChildren(el("h3", "", "Startup"), maximizedRow, fullscreenRow);
@@ -4816,7 +5497,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -6065,6 +6514,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -6065,6 +6706,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -4829,7 +5510,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        },
        skills() {
          // the person's own skills are listed (and edited) above, by the workbench; a project's come from its folder
-@@ -6083,6 +6538,13 @@ async function openSettings(tab = null, adding = null) {
+@@ -6083,14 +6730,29 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -4838,12 +5519,31 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
 +        const open = el("button", "btn ink", "Open the manual");
 +        open.type = "button";
 +        open.addEventListener("click", () => desktop.openManual().catch((error) => toast(error.message)));
-+        pane.append(card("Freehand Manual", "Also under Help (F1)", open));
++        pane.append(card("Freehand DG Manual", "Also under Help (F1)", open));
 +      },
        about() {
          const hero = el("div", "about-hero");
          const mark = el("img");
-@@ -6141,6 +6603,7 @@ async function openSettings(tab = null, adding = null) {
+-        mark.src = "favicon.svg";
++        mark.src = "freehand-dg.svg";
+         mark.alt = "";
+         const words = el("div");
+-        words.append(el("b", "", `Freehand ${data.version}`),
+-                     el("span", "", "One loop, one bash tool, and a transcript the model edits itself."));
++        const title = el("b", "", "Freehand DG");
++        words.append(title, el("span", "", `Upstream: FreeHand ${data.version}`),
++          el("span", "", "Featuring Delivery Guard by ADADP"), el("span", "", "Delivery Guard 0.3.0"),
++          el("span", "", "Community Windows build maintained by ADADP AI. Not affiliated with Microsoft."));
++        desktop?.aboutIdentity?.().then(info => {
++          if (!hero.isConnected) return;
++          title.textContent = `${info.display} ${info.version}`;
++          if (!info.packaged) words.append(el("span", "", "Source development build"));
++          else words.append(el("span", "", info.installed));
++        }).catch(() => {});
+         hero.append(mark, words);
+         pane.append(hero, el("h3", "", "Where things are"));
+         for (const [label, path] of [["Settings", data.paths.config], ["Conversations", data.paths.sessions]]) {
+@@ -6141,6 +6803,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -4851,7 +5551,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -6200,7 +6663,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
+@@ -6200,7 +6863,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -4865,7 +5565,17 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -6449,9 +6917,8 @@ $("title").addEventListener("click", () => {
+@@ -6440,7 +7108,8 @@ $("title").addEventListener("keydown", (event) => {
+ });
+ $("title").addEventListener("click", () => {
+   const title = $("title");
+-  if (!view.session || title.isContentEditable) return;
++  if (title.isContentEditable) return;
++  if (!view.session) { void nameCurrentConversation(); return; }
+   title.contentEditable = "true";
+   title.focus();
+   document.getSelection().selectAllChildren(title);
+@@ -6449,9 +7118,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -4877,7 +5587,7 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -6472,12 +6939,28 @@ $("title").addEventListener("click", () => {
+@@ -6472,12 +7140,28 @@ $("title").addEventListener("click", () => {
  // there (ensureSession), and the conversation it opens is left open; what is typed meanwhile stays in the input.
  // Before, the message went to the project before, and the page went back to the new one's start, empty.
  let folderLoad = 0;
@@ -4907,7 +5617,25 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
    if (load !== folderLoad) return;                    // another project was chosen since
    if (desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next time
    if (view.session || view.sending) return;           // a message sent meanwhile: its conversation is the page
-@@ -6711,6 +7194,7 @@ window.addEventListener("hashchange", () => {
+@@ -6502,7 +7186,7 @@ const removeProject = guard(async (p) => {
+   const next = sessionGroups(view.overview).find((other) => other.path !== p.path && !other.missing);
+   if (p.path !== view.cwd) await loadOverview();
+   else if (next) await openFolder(next.path);
+-  else { toast("this is the folder Freehand was opened in: it stays"); return; }
++  else { toast("this is the folder Freehand DG was opened in: it stays"); return; }
+   toast("removed from the sidebar; its sessions are kept");
+ });
+ $("add-project").addEventListener("click", () => addProject());
+@@ -6551,7 +7235,7 @@ document.addEventListener("keydown", (event) => {
+   } else if (mod && (event.key === "/" || event.code === "Slash")) {
+     event.preventDefault();
+     help();
+-  } else if (event.key === "F2" && view.session && !$("title").isContentEditable) {
++  } else if (event.key === "F2" && !$("title").isContentEditable) {
+     event.preventDefault();
+     $("title").click();
+   }
+@@ -6711,6 +7395,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {
@@ -4916,9 +5644,27 @@ index 8dc52877883a480b908de9077cf9ee8e41c43033..56eb7276fb073ecae265d4bec46fb3d8
      if (document.hidden && !working) return;
      if (!document.hidden && ($("sessions").contains(document.activeElement) || document.querySelector(".pop"))) return;
 diff --git a/src/freehand/web/i18n.js b/src/freehand/web/i18n.js
-index 96642a7e320d8be130194be3dc6a74f7a2f57758..2c74b77bb2f660534e490e9a36b22577f564ed8f 100644
+index 96642a7..4c1c272 100644
 --- a/src/freehand/web/i18n.js
 +++ b/src/freehand/web/i18n.js
+@@ -34,7 +34,7 @@
+     "Search": "搜索", "Filter sessions": "筛选会话", "Navigation": "导航",
+     "More actions…": "更多操作…", "Export…": "导出…", "Loading changes…": "正在加载改动…",
+     "Archived conversations": "已归档会话", "Search in the sidebar": "在侧栏中搜索",
+-    "Welcome to Freehand": "欢迎使用 Freehand", "Give the model a freehand.": "让模型放手去做。",
++    "Welcome to Freehand DG": "欢迎使用 Freehand DG", "Give the model a freehand.": "让模型放手去做。",
+     "Your model. Your files. Room to get things done.": "用你选择的模型，在你的文件里，把想法变成成果。",
+     "Local file": "本地文件", "Attached files": "附件",
+     "Add images or files (or paste, or drop them here)": "添加图片或文件（也可以粘贴或拖入）",
+@@ -190,7 +190,7 @@
+     "queue until the current turn finishes": "排队，当前任务完成后发送",
+     "Esc stops the model · Enter steers it as it works": "Esc 停止模型 · Enter 在其工作时引导它",
+     "Esc stops the model · Enter queues a message for its next step": "Esc 停止模型 · Enter 为下一步排队一条消息",
+-    "Working in another Freehand window or terminal: followed here as it goes": "正在另一个 Freehand 窗口或终端中工作：这里同步显示",
++    "Working in another Freehand DG window or terminal: followed here as it goes": "正在另一个 Freehand DG 窗口或终端中工作：这里同步显示",
+     "Stopping…": "正在停止…",
+     "Working": "工作中",
+     "Worked": "已完成",
 @@ -237,6 +237,8 @@
    };
    // strings with a number or a name in them
@@ -4957,7 +5703,117 @@ index 96642a7e320d8be130194be3dc6a74f7a2f57758..2c74b77bb2f660534e490e9a36b22577
      return null;
    };
    Object.assign(zh, { "No conversations yet": "还没有会话", "No sessions yet": "还没有会话", "High": "高",
-@@ -522,14 +539,16 @@
+@@ -280,8 +297,8 @@
+     "Add a key or sign in under Settings → Models.": "请前往 设置 → 模型 添加密钥或登录。",
+     "This service does not list its models. Type a model's name to use it.":
+       "该服务没有提供模型列表。输入模型名称即可使用。",
+-    "Kept in auth.json in Freehand's home, readable by your account only. A key is never shown again once saved.":
+-      "保存在 Freehand 主目录的 auth.json 中，仅你的系统账户可读。密钥保存后不会再次显示。",
++    "Kept in auth.json in Freehand DG's home, readable by your account only. A key is never shown again once saved.":
++      "保存在 Freehand DG 主目录的 auth.json 中，仅你的系统账户可读。密钥保存后不会再次显示。",
+     "Your ChatGPT plan": "你的 ChatGPT 订阅", "Continue with ChatGPT": "使用 ChatGPT 登录",
+     "Add a key": "添加密钥", "Hide other providers": "收起其他服务商", "saved": "已保存",
+     "The model's thinking": "模型的思考过程",
+@@ -294,7 +311,7 @@
+     "This browser cannot show notifications.": "这个浏览器无法显示通知。",
+     "Nothing spent in this period.": "这段时间没有花费。",
+     "Open in editor": "在编辑器中打开",
+-    "Automatic compaction": "自动压缩", "Choose how Freehand looks and works.": "选择 Freehand 的外观与操作方式。",
++    "Automatic compaction": "自动压缩", "Choose how Freehand DG looks and works.": "选择 Freehand DG 的外观与操作方式。",
+     "Select a shortcut and press new keys. Esc cancels.": "选中一个快捷键后按下新的按键，Esc 取消。",
+     "Terminal drawer": "终端抽屉", "Side panel": "侧边面板",
+     ["Defaults for new conversations. Existing conversations keep their configuration. Keys stay in Account "
+@@ -338,31 +355,31 @@
+   });
+   // the first things a new person meets: connecting a model, and whether a folder is trusted
+   Object.assign(zh, {
+-    "Freehand talks to the model service you choose, with your own account or key.":
+-      "Freehand 直接连接你选择的模型服务，使用你自己的账户或密钥。",
++    "Freehand DG talks to the model service you choose, with your own account or key.":
++      "Freehand DG 直接连接你选择的模型服务，使用你自己的账户或密钥。",
+     "Connect a model to send this. Your message stays here until you do.": "连接一个模型后才能发送，消息会一直留在这里。",
+     "Use your ChatGPT plan": "使用你的 ChatGPT 订阅", "Paste an OpenAI API key": "粘贴 OpenAI API 密钥",
+     "Billed to your API account": "按你的 API 账户计费", "Paste an Anthropic API key": "粘贴 Anthropic API 密钥",
+     "Claude models": "Claude 系列模型", "Other providers": "其他服务商", "More services": "更多服务", "API key": "API 密钥",
+     "Pick the service you have an account with to start.": "选择一个你有账户的服务开始。",
+-    "Freehand talks to the service directly, with your own account or key.":
+-      "Freehand 直接连接服务，使用你自己的账户或密钥。",
++    "Freehand DG talks to the service directly, with your own account or key.":
++      "Freehand DG 直接连接服务，使用你自己的账户或密钥。",
+     "DeepSeek, OpenRouter, Gemini, Kimi, Qwen…": "DeepSeek、OpenRouter、Gemini、Kimi、通义千问…",
+     "Do you trust the files in this folder?": "你信任这个文件夹里的文件吗？",
+     "Yes, I trust this folder": "是，我信任这个文件夹", "No": "否",
+     "Its AGENTS.md and project skills are loaded": "会加载其中的 AGENTS.md 和项目技能",
+     "Its AGENTS.md and project skills are left out": "不会加载其中的 AGENTS.md 和项目技能",
+-    ["Either way, commands run with your permissions: Freehand has no sandbox. Use a container for code you do not "
+-      + "trust."]: "无论如何选择，命令都以你的权限运行：Freehand 没有沙箱。不信任的代码请放在容器中运行。",
++    ["Either way, commands run with your permissions: Freehand DG has no sandbox. Use a container for code you do not "
++      + "trust."]: "无论如何选择，命令都以你的权限运行：Freehand DG 没有沙箱。不信任的代码请放在容器中运行。",
+     "Delete this session?": "删除这个会话？", "A title for this session.": "为这个会话起个标题。",
+   });
+   patterns.push(
+-    [new RegExp("^(.+)\\nEither way, commands run with your permissions: Freehand has no sandbox\\. "
++    [new RegExp("^(.+)\\nEither way, commands run with your permissions: Freehand DG has no sandbox\\. "
+       + "Use a container for code you do not trust\\.$"),
+-     "$1\n无论如何选择，命令都以你的权限运行：Freehand 没有沙箱。不信任的代码请放在容器中运行。"],
+-    [new RegExp("^“(.+)”\\nIt is moved to the trash folder in Freehand's home, not erased\\. "
++     "$1\n无论如何选择，命令都以你的权限运行：Freehand DG 没有沙箱。不信任的代码请放在容器中运行。"],
++    [new RegExp("^“(.+)”\\nIt is moved to the trash folder in Freehand DG's home, not erased\\. "
+       + "The files it changed stay as they are\\.$"),
+-     "“$1”\n它会被移到 Freehand 主目录的废纸篓，而不是被抹除。它改动过的文件保持原样。"],
++     "“$1”\n它会被移到 Freehand DG 主目录的废纸篓，而不是被抹除。它改动过的文件保持原样。"],
+   );
+   // what the foot of the page says after an action (said with a capital)
+   Object.assign(zh, {
+@@ -377,8 +394,8 @@
+       "部分附件添加失败。请先移除或重新添加失败的文件，再发送消息。",
+     "Requires a local file path": "需要本地文件路径",
+     "Paths inserted only — file contents are not attached": "仅插入了路径，文件内容没有作为附件",
+-    "This is the folder Freehand was opened in: it stays": "这是 Freehand 启动时所在的文件夹，会一直保留",
+-    "This session was deleted (moved to Freehand's trash folder)": "该会话已删除（已移入 Freehand 的废纸篓）",
++    "This is the folder Freehand DG was opened in: it stays": "这是 Freehand DG 启动时所在的文件夹，会一直保留",
++    "This session was deleted (moved to Freehand DG's trash folder)": "该会话已删除（已移入 Freehand DG 的废纸篓）",
+     "The sign-in could not start": "无法开始登录",
+     "Choose a unique modified shortcut. Editing and system shortcuts are reserved.":
+       "请选择一个未被占用、带修饰键的快捷键。编辑类和系统快捷键已被保留。",
+@@ -436,7 +453,7 @@
+       "重启本地服务后即可使用下一问建议。请停止并重新启动 freehand web，然后打开新的地址；仅刷新页面不会更新后端。",
+     "Applies after the current turn": "将在当前轮次结束后生效",
+     "This conversation and new ones": "当前会话及新会话",
+-    "How conversations behave, and when Freehand asks for your attention.": "会话如何运作，以及 Freehand 何时提醒你。",
++    "How conversations behave, and when Freehand DG asks for your attention.": "会话如何运作，以及 Freehand DG 何时提醒你。",
+     "Theme, type and spacing. The theme follows you to every window.": "主题、文字与间距。主题会同步到每个窗口。",
+     "Keys for what you do most. Choose one and press the new keys.": "常用操作的快捷键。点击后按下新的组合键。",
+     "The services that run your models. Keys stay on this computer.": "运行模型的服务。密钥只保存在这台电脑上。",
+@@ -447,12 +464,12 @@
+     "Instructions you keep for particular kinds of task, read by the model when one matches.":
+       "为特定任务准备的说明，任务匹配时模型会读取。",
+     "What your conversations cost, estimated from the tokens they used.": "根据用量估算的会话花费。",
+-    "Folders Freehand made so a conversation could work apart from your checkout.":
+-      "Freehand 为会话单独创建的工作目录，与你的检出互不干扰。",
++    "Folders Freehand DG made so a conversation could work apart from your checkout.":
++      "Freehand DG 为会话单独创建的工作目录，与你的检出互不干扰。",
+     "Deleted conversations, with their history, until you delete them for good.": "已删除的会话及其记录，直到你永久删除。",
+     "Defaults for new conversations: protocol, endpoint and limits.": "新会话的默认设置：协议、地址与限制。",
+-    "The model new conversations use, and how Freehand reaches it. Open conversations keep theirs.":
+-      "新会话使用的模型，以及 Freehand 如何连接它。已打开的会话保持不变。",
++    "The model new conversations use, and how Freehand DG reaches it. Open conversations keep theirs.":
++      "新会话使用的模型，以及 Freehand DG 如何连接它。已打开的会话保持不变。",
+     "Sign in or save a key once; every connection to that service uses it. Keys stay on this computer.":
+       "登录或保存一次密钥，连接该服务的所有连接都会使用它。密钥保存在本机。",
+     "Accounts and keys": "账户与密钥", "More providers": "更多服务商", "Fewer providers": "收起服务商",
+@@ -466,8 +483,8 @@
+     "Remove the saved key?": "移除已保存的密钥？", "key removed": "密钥已移除",
+     "Pick another service below with Make default. Conversations already open keep the one they started with.":
+       "可在下方用“设为默认”换一个服务。已打开的会话继续使用它开始时的服务。",
+-    "Keys are kept in auth.json in Freehand's home, readable by your account only, and never shown again once saved.":
+-      "密钥保存在 Freehand 目录的 auth.json 中，仅你的账户可读，保存后不会再显示。",
++    "Keys are kept in auth.json in Freehand DG's home, readable by your account only, and never shown again once saved.":
++      "密钥保存在 Freehand DG 目录的 auth.json 中，仅你的账户可读，保存后不会再显示。",
+     "As text, as a title you can open, or not at all":
+       "显示为文字、可展开的标题，或不显示",
+     "Open files in": "打开文件方式", "The editor that Open in editor uses": "“在编辑器中打开”使用的编辑器",
+@@ -522,14 +539,17 @@
        "尚未创建。写好 $1 后，模型会在每个会话开始时读取。"],
    );
    const originals = new WeakMap();
@@ -4970,13 +5826,14 @@ index 96642a7e320d8be130194be3dc6a74f7a2f57758..2c74b77bb2f660534e490e9a36b22577
    const roots = "#side,#head,#drawer,#dialog,dialog,.pop,#findbar,#dock,#notice,#toasts,.termdock,#log .welcome,"
      + "#log details.work > summary,#log .turn > summary,#log .retry-status,#log .transport-warning,"
 -    + "#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
-+    + "#log .dg-verdicts,#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
++    + "#log .dg-verdicts,#log .dg-receipt-title,#log .dg-metrics,#log .dg-receipt-reason,"
++    + "#log .dg-receipt-more > summary,#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
 +  // text this file wrote itself, in either language (so a node still in Chinese is not taken for new English in Hebrew)
 +  const ours = (value, source) => value === translate(source, "zh") || value === translate(source, "he");
    function update() {
      scheduled = false;
      for (const root of document.querySelectorAll(roots)) {
-@@ -538,11 +557,14 @@
+@@ -538,11 +558,14 @@
          const node = walker.currentNode;
          if (node.parentElement?.closest(excluded)) continue;
          let source = originals.get(node) || node.nodeValue;
@@ -4994,7 +5851,7 @@ index 96642a7e320d8be130194be3dc6a74f7a2f57758..2c74b77bb2f660534e490e9a36b22577
          if (node.nodeValue !== value) node.nodeValue = value;
        }
        for (const node of root.querySelectorAll("[placeholder],[aria-label],[title]")) {
-@@ -552,12 +574,18 @@
+@@ -552,12 +575,18 @@
            const now = node.getAttribute(key);
            let original = node.getAttribute(originalKey) || now;
            // set anew by the page since (a tooltip that says what is current): that is the original now
@@ -5016,7 +5873,7 @@ index 96642a7e320d8be130194be3dc6a74f7a2f57758..2c74b77bb2f660534e490e9a36b22577
          }
        }
      }
-@@ -568,7 +596,9 @@
+@@ -568,7 +597,9 @@
    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
    window.freehandLanguage = (value) => {
      language = value;
@@ -5028,15 +5885,19 @@ index 96642a7e320d8be130194be3dc6a74f7a2f57758..2c74b77bb2f660534e490e9a36b22577
 +  window.freehandI18n = { zh, patterns, hebrew, translate };
  })();
 diff --git a/src/freehand/web/index.html b/src/freehand/web/index.html
-index 3860cc32d9c125843b108e59edb0bac6dfe4edcf..ea87008c67ce4871c823d787bed34fe00ebaef98 100644
+index 3860cc3..0c5804e 100644
 --- a/src/freehand/web/index.html
 +++ b/src/freehand/web/index.html
-@@ -6,11 +6,14 @@
+@@ -4,13 +4,16 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="color-scheme" content="light dark">
- <title>Freehand</title>
+-<title>Freehand</title>
++<title>Freehand DG</title>
  <script src="/auth.js"></script>
+-<link rel="icon" type="image/svg+xml" href="favicon.svg">
 +<script src="/direction.js"></script>
- <link rel="icon" type="image/svg+xml" href="favicon.svg">
++<link rel="icon" type="image/svg+xml" href="freehand-dg.svg">
  <link rel="stylesheet" href="/app.css">
  <link rel="stylesheet" href="/workbench.css">
  <link rel="stylesheet" href="/panels.css">
@@ -5046,7 +5907,18 @@ index 3860cc32d9c125843b108e59edb0bac6dfe4edcf..ea87008c67ce4871c823d787bed34fe0
  </head>
  <body>
  <script src="/pen.js"></script>
-@@ -114,6 +117,8 @@
+@@ -21,8 +24,8 @@
+     <div class="drag"></div>
+     <div class="brand">
+       <span class="logo">
+-        <img class="on-light" src="logo-on-light.svg" alt="Freehand">
+-        <img class="on-dark" src="logo-on-dark.svg" alt="Freehand">
++        <img class="on-light" src="freehand-dg-on-light.svg" alt="Freehand DG">
++        <img class="on-dark" src="freehand-dg-on-dark.svg" alt="Freehand DG">
+       </span>
+       <span class="brand-tools">
+         <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
+@@ -114,10 +117,19 @@
          <div class="bar">
            <button id="attach" class="icon" type="button" title="Add images or files (or paste, or drop them here)"
                    aria-label="Attach images or files"></button>
@@ -5054,8 +5926,19 @@ index 3860cc32d9c125843b108e59edb0bac6dfe4edcf..ea87008c67ce4871c823d787bed34fe0
 +                  aria-controls="dialog" aria-expanded="false" title="Delivery Guard command help" aria-label="Delivery Guard command help"><span><bdi>Delivery Guard</bdi></span></button>
            <span class="grow"></span>
            <button id="model" class="chip" type="button" title="Model and reasoning effort" hidden></button>
++          <span id="dg-route" class="dg-route" role="status">Regular chat</span>
            <button id="send" class="round" type="submit" title="Send (Enter)"></button>
-@@ -140,9 +145,11 @@
+         </div>
++        <p id="dg-route-note" class="dg-route-note" hidden></p>
++        <details id="dg-outgoing" class="dg-outgoing" hidden>
++          <summary>Outgoing text preview</summary>
++          <p id="dg-preview-limits"></p><p id="dg-preview-scope"></p>
++          <pre id="dg-preview-body" dir="auto"></pre>
++        </details>
+       </form>
+       <div id="hint"></div>
+     </div>
+@@ -140,9 +152,11 @@
  <script src="/state.js"></script>
  <script src="/app.js"></script>
  <script src="/suggestions.js"></script>
@@ -5068,7 +5951,7 @@ index 3860cc32d9c125843b108e59edb0bac6dfe4edcf..ea87008c67ce4871c823d787bed34fe0
  </body>
  </html>
 diff --git a/src/freehand/web/panels.css b/src/freehand/web/panels.css
-index bb151efff294323f8cad8008bb5e92b049c9d673..a60f1090221a872829fb40f60e032fe0636c739d 100644
+index bb151ef..a60f109 100644
 --- a/src/freehand/web/panels.css
 +++ b/src/freehand/web/panels.css
 @@ -27,7 +27,7 @@
@@ -5154,7 +6037,7 @@ index bb151efff294323f8cad8008bb5e92b049c9d673..a60f1090221a872829fb40f60e032fe0
    height: 42px; padding: 4px 10px; border-bottom: 1px solid var(--hair); }
  .preview-toolbar .icon { flex: none; width: 28px; height: 28px; color: var(--muted); }
 diff --git a/src/freehand/web/panels.js b/src/freehand/web/panels.js
-index e4e6ba218ded77d798363ae530bca304aa552e65..10acb22cb925e84addd326d8311592bfd70104f0 100644
+index e4e6ba2..2d8cae7 100644
 --- a/src/freehand/web/panels.js
 +++ b/src/freehand/web/panels.js
 @@ -3,7 +3,8 @@
@@ -5181,6 +6064,17 @@ index e4e6ba218ded77d798363ae530bca304aa552e65..10acb22cb925e84addd326d8311592bf
      const label = view.changes?.label;
      row.title = tr(`What the files changed ${since(label)}`,
        label ? `自“${label}”以来的文件改动` : "自上一条消息以来的文件改动");
+@@ -263,8 +267,8 @@
+       row.append(cancel, save);
+       box.append(el("h2", "", tr("Project scripts", "项目脚本")), el("p", "", tr("Commands you run often in this "
+         + "project. Run starts one in a terminal of the conversation's folder; nothing is sent to the model. They are "
+-        + "kept in your Freehand settings, not in the repository.", "此项目中常用的命令。点击“运行”会在会话目录的终端中启动，"
+-        + "不会发送给模型。保存在你的 Freehand 设置中，而不是仓库里。")), list, add, row);
++        + "kept in your Freehand DG settings, not in the repository.", "此项目中常用的命令。点击“运行”会在会话目录的终端中启动，"
++        + "不会发送给模型。保存在你的 Freehand DG 设置中，而不是仓库里。")), list, add, row);
+       if (!items.length) items.push({ name: "", command: "", setup: false });
+       draw();
+     }, "wide scripts");
 @@ -283,7 +287,7 @@
    // ---- the branch, under the message --------------------------------------------------------------------------------
    const branchChip = button("chip branch", "");
@@ -5190,8 +6084,127 @@ index e4e6ba218ded77d798363ae530bca304aa552e65..10acb22cb925e84addd326d8311592bf
    function drawBranch() {
      const s = summary;
      const next = view.session ? null : view.nextWorktree;
+diff --git a/src/freehand/web/splash.js b/src/freehand/web/splash.js
+index 2419ed5..c5fe99c 100644
+--- a/src/freehand/web/splash.js
++++ b/src/freehand/web/splash.js
+@@ -2,6 +2,51 @@
+    it, one pen stroke from the tail to the end of the bar, the name is wiped in beside it, and the whole logo then
+    flies to the sidebar's logo and becomes it. Once per window: a reload in the same tab goes straight to the app.
+    A click or a key cuts it short. */
++/* One continuous ink-to-Ribbon handoff, shared by startup and new-conversation.
++   Match both centers and dimensions while the marks travel; the handwritten F leans into
++   the Ribbon while the incoming F eases out of a matching counter-tilt. The shield follows.
++   Only the transient SVG copies are changed; the approved still logo remains byte-for-byte. */
++window.freehandDGMarkMotion = function (mark, ribbon) {
++  const box = mark.getBBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
++  const paths = [...ribbon.querySelectorAll("g > path")];
++  const bounds = paths.slice(0, 3).map(p => {
++    const b = p.getBBox(), pad = Number(p.getAttribute("stroke-width")) / 2;
++    return { left: b.x - pad, right: b.x + b.width + pad, top: b.y - pad, bottom: b.y + b.height + pad };
++  });
++  const left = Math.min(...bounds.map(b => b.left)), right = Math.max(...bounds.map(b => b.right));
++  const top = Math.min(...bounds.map(b => b.top)), bottom = Math.max(...bounds.map(b => b.bottom));
++  const vb = ribbon.viewBox.baseVal, ratio = ribbon.width.baseVal.value / vb.width;
++  const tx = ribbon.x.baseVal.value + ((left + right) / 2 - vb.x) * ratio;
++  const ty = ribbon.y.baseVal.value + ((top + bottom) / 2 - vb.y) * ratio;
++  const sx = (right - left) * ratio / box.width, sy = (bottom - top) * ratio / box.height;
++  const wrap = document.createElementNS(ribbon.namespaceURI, "g");
++  wrap.setAttribute("class", "dg-moving-ribbon");
++  ribbon.before(wrap); wrap.append(ribbon);
++  const shield = document.createElementNS(ribbon.namespaceURI, "g");
++  shield.setAttribute("class", "dg-motion-shield");
++  paths[3].before(shield);
++  shield.append(...paths.slice(3));
++  const sb = shield.getBBox(), scx = sb.x + sb.width / 2, scy = sb.y + sb.height / 2;
++  const lerp = (a,b,k) => a + (b-a)*k;
++  const smooth = k => k*k*(3-2*k);
++  const n = x => x.toFixed(5);
++  return (legacy, sh, progress, dx, dy, grow) => {
++    const blend = smooth(progress), turn = 13 * blend;
++    const x = lerp(tx, cx + dx, sh), y = lerp(ty, cy + dy, sh);
++    const xs = lerp(sx, grow, sh), ys = lerp(sy, grow, sh);
++    const move = `translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${n(xs)} ${n(ys)}) translate(${n(-cx)} ${n(-cy)})`;
++    for (const node of legacy) node.setAttribute("transform", move);
++    // At the end this matrix is exactly the identity. No geometry changes when the image takes over.
++    if (sh === 0 && progress === 1) wrap.removeAttribute("transform");
++    else wrap.setAttribute("transform", `translate(${n(x)} ${n(y)}) rotate(${n(turn-13)}) scale(${n(xs/sx)} ${n(ys/sy)}) translate(${n(-tx)} ${n(-ty)})`);
++    const reveal = smooth(Math.min(1, Math.max(0,(progress-.30)/.70)));
++    shield.style.opacity = reveal.toFixed(3);
++    if (reveal === 1) shield.removeAttribute("transform");
++    else shield.setAttribute("transform", `translate(${n(scx)} ${n(scy)}) scale(${n(lerp(.80,1,reveal))}) translate(${n(-scx)} ${n(-scy)})`);
++    return blend;
++  };
++};
++
+ (function splash() {
+   "use strict";
+   const KEY = "freehand.splashed";
+@@ -36,11 +81,21 @@
+   // milliseconds, after the film's 28.0 to 31.0 s, then the flight to the sidebar
+   const T = { draw: [100, 1600], shift: [1300, 2600], word: [1700, 3000], move: [3300, 4150] };
+ 
+-  fetch("/splash.svg").then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status)))).then((src) => {
++  const load = (url) => fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))));
++  Promise.all([load("/splash.svg"), load("/freehand-dg-on-light.svg")]).then(([src, brandSrc]) => {
+     overlay.innerHTML = src;
+     const svg = overlay.querySelector("svg"), mark = svg.querySelector(".mark"), word = svg.querySelector(".word");
+     const markPaths = [...mark.querySelectorAll("path")], wordPath = word.querySelector("path");
+     const MARK_D = markPaths[0].getAttribute("d");
++    // End the original pen choreography on the exact DG wordmark that the sidebar will display.
++    const brand = new DOMParser().parseFromString(brandSrc, "image/svg+xml").documentElement;
++    for (const attr of ["viewBox", "width", "height"]) svg.setAttribute(attr, brand.getAttribute(attr));
++    const finalMark = document.createElementNS(svg.namespaceURI, "g");
++    finalMark.setAttribute("class", "dg-splash-final");
++    for (const child of brand.children) finalMark.append(document.importNode(child, true));
++    finalMark.style.opacity = "0";
++    svg.append(finalMark);
++    const finalWord = finalMark.querySelector(".dg-original-word"), suffix = finalMark.querySelector(".dg-suffix");
+     // the name is uncovered from the left by a soft edge, as in the film
+     const defs = svg.querySelector("defs");
+     defs.insertAdjacentHTML("beforeend",
+@@ -63,6 +118,7 @@
+     // While it is written the mark stands alone in the middle, larger; it then steps aside for the name.
+     const box = mark.getBBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+     const vb = svg.viewBox.baseVal, DX = vb.x + vb.width / 2 - cx, DY = 23.8, GROW = 1.34;
++    const morph = window.freehandDGMarkMotion(mark, finalMark.querySelector(".dg-ribbon"));
+     /* The name in the ink of the logo for the theme the page is in, the one the sidebar's logo has too, looked at every
+        frame: the theme can be put on the page after the animation has begun (a page that came without it), and the
+        background, a variable of the theme, changes with it at once. */
+@@ -75,6 +131,9 @@
+       painted = c;
+       wordPath.setAttribute("fill", c);
+       wordPath.setAttribute("stroke", c);
++      finalWord.setAttribute("fill", c);
++      finalWord.setAttribute("stroke", c);
++      suffix.setAttribute("fill", c);
+     }
+     let flight = null;  // where the sidebar's logo is, measured once the flight starts
+ 
+@@ -95,14 +154,19 @@
+       ink();
+       drawMark(io3(seg(t, ...T.draw)));
+       const sh = 1 - io3(seg(t, ...T.shift));
+-      mark.setAttribute("transform", `translate(${(DX * sh).toFixed(2)} ${(DY * sh).toFixed(2)}) ` +
+-        `translate(${cx} ${cy}) scale(${lerp(1, GROW, sh).toFixed(4)}) translate(${-cx} ${-cy})`);
++      const branded = morph([mark], sh, seg(t, T.draw[1], T.word[1]), DX, DY, GROW);
+       const kw = out3(seg(t, ...T.word));
+       word.style.opacity = seg(t, T.word[0], T.word[0] + 400).toFixed(3);
+       word.setAttribute("transform", `translate(${((1 - kw) * -23).toFixed(2)} 0)`);
+       const edge = lerp(205, 935, kw);  // from just before the name to past its end, the soft edge 32 units wide
+       wipe.setAttribute("x1", (edge - 32).toFixed(1));
+       wipe.setAttribute("x2", edge.toFixed(1));
++      // The F changes as it travels, not after it has stopped. Keep the original name wipe separate.
++      const nameFade = io3(seg(t, T.shift[1], T.move[0]));
++      finalMark.style.opacity = branded.toFixed(3);
++      mark.style.opacity = (1 - branded).toFixed(3);
++      finalWord.style.opacity = suffix.style.opacity = (branded ? Math.min(1,nameFade/branded) : 0).toFixed(3);
++      word.style.opacity = (Number(word.style.opacity) * (1 - nameFade)).toFixed(3);
+ 
+       if (t >= T.move[0]) {
+         if (!flight) {
 diff --git a/src/freehand/web/suggestions.js b/src/freehand/web/suggestions.js
-index 5a1d7cec7ac59ea0390d431f7b8773a0911c28a0..81c9da8887615c6ba0d240a23b3384e4677cb6b6 100644
+index 5a1d7ce..81c9da8 100644
 --- a/src/freehand/web/suggestions.js
 +++ b/src/freehand/web/suggestions.js
 @@ -1,7 +1,7 @@
@@ -5220,8 +6233,91 @@ index 5a1d7cec7ac59ea0390d431f7b8773a0911c28a0..81c9da8887615c6ba0d240a23b3384e4
      input.placeholder = "";
      input.setAttribute("aria-describedby", "next-question-text");
    };
+diff --git a/src/freehand/web/welcome-motion.js b/src/freehand/web/welcome-motion.js
+index 70804ac..7cd0f91 100644
+--- a/src/freehand/web/welcome-motion.js
++++ b/src/freehand/web/welcome-motion.js
+@@ -66,7 +66,7 @@
+      That outline is thinner than the logo's own mark and lies wholly inside it; the logo's mark comes up over it
+      while the logo steps aside, so the drawing ends as the page's image and nothing changes when the image takes its
+      place. */
+-  function logo(svg, tag, logoMark) {
++  function logo(svg, tag, logoMark, branding) {
+     const mark = svg.querySelector(".mark"), word = svg.querySelector(".word");
+     const markPaths = [...mark.querySelectorAll("path")], wordPath = word.querySelector("path");
+     const pen = window.freehandPen(markPaths[0]);
+@@ -75,9 +75,27 @@
+     still.setAttribute("class", "mark-still");
+     still.style.opacity = "0";
+     mark.after(still);
++    // Keep the upstream stroke and static mark as-is, then crossfade to the owner's Ribbon.
++    const oldMark = document.createElementNS(svg.namespaceURI, "g");
++    oldMark.setAttribute("class", "dg-legacy-mark");
++    mark.before(oldMark);
++    oldMark.append(mark, still);
++    const ribbon = branding.querySelector(".dg-ribbon").cloneNode(true);
++    const ids = new Map([...ribbon.querySelectorAll("[id]")].map(n => [n.id, tag + n.id]));
++    for (const n of ribbon.querySelectorAll("*")) {
++      if (n.id) n.id = ids.get(n.id);
++      for (const attr of [...n.attributes]) {
++        const next = attr.value.replace(/url\(#([^)]*)\)/g, (m, id) => ids.has(id) ? "url(#" + ids.get(id) + ")" : m);
++        if (next !== attr.value) n.setAttribute(attr.name, next);
++      }
++    }
++    oldMark.after(ribbon);
++    const suffix = branding.querySelector(".dg-suffix").cloneNode(true);
++    word.after(suffix);
+     const name = wiper(svg, tag, word, 150, 820, 205, 935);  // the opening animation's own numbers
+     const b = mark.getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+     const vb = svg.viewBox.baseVal, DX = vb.x + vb.width / 2 - cx, DY = 23.8, GROW = 1.34;
++    const morph = window.freehandDGMarkMotion(still, ribbon);
+     const dark = matchMedia("(prefers-color-scheme: dark)");
+     let penK = -1;
+     return (t) => {
+@@ -85,6 +103,7 @@
+         ? "rgb(245,245,242)" : "rgb(11,11,12)";
+       wordPath.setAttribute("fill", ink);
+       wordPath.setAttribute("stroke", ink);
++      suffix.setAttribute("fill", ink);
+       const k = io3(seg(t, ...T.draw));
+       if (k !== penK) {
+         penK = k;
+@@ -93,10 +112,11 @@
+       }
+       still.style.opacity = io3(seg(t, ...T.still)).toFixed(3);
+       const sh = 1 - io3(seg(t, ...T.shift));
+-      const move = `translate(${(DX * sh).toFixed(2)} ${(DY * sh).toFixed(2)}) ` +
+-        `translate(${cx} ${cy}) scale(${lerp(1, GROW, sh).toFixed(4)}) translate(${-cx} ${-cy})`;
+-      mark.setAttribute("transform", move);
+-      still.setAttribute("transform", move);
++      // Begin the turn as soon as the pen has finished, and settle before replacing the overlay.
++      const brandFade = morph([mark, still], sh, seg(t, T.draw[1], T.word[1] - 150), DX, DY, GROW);
++      oldMark.style.opacity = (1 - brandFade).toFixed(3);
++      ribbon.style.opacity = brandFade.toFixed(3);
++      suffix.style.opacity = io3(seg(t, T.shift[1], T.word[1]-150)).toFixed(3);
+       name(out3(seg(t, ...T.word)), seg(t, T.word[0], T.word[0] + 350), 32, 23);
+     };
+   }
+@@ -129,11 +149,14 @@
+     };
+     const end = tagline ? T.line[1] : Math.max(T.word[1], T.still[1]);
+     setTimeout(settle, end + 4000);  // whatever goes wrong, the page is never left without its logo
+-    Promise.all([load("/splash.svg"), load("/logo-on-light.svg"), tagline ? load("/welcome-tagline.svg") : null])
+-      .then(([logoSrc, stillSrc, lineSrc]) => {
++    Promise.all([load("/splash.svg"), load("/logo-on-light.svg"), load("/freehand-dg-on-light.svg"), tagline ? load("/welcome-tagline.svg") : null])
++      .then(([logoSrc, stillSrc, dgSrc, lineSrc]) => {
+         if (over || !box.isConnected) return settle();
+         const logoMark = stillSrc.match(/<path[^>]* d="([^"]+)"/)[1];  // the first path of the logo is its mark
+-        const a = overlay(logoSrc, brand), steps = [logo(a.svg, a.tag, logoMark)];
++        const branding = new DOMParser().parseFromString(dgSrc, "image/svg+xml").documentElement;
++        const a = overlay(logoSrc, brand);
++        for (const attr of ["viewBox", "width", "height"]) a.svg.setAttribute(attr, branding.getAttribute(attr));
++        const steps = [logo(a.svg, a.tag, logoMark, branding)];
+         if (lineSrc) {
+           const b = overlay(lineSrc, tagline);
+           steps.push(lettering(b.svg, b.tag));
 diff --git a/src/freehand/web/workbench.css b/src/freehand/web/workbench.css
-index 39e23c137c0d1ab87afba4ce56b00597af332677..b84e91183fba379a767f3a35636895bd0ab8048f 100644
+index 39e23c1..dbddd02 100644
 --- a/src/freehand/web/workbench.css
 +++ b/src/freehand/web/workbench.css
 @@ -5,7 +5,7 @@
@@ -5309,7 +6405,7 @@ index 39e23c137c0d1ab87afba4ce56b00597af332677..b84e91183fba379a767f3a35636895bd
    background: var(--hair); }
  .act-card:hover { background: var(--hover); }
  .act-card:hover::before, .act-card:hover + .act-card::before { opacity: 0; }
-@@ -187,3 +187,18 @@ dialog.settings .card.conn-sub .model-checklist-row input[type="checkbox"] { wid
+@@ -187,3 +187,22 @@ dialog.settings .card.conn-sub .model-checklist-row input[type="checkbox"] { wid
  dialog.settings .card.conn-sub .model-checklist-row .model-checklist-name { overflow-wrap: anywhere; }
  dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { color: var(--muted);
    font-size: 11.5px; flex: none; }
@@ -5328,8 +6424,12 @@ index 39e23c137c0d1ab87afba4ce56b00597af332677..b84e91183fba379a767f3a35636895bd
 +.wb-mcp-review p { margin: 6px 0; }
 +.wb-mcp-review p.warn { color: var(--amber); }
 +.workbench a.btn { text-decoration: none; display: inline-flex; align-items: center; }
++
++.dg-git-review .dg-review-requirement { width: 100%; resize: vertical; margin-block: 8px; }
++.dg-git-review .dg-review-diff { font-family: var(--mono); white-space: pre-wrap; text-align: start;
++  max-height: 38vh; overflow: auto; overflow-wrap: anywhere; padding: 8px; border: 1px solid var(--hair); }
 diff --git a/src/freehand/web/workbench.js b/src/freehand/web/workbench.js
-index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07f6057203 100644
+index 5bf6d03..c953270 100644
 --- a/src/freehand/web/workbench.js
 +++ b/src/freehand/web/workbench.js
 @@ -8,7 +8,9 @@
@@ -5343,8 +6443,11 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
    const label = (key) => { const s = sections.find((s) => s[0] === key); return tr(s[1], s[2]); };
    const defaultKeys = { new: "Mod+N", switcher: "Mod+K", settings: "Mod+,", sidebar: "Mod+B",
      files: "Alt+1", git: "Alt+2", terminal: "Mod+J", tasks: "Alt+4", health: "Alt+5", panel: "Mod+Alt+B" };
-@@ -25,7 +27,7 @@
+@@ -23,9 +25,10 @@
+   // a commit message being written outlives the Git panel being drawn again (a stage, an unstage, a refresh), one per
+   // repository; it is let go once committed
    const commitDrafts = new Map();
++  let gitSelection = null; // live selection only; session generation and repository bind it
    const filesAt = new Map();                          // the Files list's folder and options, per conversation
    // pages of the settings window (the workbench draws them there) and the settings tab each is on
 -  const settingsTab = { workspaces: "workspaces", usage: "usage", trash: "trash",
@@ -5352,7 +6455,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
      skills: "skills", appearance: "appearance", health: "about", compaction: "context", shortcuts: "shortcuts" };
    const button = (text, run, cls = "") => {
      const node = el("button", "btn " + cls, text);
-@@ -188,6 +190,31 @@
+@@ -188,6 +191,31 @@
      return node;
    };
    const danger = (title, detail, action = "Continue") => confirmDialog(title, detail, action, { danger: true });
@@ -5384,29 +6487,176 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
    // Settings overlays a still-usable drawer; each surface owns its attached body independently.
    const active = (body) => body.isConnected
      && (!body.closest("dialog") || body.closest("dialog").open)
-@@ -672,15 +699,37 @@
+@@ -338,13 +366,13 @@
+           steps.append(button(tr("Install Codex CLI…", "安装 Codex CLI…"), async () => {
+             // the button only asks; what will run is spelled out, and nothing runs until the person agrees
+             const yes = await confirmDialog(tr("Install the Codex CLI?", "安装 Codex CLI？"),
+-              tr(`Freehand will run “${item.install}” on this computer. That downloads OpenAI's Codex command-line `
++              tr(`Freehand DG will run “${item.install}” on this computer. That downloads OpenAI's Codex command-line `
+                 + "program from the npm registry and installs it for your user account, next to your other global "
+-                + "npm programs. Nothing else is changed, and Freehand does not read Codex's sign-in. Afterwards, "
++                + "npm programs. Nothing else is changed, and Freehand DG does not read Codex's sign-in. Afterwards, "
+                 + `run “${item.login}” in a terminal to sign in. You can remove it later with `
+                 + "“npm uninstall -g @openai/codex”.",
+-              `Freehand 将在这台电脑上运行“${item.install}”：从 npm 仓库下载 OpenAI 的 Codex 命令行程序，并安装到`
+-                + "你的用户账号下（与其他全局 npm 程序放在一起）。不会改动其他内容，Freehand 也不会读取 Codex 的登录"
++              `Freehand DG 将在这台电脑上运行“${item.install}”：从 npm 仓库下载 OpenAI 的 Codex 命令行程序，并安装到`
++                + "你的用户账号下（与其他全局 npm 程序放在一起）。不会改动其他内容，Freehand DG 也不会读取 Codex 的登录"
+                 + `信息。安装后请在终端运行“${item.login}”登录。之后可用“npm uninstall -g @openai/codex”卸载。`),
+               tr("Install", "安装"));
+             if (!yes) return;
+@@ -517,7 +545,7 @@
+           popMenu(anchor, [f.name, ["Open", () => { folder = f.path; guard(load)(); }],
+             ["Open in editor", () => editor(f.path, 1, sid)], "-", ["Copy path", () => copy(f.path, "path copied")]]);
+         } else {
+-          const extra = [["Save as…", () => saveAs(f.path, sid)], ["Feedback", () => feedback(f.path)]];
++          const extra = [["Save a copy…", () => saveAs(f.path, sid)], ["Feedback", () => feedback(f.path)]];
+           void fileMenu(anchor, sid, f.path, extra);
+         }
+       };
+@@ -577,7 +605,7 @@
+       };
+       search.addEventListener("input", render);
+       const promote = async () => {
+-        const destination = await askText("Move to project", "Choose a new absolute project folder. Files will be "
++        const destination = await askText("Copy or move to project", "Choose a new absolute project folder. Files will be "
+           + "copied or moved there. You will choose how to preserve the original files next.");
+         if (!destination) return;
+         const mode = await openDialog((box, done) => {
+@@ -615,7 +643,7 @@
+         "-",
+         [tr("Open working folder", "打开工作文件夹"), () => post("open-folder", {}, sid)],
+         [tr("Open in editor", "在编辑器中打开"), () => editor(".", 1, sid)],
+-        [tr("Move to project…", "迁移到项目…"), guard(promote)],
++        [tr("Copy or move to project…", "复制或迁移到项目…"), guard(promote)],
+       ]));
+       const bar = row(bread, tools);
+       bar.classList.add("files-bar");
+@@ -623,8 +651,13 @@
+       await load();
+     },
+     async git(body, sid) {
++      const generation = sessionLoad;
++      const current = () => active(body) && view.session === sid && sessionLoad === generation;
+       const data = await request("git", {}, sid);
+-      if (!active(body)) return;
++      if (!current()) return;
++      const same = gitSelection?.session === sid && gitSelection?.generation === generation
++        && gitSelection?.root === data.root;
++      if (!same) gitSelection = null;
+       const content = el("div", "git-content"), tabs = el("div", "wb-tabs");
+       const refresh = () => open("git");
+       const op = async (action, extra = {}) => {
+@@ -672,20 +705,130 @@
            selection.hidden = true;
            selection.classList.add("git-selection");
            patch.tabIndex = 0;
 -          const detail = el("div", "wb-review"), selected = { path: "", staged: false };
 +          const detail = el("div", "wb-review");
 +          let latestDiff = 0;
++          const reviewSelected = async (file, staged, initial) => {
++            const selection = gitSelection;
++            const valid = () => current() && gitSelection === selection;
++            const untracked = file.index === "?";
++            const eligible = (diff) => diff && !diff.binary && !diff.cut && diff.patch
++              && !/^Binary files |^GIT binary patch/m.test(diff.patch) && !file.unchecked;
++            if (!eligible(initial)) throw new Error(tr("Select an available, complete text diff."));
++            // Compare exactly the selected side, rather than collecting a new set of unrelated changes.
++            const reread = async () => {
++              if (!valid()) throw new Error(tr("Selected change is no longer available."));
++              const latest = await request("git", {}, sid);
++              const found = latest.files.find(f => f.path === file.path);
++              if (!valid() || latest.root !== data.root || !found || found.unchecked
++                  || (found.index === "?") !== untracked || (staged && (found.index === " " || found.index === "?")))
++                throw new Error(tr("Selected change is no longer available."));
++              const diff = await request("git-diff", { path: found.path, staged: staged ? "1" : "0",
++                untracked: untracked ? "1" : "0" }, sid);
++              if (!valid() || !eligible(diff) || diff.patch !== initial.patch)
++                throw new Error(tr("The selected diff changed. Refresh and select it again."));
++            };
++            const header = "/adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents";
++            const empty = () => !input.value && !view.images.length && !view.files.length
++              && !attachmentReads.some(r => r.key === draftKey()) && !view.sending && !atWork(view.state)
++              && !view.waiting.length && !view.shelling && !view.editing && !view.opening && !input.disabled && !input.readOnly;
++            const chosen = await openDialog((box, done) => {
++              const requirement = el("textarea", "dg-review-requirement");
++              requirement.placeholder = tr("Describe the requirement");
++              requirement.setAttribute("aria-label", tr("Describe the requirement"));
++              requirement.rows = 3;
++              const preview = el("pre", "dg-review-diff", initial.patch);
++              preview.dir = "ltr";
++              const scope = el("p", "lede", tr("Fixed host instructions are included. No prior chat, project prompts or attachments."));
++              const result = el("p", "lede");
++              result.setAttribute("role", "status");
++              const body = () => requirement.value.trim() + "\n\n" + initial.patch;
++              const command = () => header + "\n" + body();
++              let attempt = 0;
++              const copy = button("Copy command", async () => {
++                await reread();
++                await navigator.clipboard.writeText(command());
++                result.textContent = tr("Example copied.");
++              });
++              const submit = button("Send Review", async () => {
++                const draft = command();
++                await reread();
++                if (!empty()) throw new Error(tr("Keep your existing draft. Copy the command into an empty conversation."));
++                const route = await api("/api/delivery-guard-preview", { ...routeInput(), text: draft });
++                if (!valid() || !empty() || command() !== draft || route.route !== "REVIEW")
++                  throw new Error(route.reason || tr("Guarded route could not be validated. Your draft was kept."));
++                await reread();
++                if (!empty() || command() !== draft)
++                  throw new Error(tr("Keep your existing draft. Copy the command into an empty conversation."));
++                done(draft);
++              }, "ink");
++              const update = async () => {
++                const revision = ++attempt;
++                copy.disabled = !requirement.value.trim() || !valid();
++                submit.disabled = true;
++                if (copy.disabled) { result.textContent = ""; return; }
++                const got = await api("/api/delivery-guard-preview", { ...routeInput(), text: command() })
++                  .catch(error => ({ route: "HOLD", reason: error.message }));
++                if (revision !== attempt || !box.isConnected || !dialog.open || !valid()) return;
++                result.textContent = got.route === "REVIEW"
++                  ? [got.connection, got.model, "30s · 1", tr("No tools or subagents")].filter(Boolean).join(" · ")
++                  : got.reason || tr("Guarded route could not be validated. Your draft was kept.");
++                submit.disabled = got.route !== "REVIEW" || !empty();
++              };
++              requirement.addEventListener("input", () => { void update(); });
++              box.append(el("h2", "", tr("Review selected diff with Delivery Guard")),
++                el("p", "lede", file.path + " · " + tr(staged ? "Staged" : "Working tree")), scope,
++                requirement, preview, result, row(button("Cancel", () => done(null)), copy, submit));
++              if (!empty()) box.append(text(tr("Keep your existing draft. Copy the command into an empty conversation.")));
++              void update();
++            }, "wide dg-git-review");
++            if (chosen && valid() && empty()) {
++              setInput(chosen); grow(); keepDraft(); saveDrafts();
++              await send();
++            }
++          };
            const show = async (file, staged) => {
 -            selected.path = file.path; selected.staged = staged;
 -            const diff = await request("git-diff", { path: file.path, staged: staged ? "1" : "0",
 -              untracked: file.index === "?" ? "1" : "0" }, sid);
 -            if (!active(body)) return;
 +            // The opening selection and subsequent file or stage clicks can finish out of order.
++            if (!current()) return;
 +            const ticket = ++latestDiff;
++            gitSelection = { session: sid, generation, root: data.root, path: file.path, staged };
++            // Do not pair the old diff with the newly selected file while its response is pending.
++            list.querySelectorAll(".wb-row").forEach((r) => r.classList.remove("on"));
++            detail.replaceChildren(text(tr("Loading selected change…")));
 +            let diff;
 +            try {
 +              diff = await request("git-diff", { path: file.path, staged: staged ? "1" : "0",
 +                untracked: file.index === "?" ? "1" : "0" }, sid);
 +            } catch (error) {
-+              if (ticket === latestDiff && active(detail)) throw error;
++              if (ticket === latestDiff && current() && active(detail)) {
++                detail.replaceChildren(text(error.message, "wb-error"));
++                throw error;
++              }
 +              return;
 +            }
-+            if (ticket !== latestDiff || !active(detail)) return;
++            if (ticket !== latestDiff || !current() || !active(detail)) return;
              // coloured as the conversation's diffs are, and opened with the file rather than below the fold
 -            patch.innerHTML = diff.patch ? diffHtml(diff.patch) : "";
 -            if (!diff.patch) patch.textContent = tr("No textual difference.", "没有文本差异。");
@@ -5429,7 +6679,37 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
              if (diff.cut) patch.append(text(tr("Diff truncated", "差异已截断")));
              list.querySelectorAll(".wb-row").forEach((r) => r.classList.toggle("on", r.dataset.path === file.path));
              detail.replaceChildren(row(text(tr(staged ? "Staged" : "Working tree", staged ? "已暂存" : "工作目录")),
-@@ -1419,6 +1468,12 @@
+               button("Preview", () => previewFile(sid, data.root + "/" + file.path)),
+               button("Feedback", () => feedback(file.path)),
++              button("Review selected diff", () => reviewSelected(file, staged, diff)),
+               button("Editor", () => editor(data.root + "/" + file.path, 1, sid))), patch);
+           };
+           for (const f of data.files) {
+@@ -739,7 +882,13 @@
+             || ["AA", "DD"].includes(`${f.index}${f.worktree}`))) {
+             content.append(text("Resolve conflicting files in your editor, then stage."));
+           }
+-          if (data.files.length) show(data.files[0], false).catch(() => {});
++          if (gitSelection) {
++            const selected = data.files.find(f => f.path === gitSelection.path);
++            const staged = gitSelection.staged;
++            if (selected && (!staged || (selected.index !== " " && selected.index !== "?")))
++              show(selected, staged).catch(() => {});
++            else detail.replaceChildren(text(tr("Selected change is no longer available.")));
++          } else if (data.files.length) show(data.files[0], false).catch(() => {});
+         },
+         History() {
+           content.replaceChildren();
+@@ -827,7 +976,7 @@
+         const u = new URL(/^[a-z]+:\/\//i.test(typed) ? typed : `http://${typed}`);
+         if (!["http:", "https:"].includes(u.protocol) || !["127.0.0.1", "localhost"].includes(u.hostname)
+           || !u.port || u.username || u.password || u.port === location.port) throw new Error("Use a different local "
+-            + "development port, not Freehand's own service. Example: http://localhost:3000");
++            + "development port, not Freehand DG's own service. Example: http://localhost:3000");
+         address.value = typed;
+         // Cookies are host-scoped, not port-scoped. Never disclose this app's cookie to a development server.
+         u.hostname = location.hostname === "localhost" ? "127.0.0.1" : "localhost";
+@@ -1419,6 +1568,12 @@
          line.classList.add("open");
          return [line, ...details(p, isDefault)];
        };
@@ -5442,7 +6722,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
        const details = (p, isDefault) => {
          const rows = [];
          const sub = (title, detail, ...controls) => { const c = card(title, detail, ...controls);
-@@ -1431,15 +1486,14 @@
+@@ -1431,15 +1586,14 @@
                ? tr("Signed in with your Copilot subscription.", "已用你的 Copilot 订阅登录。")
                : tr("Requires the optional official SDK; uses your Copilot subscription.",
                  "需要安装可选的官方 SDK；使用你的 Copilot 订阅。"),
@@ -5460,7 +6740,29 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
            }
            // Vertex AI: Google's own tools keep the sign-in; there is no key to paste here
            if (p.config.auth === "google") return sub(tr("Google Cloud sign-in", "Google Cloud 登录"),
-@@ -2495,6 +2549,185 @@
+@@ -1863,10 +2017,10 @@
+         if (signin?.consent) {
+           // Copilot's runtime runs with its keychain off: the person agrees to a credential file before any device
+           // code is issued, instead of authorizing on GitHub and being refused afterwards.
+-          const ask = el("div", "card signin-consent", tr("Freehand runs the official Copilot runtime with its "
++          const ask = el("div", "card signin-consent", tr("Freehand DG runs the official Copilot runtime with its "
+             + "system keychain turned off, so your GitHub sign-in is kept in a file under "
+             + `${signin.consent} instead of the keychain.`,
+-            "Freehand 运行官方 Copilot 运行时时关闭了系统钥匙串，因此你的 GitHub 登录信息会保存在 "
++            "Freehand DG 运行官方 Copilot 运行时时关闭了系统钥匙串，因此你的 GitHub 登录信息会保存在 "
+             + `${signin.consent} 下的文件中，而不是钥匙串里。`));
+           ask.setAttribute("role", "group");
+           ask.append(actions("", button(tr("Cancel", "取消"), () => ask.remove()),
+@@ -2163,7 +2317,7 @@
+       provider.addEventListener("change", showTiers);
+       showTiers();
+       const connection = [
+-        card(tr("Protocol", "协议"), tr("How Freehand talks to the service", "Freehand 与服务通信的方式"), provider),
++        card(tr("Protocol", "协议"), tr("How Freehand DG talks to the service", "Freehand DG 与服务通信的方式"), provider),
+         entry("api_base", tr("Endpoint", "接口地址"), tr("Empty: the service's own. OpenAI APIs usually include /v1.",
+           "留空使用服务默认地址。OpenAI 兼容接口通常需要包含 /v1。"), "https://…"),
+         card(tr("Authentication", "认证方式"), tr("Automatic prefers ChatGPT on OpenAI's own endpoint. "
+@@ -2495,6 +2649,185 @@
        if (profile && !profile.id && profile.preset === "custom") body.querySelector("details").open = true;
        void refreshLimits();
      },
@@ -5474,13 +6776,13 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +      const nodes = [];
 +      const ghVersion = (data.gh.version || "").replace(/^gh version /, "").split(" ")[0];
 +      const ghCard = card("GitHub CLI (gh)", data.gh.path ? `${ghVersion || "installed"} · ${data.gh.path}`
-+        : "Not installed. Freehand signs in to GitHub with it, and the model can use it from bash.");
++        : "Not installed. Freehand DG signs in to GitHub with it, and the model can use it from bash.");
 +      const gitCard = card("Git for Windows", data.git.path ? `${(data.git.version || "").replace(/^git version /, "")}`
 +        + ` · ${data.git.path}${data.git.bash ? ` · bash: ${data.git.bash}` : ""}`
-+        : "Not installed. Freehand runs commands with its bash.exe, and Git with it.");
++        : "Not installed. Freehand DG runs commands with its bash.exe, and Git with it.");
 +      const install = (what, name) => button(`Install with winget…`, async () => {
 +        const command = `winget install --id ${what === "git" ? "Git.Git" : "GitHub.cli"} -e --source winget`;
-+        if (!await confirmDialog(`Install ${name}?`, "Freehand runs this hidden and shows its progress here. "
++        if (!await confirmDialog(`Install ${name}?`, "Freehand DG runs this hidden and shows its progress here. "
 +          + "Windows may ask for permission.", "Install", { extra: el("pre", "wb-command", command) })) return;
 +        const job = await post("github", { op: "install", what, confirm: true });
 +        follow(job, log, () => again());
@@ -5495,7 +6797,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +      const acct = data.account;
 +      if (acct.signed_in) {
 +        nodes.push(card(`Signed in as ${acct.user}`, `github.com${acct.protocol ? ` · Git over ${acct.protocol}` : ""}`
-+          + " · gh keeps the token, Freehand does not",
++          + " · gh keeps the token, Freehand DG does not",
 +          button("Set up Git credentials", async () => {
 +            const done = await post("github", { op: "setup-git" }); toast(done.detail || "Git set up");
 +          }),
@@ -5534,7 +6836,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +      mcpToggle.disabled = !data.mcp.enabled && (!acct.signed_in || data.mcp.taken);
 +      nodes.push(card("Add GitHub MCP server", data.mcp.taken ? `Another server is named ${data.mcp.name}; remove it under`
 +        + " MCP servers first." : `${data.mcp.url} as "${data.mcp.name}". Its token is asked of gh each time it is `
-+        + "called and never written to Freehand's settings. New conversations see it.", mcpToggle));
++        + "called and never written to Freehand DG's settings. New conversations see it.", mcpToggle));
 +      if (data.jobs.install) follow({ id: data.jobs.install, state: "running", lines: [] }, log, () => again());
 +      body.replaceChildren(...nodes, log);
 +    },
@@ -5551,7 +6853,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +        const found = await request("mcp-registry", { q: query.value.trim() });
 +        results.replaceChildren(...(found.servers.length ? found.servers.map((server) => {
 +          const row = card(server.title || server.name, `${server.name}${server.version ? ` ${server.version}` : ""}`
-+            + ` · ${server.kinds.join(", ") || "nothing Freehand can start"}${server.guessed ? " · guessed" : ""}`
++            + ` · ${server.kinds.join(", ") || "nothing Freehand DG can start"}${server.guessed ? " · guessed" : ""}`
 +            + (server.description ? ` — ${server.description}` : ""),
 +            button("Choose", () => choose(server.key)));
 +          return row;
@@ -5574,11 +6876,11 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +        const drawPlan = () => {
 +          const plan = info.plans.find((p) => p.id === pick.value);
 +          planBox.replaceChildren();
-+          if (!plan) { planBox.append(text("This server offers nothing Freehand can start.", "lede warn")); return; }
++          if (!plan) { planBox.append(text("This server offers nothing Freehand DG can start.", "lede warn")); return; }
 +          for (const need of plan.prerequisites || []) {
 +            planBox.append(card(need.name, need.found ? `found: ${need.found}` : `${need.tool} was not found: it is needed `
 +              + "to start this server.", ...(need.found ? [] : [need.can_install ? button("Install with winget…", async () => {
-+                if (!await confirmDialog(`Install ${need.name}?`, "Freehand runs this hidden and shows its progress here.",
++                if (!await confirmDialog(`Install ${need.name}?`, "Freehand DG runs this hidden and shows its progress here.",
 +                  "Install", { extra: el("pre", "wb-command", `winget install --id ${need.winget} -e --source winget`) })) return;
 +                follow(await post("mcp-prereq", { tool: need.tool, confirm: true }), log, () => choose(key));
 +              }) : link(`Get ${need.name}`, need.url)])));
@@ -5611,7 +6913,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +          planBox.append(actions("Nothing runs before you confirm the exact command.", button("Review and add…", async () => {
 +            const view = await post("mcp-preview", { key, plan: plan.id, name: name.value.trim(), values });
 +            const extra = el("div", "wb-mcp-review");
-+            extra.append(el("p", "", plan.kind === "remote" ? "Freehand will connect to:" : "Freehand will run:"),
++            extra.append(el("p", "", plan.kind === "remote" ? "Freehand DG will connect to:" : "Freehand DG will run:"),
 +              el("pre", "wb-command", view.shown.join("\n")),
 +              el("p", "", `From: ${info.server.repository || info.server.name}${info.server.guessed
 +                ? " (guessed from the repository, not from the MCP Registry)" : ""}`));
@@ -5646,7 +6948,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
      async skills(body) {
        const data = await request("skills");
        if (!active(body)) return;
-@@ -2514,22 +2747,98 @@
+@@ -2514,22 +2847,98 @@
        };
        const upload = el("input"); upload.type = "file"; upload.accept = ".md,text/markdown"; upload.hidden = true;
        upload.setAttribute("aria-label", "Import SKILL.md");
@@ -5750,7 +7052,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
        const nameRow = card(tr("Name", "名称"), tr("Letters, digits and dashes", "字母、数字和连字符"), name);
        sheet.append(el("h3", "", tr("Write a skill", "编写技能")), nameRow, content.wrap,
          actions(tr("Review a skill before you save it: conversations follow it.", "保存前请检查：会话会照做。"),
-@@ -2542,15 +2851,17 @@
+@@ -2542,15 +2951,17 @@
              await open("skills"); toast("Skill saved");
            }, "ink")));
        body.replaceChildren(heading(tr("Your skills", "你的技能"),
@@ -5772,7 +7074,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
        const change = (key, v) => { prefs[key] = v; keep("freehand.appearance", prefs); applyAppearance(); };
        const font = select([["system", tr("System", "系统")], ["serif", tr("Serif", "衬线")],
          ["mono", tr("Monospace", "等宽")]], prefs.font, (v) => change("font", v));
-@@ -2558,18 +2869,31 @@
+@@ -2558,18 +2969,31 @@
        const px = Math.min(22, Math.max(12, Number(prefs.size) || 14));
        const sizes = [...new Set([12, 13, 14, 15, 16, 17, 18, 20, 22, px])].sort((a, b) => a - b);
        const fontSize = select(sizes.map((n) => [String(n), `${n} px`]), String(px), (v) => change("size", Number(v)));
@@ -5812,15 +7114,18 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
          card(tr("Density", "密度"), tr("Room between lines of lists and messages", "列表与消息的间距"),
            seg([["comfortable", tr("Comfortable", "舒适")], ["compact", tr("Compact", "紧凑")]], prefs.density,
              (v) => { change("density", v); open("appearance"); })),
-@@ -2579,6 +2903,7 @@
+@@ -2577,8 +3001,9 @@
+         card(tr("Font", "字体"), tr("Of conversations and the message box", "用于对话与输入框"), font),
+         card(tr("Font size", "字号"), "", fontSize),
          el("h3", "", tr("Language", "语言")),
-         card(tr("Language", "语言"), tr("Of Freehand's own words; the model answers in yours", "界面语言；模型会用你的语言回答"),
+-        card(tr("Language", "语言"), tr("Of Freehand's own words; the model answers in yours", "界面语言；模型会用你的语言回答"),
++        card(tr("Language", "语言"), tr("Of Freehand DG's own words; the model answers in yours", "界面语言；模型会用你的语言回答"),
            language));
 +      return language;
      },
      async shortcuts(body) {
        body.replaceChildren();
-@@ -2646,7 +2971,15 @@
+@@ -2646,7 +3071,15 @@
          }
        })));
        if (desktop?.checkUpdates) help.push(card(tr("Updates", "更新"), "", button(tr("Check for updates", "检查更新"),
@@ -5832,12 +7137,12 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
 +        })));
 +      // the unofficial Windows build: what changed in each release (desktop/windows/whatsnew.js)
 +      if (desktop?.openWhatsNew) help.push(card(tr("What's new", "新功能"), tr("The changes in each release, in the original "
-+        + "Freehand and in this Windows build.", "每个版本的变化,包括原版 Freehand 与此 Windows 版本。"),
++        + "FreeHand and in this Windows build.", "每个版本的变化,包括原版 FreeHand 与此 Windows 版本。"),
 +        button(tr("Show what's new", "查看新功能"), () => { desktop.openWhatsNew(); })));
        const config = card(tr("Configuration", "配置"), data.config_ok ? "" : data.config_error,
          value(data.config_ok ? tr("Valid", "有效") : tr("Invalid", "无效")));
        if (!data.config_ok) config.append(button(tr("Back up and reset…", "备份并重置…"), async () => {
-@@ -2692,7 +3025,9 @@
+@@ -2692,7 +3125,9 @@
      }
    }, true);
    function applyAppearance() {
@@ -5848,7 +7153,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
      document.documentElement.dataset.density = prefs.density;
      document.documentElement.dataset.font = prefs.font;
      document.documentElement.style.setProperty("--user-font-size", `${prefs.size || 14}px`);
-@@ -2704,6 +3039,7 @@
+@@ -2704,6 +3139,7 @@
      input.placeholder = tr("Ask anything, or describe a task", "问个问题，或描述你想完成的任务");
      if (!view.state?.title && !$("title").isContentEditable) $("title").textContent = tr("New conversation", "新建会话");
      window.freehandLanguage?.(prefs.language);
@@ -5857,7 +7162,7 @@ index 5bf6d0368cb36a1d043610523cbaf06471c7b7fa..f0a5c79f64b89745704db8678b3e1b07
    const inbox = $("inbox");
    inbox.prepend(activityGlyph());
 diff --git a/src/freehand/workbench.py b/src/freehand/workbench.py
-index d92bc387ac55e6e01f843f0853f6027f3d6aae45..d30dce4cbef7b171fe7a82fe37acb7e1cef566b1 100644
+index d92bc38..d30dce4 100644
 --- a/src/freehand/workbench.py
 +++ b/src/freehand/workbench.py
 @@ -9,7 +9,6 @@ import re
@@ -6087,7 +7392,7 @@ index d92bc387ac55e6e01f843f0853f6027f3d6aae45..d30dce4cbef7b171fe7a82fe37acb7e1
 +    names = [n for n in data.get("names") or [] if isinstance(n, str)]
 +    return skill_install.install(str(data.get("id") or ""), names, replace=data.get("replace") is True)
 diff --git a/tests/test_acp.py b/tests/test_acp.py
-index 7f71b24f543a6a37113a6bfc91ccadbd98948a90..34d58cc87174457c318f09e6e0c1261c996b4382 100644
+index 7f71b24..34d58cc 100644
 --- a/tests/test_acp.py
 +++ b/tests/test_acp.py
 @@ -11,6 +11,7 @@ import time
@@ -6185,7 +7490,7 @@ index 7f71b24f543a6a37113a6bfc91ccadbd98948a90..34d58cc87174457c318f09e6e0c1261c
      configure(srv)
      out = []
 diff --git a/tests/test_acp_mcp.py b/tests/test_acp_mcp.py
-index cce950799da38451d08ab93cfeafd79c76351937..f6135553295ec991626c40eb408d0062be99deae 100644
+index cce9507..f613555 100644
 --- a/tests/test_acp_mcp.py
 +++ b/tests/test_acp_mcp.py
 @@ -10,6 +10,7 @@ import time
@@ -6235,7 +7540,7 @@ index cce950799da38451d08ab93cfeafd79c76351937..f6135553295ec991626c40eb408d0062
      b = acp_mcp.Broker(tmp_path, {})
      b.close()
 diff --git a/tests/test_cache_keepalive.py b/tests/test_cache_keepalive.py
-index 65b894f48e14aecadff46f231e00e5b567b840ad..60bdff2c3f9846adaa9672cd1cc9fd83bdb47b8f 100644
+index 65b894f..60bdff2 100644
 --- a/tests/test_cache_keepalive.py
 +++ b/tests/test_cache_keepalive.py
 @@ -58,7 +58,8 @@ def test_a_long_command_keeps_the_cache_warm_with_the_last_request_and_no_reply(
@@ -6303,7 +7608,7 @@ index 65b894f48e14aecadff46f231e00e5b567b840ad..60bdff2c3f9846adaa9672cd1cc9fd83
 +    finally:
 +        srv.close()
 diff --git a/tests/test_desktop_workbench.py b/tests/test_desktop_workbench.py
-index 38e7d6a9d87bf6641ae2028003d6c8f12bc9ab42..6fe2d20f163fe5bc9f8fe39f0073e87dd5e14afa 100644
+index 38e7d6a..6fe2d20 100644
 --- a/tests/test_desktop_workbench.py
 +++ b/tests/test_desktop_workbench.py
 @@ -39,7 +39,8 @@ def test_packaging_includes_cli_and_signed_release_configuration():
@@ -6317,7 +7622,7 @@ index 38e7d6a9d87bf6641ae2028003d6c8f12bc9ab42..6fe2d20f163fe5bc9f8fe39f0073e87d
      assert "updates.js" in data["build"]["files"]
      assert 'autoUpdater.autoDownload = false' in updates
 diff --git a/tests/test_ux_matrix.py b/tests/test_ux_matrix.py
-index 711bd64a6b205eb036bba30cf74bea77ad8d85fb..9e7d2f3428da3939005062b63966f65be7eea4e5 100644
+index 711bd64..9e7d2f3 100644
 --- a/tests/test_ux_matrix.py
 +++ b/tests/test_ux_matrix.py
 @@ -57,14 +57,19 @@ def test_cli_rapid_interrupt_during_running_command_stays_clean(tmp_path, isolat
@@ -6342,8 +7647,155 @@ index 711bd64a6b205eb036bba30cf74bea77ad8d85fb..9e7d2f3428da3939005062b63966f65b
      # --version still works cleanly on win32
      with pytest.raises(SystemExit) as exc:
          cli.main(["--version"])
+diff --git a/tests/test_web_composer.py b/tests/test_web_composer.py
+index bdd2e5c..3d1f64b 100644
+--- a/tests/test_web_composer.py
++++ b/tests/test_web_composer.py
+@@ -72,6 +72,8 @@ def test_new_conversation_uses_readme_lettering_and_a_large_logo_in_default_dark
+     page.wait_for("log.querySelector('.welcome-tagline img').complete")
+     assert page.eval("log.querySelector('.welcome-brand img.on-dark').getBoundingClientRect().width") >= 250
+     assert page.eval("log.querySelector('.welcome-tagline img').naturalWidth") > 0
++    assert page.eval("[...log.querySelectorAll('.welcome-brand img')].map(x => x.getAttribute('src'))") == ["freehand-dg-on-light.svg", "freehand-dg-on-dark.svg"]
++    assert page.eval("[...document.querySelectorAll('#side .logo img')].map(x => x.getAttribute('src'))") == ["freehand-dg-on-light.svg", "freehand-dg-on-dark.svg"]
+     assert "Your model. Your files." not in page.eval("log.textContent")
+     # The asset contains exactly the README's outline, not a platform-dependent approximation of its font.
+     box = page.eval("fetch('/welcome-tagline.svg').then(r=>r.text()).then(s=>{"
+@@ -119,9 +121,36 @@ def test_a_new_session_page_writes_its_logo_then_brings_in_the_lettering_and_lea
+     over = "log.querySelector('.welcome-brand .mark-still')"
+     assert page.eval(f"[...{over}.querySelectorAll('path')].every(p => p.getAttribute('d') === {json.dumps(still)})")
+     assert 0 < float(page.eval(f"{over}.style.opacity")) < 1
++    opacity = "Number(log.querySelector('.dg-ribbon').style.opacity)"
++    shield = "Number(log.querySelector('.dg-motion-shield').style.opacity)"
++    turn = "log.querySelector('.dg-moving-ribbon').transform.baseVal.getItem(1).angle"
++    first = page.eval(opacity)
++    first_turn = page.eval(turn)
++    assert 0 < first < 0.5 and -13 < first_turn < 0
++    page.eval(f"{step}(1950)")
++    assert first < page.eval(opacity) < 1
++    assert first_turn < page.eval(turn) < 0
++    assert 0 < page.eval(shield) < 1
++    page.eval(f"{step}(2300)")
++    assert page.eval(opacity) > 0.95
++    page.eval(f"{step}(2350)")
++    assert page.eval(opacity) == 1
++    assert page.eval(shield) == 1
++    assert page.eval("!log.querySelector('.dg-moving-ribbon').hasAttribute('transform')")
++    assert page.eval("!log.querySelector('.dg-motion-shield').hasAttribute('transform')")
++    assert page.eval("log.querySelector('.dg-legacy-mark').style.opacity") == "0"
++    # The SVG's final viewport also matches the static image, including its height.
++    assert page.eval("""(() => {
++      const a=log.querySelector('.welcome-brand .welcome-motion').getBoundingClientRect();
++      const b=[...log.querySelectorAll('.welcome-brand img')].find(i=>i.offsetWidth).getBoundingClientRect();
++      return [a.left-b.left,a.top-b.top,a.width-b.width,a.height-b.height].every(d=>Math.abs(d)<0.5);
++    })()""")
+     # then the lettering comes in from the left behind a soft edge, as the name does
+     page.eval(f"{step}(2500)")
+     assert page.eval(f"{over}.style.opacity") == "1"
++    assert page.eval("log.querySelector('.dg-ribbon').style.opacity") == "1"
++    assert page.eval("log.querySelector('.dg-suffix').style.opacity") == "1"
++    assert page.eval("log.querySelector('.dg-legacy-mark').style.opacity") == "0"
+     assert page.eval(f"{line}.getAttribute('mask')").startswith("url(#")
+     edge = "+log.querySelector('.welcome-tagline linearGradient[id$=wipe]').getAttribute('x2')"
+     middle = page.eval(edge)
+@@ -143,6 +172,30 @@ def test_a_new_session_page_writes_its_logo_then_brings_in_the_lettering_and_lea
+     assert not page.exceptions
+ 
+ 
++
++def test_disconnected_new_conversation_draws_logo_and_keeps_provider_cards(page):
++    page.call("Emulation.setEmulatedMedia",
++              {"features": [{"name": "prefers-reduced-motion", "value": "no-preference"}]})
++    page.eval("Object.defineProperty(navigator, 'webdriver', {get: () => false}); window.clock_ = 0;"
++              "performance.now = () => clock_; window.frames_ = [];"
++              "window.requestAnimationFrame = cb => frames_.push(cb)")
++    page.eval("view.overview.ready = false; clearSession()")
++    page.wait_for("log.querySelectorAll('.welcome-brand .welcome-motion').length === 1 && frames_.length > 0")
++    assert page.eval("log.querySelectorAll('.setup-tile').length") == 4
++    assert page.eval("log.querySelector('.welcome-title').textContent") == "Welcome to Freehand DG"
++    step = "(t => { clock_ = t; const q = frames_; window.frames_ = []; q.forEach(f => f(t)); })"
++    page.eval(f"{step}(600)")
++    assert page.eval("log.querySelector('.welcome-brand .mark path').getAttribute('d').length") > 0
++    page.eval(f"{step}(2500)")
++    assert page.eval("log.querySelectorAll('.welcome-motion, .writing').length") == 0
++    assert page.eval("log.querySelectorAll('.setup-tile').length") == 4
++    page.call("Emulation.setEmulatedMedia",
++              {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
++    page.eval("clearSession()")
++    assert page.eval("log.querySelectorAll('.welcome-motion, .writing').length") == 0
++    assert not page.exceptions
++
++
+ def test_the_pen_reads_outlines_itself_as_the_browser_measures_them(page):
+     # The welcome page works its pens out from the path data, not point by point from the browser, which froze the
+     # page for most of a second before the drawing began; the points must lie on the same outline.
+@@ -418,3 +471,19 @@ def test_withdrawal_during_navigation_restores_the_original_conversation_draft(p
+         assert not controller.deferred
+     finally:
+         page.eval("api=originalWithdrawalApi")
++
++
++def test_dg_brand_disconnected_connected_and_theme_changes(page):
++    page.eval("applyTheme('dark'); freehandLanguage('en'); view.session=null; view.state=null; view.cwd=null;"
++              "view.overview.projects=[]; drawSessions(); view.overview.ready=false; log.replaceChildren(welcome(true)); true")
++    page.wait_for("log.querySelectorAll('.setup-tile').length === 4 && [...log.querySelectorAll('.welcome-brand img')].every(i=>i.complete && i.naturalWidth > 0)")
++    assert page.eval("log.querySelector('.welcome-title').textContent") == "Welcome to Freehand DG"
++    assert page.eval("[...log.querySelectorAll('.lede')].map(n=>n.textContent)").count("Community Windows build maintained by ADADP AI. Not affiliated with Microsoft.") == 1
++    assert page.eval("log.querySelector('.welcome-brand img.on-dark').getAttribute('src')") == "freehand-dg-on-dark.svg"
++    page.eval("view.overview.ready=true; log.replaceChildren(welcome(true)); true")
++    page.wait_for("Boolean(log.querySelector('.welcome-tagline img')?.complete)")
++    for lang in ("en", "he"):
++        for theme in ("light", "dark", "cab-parchment", "omarchy"):
++            page.eval(f"freehandLanguage('{lang}'); applyTheme('{theme}'); log.replaceChildren(welcome(true)); true")
++            assert page.eval("[...log.querySelectorAll('.welcome-brand img')].map(i=>i.getAttribute('src'))") == ["freehand-dg-on-light.svg", "freehand-dg-on-dark.svg"]
++            assert page.eval("document.documentElement.dir") == ("rtl" if lang == "he" else "ltr")
+diff --git a/tests/test_web_e2e.py b/tests/test_web_e2e.py
+index a98cc6c..7842c24 100644
+--- a/tests/test_web_e2e.py
++++ b/tests/test_web_e2e.py
+@@ -1139,6 +1139,13 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
+         # half way through it is being written: the mark is a growing stroke, not the finished outline
+         chrome_page.wait_for("(() => { const p = document.querySelector('#splash .mark path'); "
+                              "return p && p.getAttribute('d').includes('A'); })()", timeout=5)
++        # The ink-to-Ribbon turn begins while the mark is still moving, not at the final frame.
++        chrome_page.wait_for("Number(document.querySelector('#splash .dg-splash-final').style.opacity) > 0.1")
++        assert chrome_page.eval("document.querySelector('#splash .dg-moving-ribbon').hasAttribute('transform')")
++        assert chrome_page.eval("Number(document.querySelector('#splash .dg-motion-shield').style.opacity) < 1")
++        chrome_page.wait_for("document.querySelector('#splash .dg-splash-final').style.opacity === '1' && "
++                             "!document.querySelector('#splash .dg-moving-ribbon').hasAttribute('transform')")
++        assert chrome_page.eval("document.querySelector('#splash .dg-motion-shield').style.opacity === '1'")
+         # the flight: at its last frame the logo lies exactly over the sidebar's, which then takes its place
+         chrome_page.eval("""(() => {
+           const overlay = document.getElementById('splash'), remove = overlay.remove.bind(overlay);
+@@ -1146,17 +1153,27 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
+             const img = [...document.querySelectorAll('#side .logo img')].find(i => i.offsetWidth);
+             const a = overlay.querySelector('svg').getBoundingClientRect(), b = img.getBoundingClientRect();
+             window.landed = [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height];
++            window.landedDG = overlay.querySelector('.dg-splash-final').style.opacity === '1'
++              && overlay.querySelector('.dg-splash-final .dg-suffix').textContent === 'DG'
++              && overlay.querySelector('.dg-splash-final .dg-ribbon') !== null;
++
+             remove();
+           };
+         })()""")
+         chrome_page.wait_for("!document.getElementById('splash')", timeout=8)
+         assert all(abs(d) < 0.5 for d in chrome_page.eval("window.landed"))
++        assert chrome_page.eval("window.landedDG")
+         assert chrome_page.eval("!document.documentElement.classList.contains('splashing') && "
+                                 "getComputedStyle(document.querySelector('#side .logo')).visibility === 'visible'")
+         chrome_page.eval("window.__beforeReload = 1; location.reload()")
+         chrome_page.wait_for("!window.__beforeReload && document.readyState === 'complete'"
+                              " && Boolean(document.getElementById('app'))")
+         assert chrome_page.eval("!document.getElementById('splash')")
++        chrome_page.call("Emulation.setEmulatedMedia",
++                         {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
++        chrome_page.eval("window.__beforeReload = 1; sessionStorage.clear(); location.reload()")
++        chrome_page.wait_for("!window.__beforeReload && document.readyState === 'complete'")
++        assert chrome_page.eval("!document.getElementById('splash')")
+         assert not chrome_page.exceptions
+     finally:
+         httpd.shutdown()
 diff --git a/uv.lock b/uv.lock
-index b75d3e2992f4478f09a7bc967dae501ee8830b67..5bbea2613cadd66296aae15c103ec31af65db1d2 100644
+index b75d3e2..5bbea26 100644
 --- a/uv.lock
 +++ b/uv.lock
 @@ -447,6 +447,7 @@ dependencies = [

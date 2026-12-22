@@ -85,7 +85,7 @@ test("every English literal the web UI shows has Hebrew", () => {
 const SAMPLES = ["The server answered 502.", "Unexpected error: boom", "Running npm test in your shell · Esc stops it",
   "you ran this · exit 1", "Enter sends · Ctrl+Enter queues · Shift+Enter new line", "Menu of Fix the build",
   "Archived sessions (3)…", "2 conversations finished since you last looked", "Archived in freehand",
-  "“Fix it”\nIt is moved to the trash folder in Freehand's home, not erased. The files it changed stay as they are.",
+  "“Fix it”\nIt is moved to the trash folder in Freehand DG's home, not erased. The files it changed stay as they are.",
   "notes.txt · 1,204 characters, sent with the message", "Remove the image a.png", "Too large · limit 20 MB",
   "Back as they were since your last message. The other files keep their changes; the model is told with your next message.",
   "No file has changed since “Fix it”. What the model edits shows up here, to review before you keep it.",
@@ -107,7 +107,7 @@ test("messages built from templates come out in Hebrew", () => {
 
 test("every English string of the desktop shell has Hebrew (menus, tray, dialogs, updater, About)", () => {
   const { t } = require(path.join(DESK, "windows", "language.js"));
-  const INTERNAL = new Set(["Freehand", "Untrusted window", "Untrusted shortcut request", "Invalid UI preference key"]);
+  const INTERNAL = new Set(["Freehand DG", "Untrusted window", "Untrusted shortcut request", "Invalid UI preference key"]);
   const ctxs = [new RegExp(String.raw`\bt\(\s*` + S, "g"), new RegExp(String.raw`\brole\(\s*"\w+"\s*,\s*` + S, "g"),
     new RegExp(String.raw`\b(?:message|detail|title|label|body|checkboxLabel)\s*:\s*` + S, "g"),
     new RegExp(String.raw`new Error\(\s*` + S, "g")];
@@ -134,7 +134,7 @@ test("every English string of the desktop shell has Hebrew (menus, tray, dialogs
 
 test("the About window and the manual viewer have their Hebrew words", () => {
   const { t } = require(path.join(DESK, "windows", "language.js"));
-  for (const s of ["About Freehand", "Version", "Upstream version", "Runtime", "Repository and updates", "Close",
+  for (const s of ["About Freehand DG", "Version", "Upstream version", "Runtime", "Repository and updates", "Close",
     "Open repository", "License and notices", "Third-party notices"]) assert.notEqual(t(s, "he"), s, s);
   const { aboutContent } = require(path.join(DESK, "windows", "about.js"));
   const he = aboutContent({ freehandUpstream: { tag: "v0.1.5", commit: "0123456789abcdef" } }, "0.1.5-win.2",

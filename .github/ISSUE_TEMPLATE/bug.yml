@@ -46,6 +46,29 @@ body:
         - Not sure
     validations:
       required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Execution route (optional)
+      options:
+        - Regular chat
+        - Delivery Guard Probe
+        - Delivery Guard Review
+        - Delivery Guard Work or Verify
+        - Unknown or not applicable
+  - type: input
+    id: guard_version
+    attributes:
+      label: Delivery Guard version (if relevant)
+      placeholder: 0.3.0
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Interface language (optional)
+      options:
+        - English
+        - Hebrew
+        - Other
   - type: textarea
     id: what
     attributes:

@@ -5,7 +5,7 @@
 // off every time the window opens. Closing the window (Esc, the title bar, quitting) acknowledges what was shown: it
 // is not shown again on the next launch, unless that box was ticked.
 //
-// Each release lists two sections: what the original Freehand (microsoft/FreeHand) changed, shown with the first
+// Each release lists two sections: what the original FreeHand (microsoft/FreeHand) changed, shown with the first
 // release based on a new upstream version, and what this Windows build changed. Both come from whatsnew/releases.json of
 // this repository, copied into the app at build time (scripts/Build-FreehandWindows.ps1), in English and Hebrew;
 // scripts/check-whatsnew.js checks it against CHANGELOG.md.
@@ -23,9 +23,9 @@ const WIDTH = 800, HEIGHT = 580;
 const ASSUMED_FROM = "0.1.5-win.3";
 
 const WORDS = {
-  title: "What's new in Freehand", windowTitle: "What's new", subtitleAll: "Changes in every release of this Windows build.", versions: "Release versions", loading: "Loading changes…",
-  upstream: "The original Freehand (Microsoft)", port: "This Windows build",
-  upstreamNew: "Freehand {v}, released {d}", upstreamNone: "No changes in the original Freehand: this release is still based on Freehand {v}.",
+  title: "What's new in Freehand DG", windowTitle: "What's new in Freehand DG", subtitleAll: "Changes in every release of this Windows build.", versions: "Release versions", loading: "Loading changes…",
+  upstream: "The original FreeHand (Microsoft)", port: "This Windows build",
+  upstreamNew: "FreeHand {v}, released {d}", upstreamNone: "No changes in the original FreeHand: this release is still based on FreeHand {v}.",
   portNone: "Nothing was recorded for this release.", unavailable: "The release notes are not available in this build.",
   showAgain: "Show again on next launch", anytime: "Available anytime from Help → What's new.",
   security: "Security", added: "Added", changed: "Changed", fixed: "Fixed",
@@ -168,5 +168,21 @@ function createWhatsNewWindow({ BrowserWindow, ipcMain, nativeTheme, getParent, 
   };
 }
 
-module.exports = { createWhatsNewWindow, loadReleases, parseVersion, compareVersions, decide, acknowledged, releasesSince, viewFor,
+// Called only after the main local document finishes loading. Never put a second window over its splash.
+async function afterStartupAnimation(parent) {
+  if (!parent || parent.isDestroyed()) return false;
+  try {
+    return await parent.webContents.executeJavaScript(`new Promise(resolve => {
+      const root = document.documentElement;
+      if (!root.classList.contains("splashing")) { resolve(true); return; }
+      const observer = new MutationObserver(check);
+      const timer = setTimeout(() => finish(false), 10500);
+      function finish(ok) { observer.disconnect(); clearTimeout(timer); resolve(ok); }
+      function check() { if (!root.classList.contains("splashing")) finish(true); }
+      observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+      check();
+    })`);
+  } catch { return false; } // navigation, window closure or failed page: leave news for a later launch
+}
+module.exports = { afterStartupAnimation, createWhatsNewWindow, loadReleases, parseVersion, compareVersions, decide, acknowledged, releasesSince, viewFor,
   whatsNewWords, WORDS, WHATSNEW_DIR, DATA_FILE, ASSUMED_FROM };

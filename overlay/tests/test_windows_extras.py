@@ -560,7 +560,7 @@ def test_the_desktop_app_starts_the_server_without_a_console_and_has_about_under
     main = (ROOT / "desktop" / "main.js").read_text(encoding="utf-8")
     assert "windowsHide: true, detached: true" in main
     help_menu = main[main.index('{ label: t("Help"), submenu: ['):]
-    assert 'label: t("About Freehand")' in help_menu[:help_menu.index("] },")]
+    assert 'label: t("About Freehand DG")' in help_menu[:help_menu.index("] },")]
     win = (ROOT / "desktop" / "electron-builder.win.js").read_text(encoding="utf-8")
     assert '"windows/about.js"' in win and "THIRD_PARTY_NOTICES.txt" in win
 

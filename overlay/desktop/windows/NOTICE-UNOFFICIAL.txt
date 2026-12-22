@@ -1,13 +1,14 @@
-Freehand (Unofficial Windows) - NOTICE
+Freehand DG - Featuring Delivery Guard by ADADP
+Installed product: Freehand DG - NOTICE
 
-Unofficial community build. Not affiliated with, sponsored or endorsed by Microsoft.
+Community Windows build maintained by ADADP AI. Not affiliated with, sponsored or endorsed by Microsoft.
 FreeHand is Microsoft's project.
 
-This is an unofficial native Windows build of the Freehand desktop app and CLI, made
+Freehand DG is a community native Windows build of the FreeHand desktop app and CLI, made
 from the MIT-licensed source at https://github.com/microsoft/FreeHand with a community
-Windows port patch applied (https://github.com/adadp/freehand-windows). Do not report
+Windows port patch applied (https://github.com/adadp/freehand-dg). Do not report
 problems with this build to the Freehand project; use
-https://github.com/adadp/freehand-windows/issues instead.
+https://github.com/adadp/freehand-dg/issues instead.
 
 Freehand is Copyright (c) Microsoft Corporation and is licensed under the MIT License
 (see LICENSE.txt, installed next to this file). The Windows port changes are
@@ -16,13 +17,13 @@ Copyright (c) 2026 ADADP AI LTD and are offered under the same MIT License.
 What differs from the official macOS and Linux builds:
 - Commands the model runs use Git for Windows' bash.exe, which must be installed
   separately (https://gitforwindows.org/).
-- Updates come from https://github.com/adadp/freehand-windows/releases, never from
+- Updates come from https://github.com/adadp/freehand-dg/releases, never from
   Microsoft's release feeds. Automatic checks and downloads are enabled by default and configurable in Settings. Downloaded updates install on restart or quit when the service is idle.
 - See the release notes for the installer's code-signing status. Windows SmartScreen
   may warn about unsigned installers. Updates are checked against the published SHA-512.
 
 Third-party components bundled with the app (Electron, Python, and Python packages such
-as pywinpty) keep their own licenses. The manual viewer (Help -> Freehand Manual) bundles
+as pywinpty) keep their own licenses. The manual viewer (Help -> Freehand DG Manual) bundles
 marked, DOMPurify and Mermaid; their licenses are in THIRD_PARTY_MANUAL_VIEWER.txt. Its
 Markdown pipeline follows the viewer of saharben/adadp-kanban-roadmap, Copyright (c) 2026
 ADADP AI LTD.

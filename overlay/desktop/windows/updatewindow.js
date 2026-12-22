@@ -13,15 +13,15 @@ const WIDTH = 640, HEIGHT = 240, MIN = 150, MAX = 560;
 
 // every word the window shows; {v} is a version, {a} and {b} amounts, filled in by the page
 const WORDS = {
-  title: "Software update", checking: "Checking for updates…", checkingDetail: "Looking for a newer Freehand on GitHub.",
-  none: "Freehand is up to date", noneDetail: "You have version {v}, the newest available.",
-  available: "Freehand {v} is available", availableDetail: "You have version {v}.", notes: "What's new",
+  title: "Software update", checking: "Checking for updates…", checkingDetail: "Looking for a newer Freehand DG on GitHub.",
+  none: "Freehand DG is up to date", noneDetail: "You have version {v}, the newest available.",
+  available: "Freehand DG {v} is available", availableDetail: "You have version {v}.", notes: "What's new",
   download: "Download", later: "Later", releaseNotes: "Release notes",
-  downloading: "Downloading Freehand {v}…", progress: "{a} of {b}",
-  ready: "Ready to install", readyDetail: "Freehand {v} has been downloaded. Restart Freehand to finish updating; it is also installed when you quit.",
+  downloading: "Downloading Freehand DG {v}…", progress: "{a} of {b}",
+  ready: "Ready to install", readyDetail: "Freehand DG {v} has been downloaded. Restart Freehand DG to finish updating; it is also installed when you quit.",
   restart: "Restart to update", busy: "Finish running tasks and close terminals first; the update is kept.",
   failedToStart: "The installer could not start. Your update is kept; try again.",
-  installing: "Installing…", installingDetail: "Freehand will open again in a moment.",
+  installing: "Installing…", installingDetail: "Freehand DG will open again in a moment.",
   error: "Couldn't update", errorCheck: "Check your connection and try again, or download the installer yourself.",
   errorDownload: "The download did not finish. Try again, or download the installer yourself.",
   retry: "Try again", openDownload: "Open download page",

@@ -1,4 +1,4 @@
-// Help -> Freehand Manual (F1) and Settings -> Freehand Manual, in the unofficial Windows build only
+// Help -> Freehand DG Manual (F1) and Settings -> Freehand DG Manual, in the unofficial Windows build only
 // (desktop/electron-builder.win.js ships this file and windows/manual/). The manual is a Markdown file shown in a window
 // of its own by a viewer that works offline: marked, DOMPurify and Mermaid are bundled, and nothing is fetched.
 "use strict";
@@ -60,7 +60,7 @@ function createManual({ BrowserWindow, ipcMain, shell, nativeTheme, getParent, p
       const look = resolveTheme(await pageTheme(), Boolean(nativeTheme?.shouldUseDarkColors));
       const hebrew = language() === "he";
       window = new BrowserWindow({
-        width: 1040, height: 780, minWidth: 520, minHeight: 420, title: hebrew ? "המדריך של Freehand" : "Freehand Manual", icon,
+        width: 1040, height: 780, minWidth: 520, minHeight: 420, title: hebrew ? "המדריך של Freehand DG" : "Freehand DG Manual", icon,
         autoHideMenuBar: true, backgroundColor: look.background, show: false,
         webPreferences: { preload: path.join(MANUAL_DIR, "preload.js"), contextIsolation: true, sandbox: true,
           nodeIntegration: false, spellcheck: false },

@@ -143,6 +143,59 @@
  },
  "releases": [
   {
+   "version": "0.1.6-win.2",
+   "date": "2026-12-22",
+   "base": "0.1.6",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "fixed",
+     "en": "Typing the Delivery Guard slash command opens command help without sending; a new conversation can be named and saved before sending.",
+     "he": "הקלדת פקודת הלוכסן של Delivery Guard פותחת את העזרה לפקודות ללא שליחה; אפשר לתת שם לשיחה חדשה ולשמור אותה לפני השליחה."
+    },
+    {
+     "kind": "changed",
+     "en": "The Delivery Guard shield opens on the no-inference Probe. The composer shows the actual route and an explicit review of what will be sent.",
+     "he": "מגן Delivery Guard נפתח על Probe ללא פנייה למודל. שדה הכתיבה מציג את מסלול השליחה בפועל ותצוגה מקדימה מפורשת של התוכן שיישלח."
+    },
+    {
+     "kind": "added",
+     "en": "Structured host receipts and an explicit Review selected diff action distinguish local evidence from model output.",
+     "he": "קבלות מובנות של המארח ופעולה מפורשת לבדיקת ההבדל הנבחר ב־Git מבדילות בין ראיות מקומיות לפלט המודל."
+    },
+    {
+     "kind": "fixed",
+     "en": "Git keeps selected files across refreshes; checkpoint Changes are distinguished from Git changes, including unavailable and empty states.",
+     "he": "Git שומר על הקובץ הנבחר בזמן רענון; שינויים מאז נקודת ביקורת מוצגים בנפרד משינויי Git, כולל מצב ריק או בלתי זמין."
+    },
+    {
+     "kind": "changed",
+     "en": "Clearer copy and move labels, with the same project and file semantics.",
+     "he": "תוויות ברורות יותר להעתקה ולהעברה, ללא שינוי באופן הפעולה של פרויקטים וקבצים."
+    },
+    {
+     "kind": "changed",
+     "en": "Freehand DG has a new Ribbon icon and display identity, retains the existing installation identity, and migrates eligible managed shortcuts without overwriting unrelated links.",
+     "he": "ל־Freehand DG סמל Ribbon ושם תצוגה חדשים. זהות ההתקנה נשמרת, וקיצורי דרך מנוהלים מתאימים מועברים ללא דריסת קישורים שאינם שייכים ליישום."
+    },
+    {
+     "kind": "added",
+     "en": "New installations offer an opt-in Git for Windows setup when Git is missing. The bilingual manuals explain recommended choices. Git and Git Bash are required; silent installs and updates never initiate a Git download.",
+     "he": "בהתקנה חדשה ניתן לבחור להתקין Git for Windows כאשר הוא חסר. המדריכים בעברית ובאנגלית מסבירים את האפשרויות המומלצות. Git ו־Git Bash נדרשים; התקנה שקטה ועדכונים אינם מורידים Git."
+    },
+    {
+     "kind": "changed",
+     "en": "Restores the original FreeHand lettering and animation, with a smooth color and tilt transition into the Ribbon and shield. The news window opens after startup animation.",
+     "he": "משחזר את הכיתוב והאנימציה המקוריים של FreeHand, עם מעבר צבע וזווית חלק לסמל Ribbon והמגן. חלון מה חדש נפתח לאחר אנימציית הפתיחה."
+    },
+    {
+     "kind": "changed",
+     "en": "The repository and updater move to adadp/freehand-dg. The existing installation and profile identities and Setup filename are retained for upgrades.",
+     "he": "המאגר ומנגנון העדכון עוברים אל adadp/freehand-dg. זהות ההתקנה, הפרופיל ושם קובץ ההתקנה נשמרים לצורך שדרוגים."
+    }
+   ]
+  },
+  {
    "version": "0.1.6-win.1",
    "date": "2026-12-20",
    "base": "0.1.6",
