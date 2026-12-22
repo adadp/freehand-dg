@@ -2847,7 +2847,7 @@ index 2fcc04c..7df2541 100644
                  sys.stdout.write("\x1b[?1049h")
                  sys.stdout.flush()
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index f8b4c9b..8fc3b77 100644
+index f8b4c9b..1428f51 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -61,6 +61,13 @@ stroke='%239b9ba4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -3919,7 +3919,7 @@ index f8b4c9b..8fc3b77 100644
  #outbox .link { flex-shrink: 0; }
  #outbox .pics img { height: 64px; }
  
-@@ -1830,3 +1849,69 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
+@@ -1830,3 +1849,70 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
      width: 0; flex: 1; min-width: 0;
    }
  }
@@ -3977,7 +3977,8 @@ index f8b4c9b..8fc3b77 100644
 +  color: var(--ink); text-align: start; }
 +@media (max-width: 740px) { .dg-route { font-size: 11px; padding: 2px 4px; } }
 +
-+.brand .logo { display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
++.brand .logo { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
++.dg-wordmark-suffix { font: 600 12px/1.25 var(--sans); color: var(--soft); }
 +
 +.dg-receipt-card { padding: 10px 12px; border: 1px solid var(--hair); border-radius: 8px; color: var(--soft); }
 +.dg-receipt-title { color: var(--ink); font-weight: 600; margin-bottom: 6px; }
@@ -3990,7 +3991,7 @@ index f8b4c9b..8fc3b77 100644
 +@media (max-width: 740px) { .dg-metrics { grid-template-columns: minmax(0, 1fr) auto; } }
 +@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..b4ab466 100644
+index 8dc5287..7573f11 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -4673,13 +4674,11 @@ index 8dc5287..b4ab466 100644
  });
  
  const deleteSession = guard(async (id, title) => {
-@@ -3468,15 +3920,17 @@ function welcome(still = false) {
-   const brand = el("div", "welcome-brand");
+@@ -3469,14 +3921,16 @@ function welcome(still = false) {
    for (const theme of ["light", "dark"]) {
      const logo = el("img", `on-${theme}`);
--    logo.src = `logo-on-${theme}.svg`;
+     logo.src = `logo-on-${theme}.svg`;
 -    logo.alt = "Freehand";
-+    logo.src = `freehand-dg-on-${theme}.svg`;
 +    logo.alt = "Freehand DG";
      brand.append(logo);
    }
@@ -5532,7 +5531,7 @@ index 96642a7..ded23ca 100644
 +  window.freehandI18n = { zh, patterns, hebrew, translate };
  })();
 diff --git a/src/freehand/web/index.html b/src/freehand/web/index.html
-index 3860cc3..963bb4a 100644
+index 3860cc3..5f55b5c 100644
 --- a/src/freehand/web/index.html
 +++ b/src/freehand/web/index.html
 @@ -4,13 +4,16 @@
@@ -5554,18 +5553,19 @@ index 3860cc3..963bb4a 100644
  </head>
  <body>
  <script src="/pen.js"></script>
-@@ -21,8 +24,8 @@
+@@ -21,8 +24,9 @@
      <div class="drag"></div>
      <div class="brand">
        <span class="logo">
 -        <img class="on-light" src="logo-on-light.svg" alt="Freehand">
 -        <img class="on-dark" src="logo-on-dark.svg" alt="Freehand">
-+        <img src="freehand-dg.svg" alt="">
-+        <span>Freehand DG</span>
++        <img class="on-light" src="logo-on-light.svg" alt="Freehand DG">
++        <img class="on-dark" src="logo-on-dark.svg" alt="Freehand DG">
++        <span class="dg-wordmark-suffix" aria-hidden="true">DG</span>
        </span>
        <span class="brand-tools">
          <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
-@@ -114,10 +117,19 @@
+@@ -114,10 +118,19 @@
          <div class="bar">
            <button id="attach" class="icon" type="button" title="Add images or files (or paste, or drop them here)"
                    aria-label="Attach images or files"></button>
@@ -5585,7 +5585,7 @@ index 3860cc3..963bb4a 100644
        </form>
        <div id="hint"></div>
      </div>
-@@ -140,9 +152,11 @@
+@@ -140,9 +153,11 @@
  <script src="/state.js"></script>
  <script src="/app.js"></script>
  <script src="/suggestions.js"></script>
@@ -7029,6 +7029,20 @@ index 711bd64..9e7d2f3 100644
      # --version still works cleanly on win32
      with pytest.raises(SystemExit) as exc:
          cli.main(["--version"])
+diff --git a/tests/test_web_composer.py b/tests/test_web_composer.py
+index bdd2e5c..1462d7c 100644
+--- a/tests/test_web_composer.py
++++ b/tests/test_web_composer.py
+@@ -72,6 +72,9 @@ def test_new_conversation_uses_readme_lettering_and_a_large_logo_in_default_dark
+     page.wait_for("log.querySelector('.welcome-tagline img').complete")
+     assert page.eval("log.querySelector('.welcome-brand img.on-dark').getBoundingClientRect().width") >= 250
+     assert page.eval("log.querySelector('.welcome-tagline img').naturalWidth") > 0
++    assert page.eval("[...log.querySelectorAll('.welcome-brand img')].map(x => x.getAttribute('src'))") == ["logo-on-light.svg", "logo-on-dark.svg"]
++    assert page.eval("[...document.querySelectorAll('#side .logo img')].map(x => x.getAttribute('src'))") == ["logo-on-light.svg", "logo-on-dark.svg"]
++    assert page.eval("document.querySelector('#side .dg-wordmark-suffix').textContent") == "DG"
+     assert "Your model. Your files." not in page.eval("log.textContent")
+     # The asset contains exactly the README's outline, not a platform-dependent approximation of its font.
+     box = page.eval("fetch('/welcome-tagline.svg').then(r=>r.text()).then(s=>{"
 diff --git a/uv.lock b/uv.lock
 index b75d3e2..5bbea26 100644
 --- a/uv.lock

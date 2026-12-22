@@ -177,6 +177,16 @@
      "kind": "changed",
      "en": "Freehand DG has a new Ribbon icon and display identity, retains the existing installation identity, and migrates eligible managed shortcuts without overwriting unrelated links.",
      "he": "ל־Freehand DG סמל Ribbon ושם תצוגה חדשים. זהות ההתקנה נשמרת, וקיצורי דרך מנוהלים מתאימים מועברים ללא דריסת קישורים שאינם שייכים ליישום."
+    },
+    {
+     "kind": "added",
+     "en": "New installations offer an opt-in Git for Windows setup when Git is missing. The bilingual manuals explain recommended choices. Git and Git Bash are required; silent installs and updates never initiate a Git download.",
+     "he": "בהתקנה חדשה ניתן לבחור להתקין Git for Windows כאשר הוא חסר. המדריכים בעברית ובאנגלית מסבירים את האפשרויות המומלצות. Git ו־Git Bash נדרשים; התקנה שקטה ועדכונים אינם מורידים Git."
+    },
+    {
+     "kind": "changed",
+     "en": "Restores the original FreeHand wordmark outlines and welcome animation while retaining the Freehand DG display name and Ribbon app icon.",
+     "he": "משחזר את עיצוב הכיתוב המקורי של FreeHand ואת אנימציית הפתיחה, תוך שמירה על שם התצוגה Freehand DG ועל סמל Ribbon."
     }
    ]
   },

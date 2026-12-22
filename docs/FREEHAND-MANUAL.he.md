@@ -114,11 +114,47 @@ FreeHand של upstream תומך ב-macOS וב-Linux. [adadp/freehand-windows](ht
 
 ### התקנה
 
-1. **התקינו Git for Windows**, שהוא חובה. Freehand מריץ את פקודות המודל עם ה-`bash.exe` שלו: `winget install --id Git.Git -e`.
+1. **Git for Windows נדרש.** התקינו אותו באמצעות האפשרות באשף ההתקנה או לפי ההנחיות בסעיף הגדרת Git for Windows שלהלן.
 2. **הורידו** את `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` ואת `SHA256SUMS.txt` מ[הגרסה האחרונה](https://github.com/adadp/freehand-windows/releases/latest).
 3. **בדקו את ההורדה:** הריצו `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` ב-PowerShell והשוו את הגיבוב לשורה של הקובץ הזה ב-`SHA256SUMS.txt`.
 4. **הריצו את המתקין לאחר האימות.** ‏SmartScreen עשוי להזהיר לגבי מתקין לא חתום. ודאו שמצב החתימה וערך הגיבוב תואמים לפרסום ב־GitHub; עצרו אם אינם תואמים. אפשר להתקין למשתמש הנוכחי ולבחור תיקייה.
-5. **הפעילו את Freehand (Unofficial Windows)** מתפריט התחל והתחברו.
+5. **הפעילו את Freehand DG** מתפריט התחל לאחר ש־Git for Windows מוכן, והתחברו. (בשדרוג, ייתכן שקיצור הדרך הקודם יישמר אם השם החדש תפוס.)
+
+### הגדרת Git for Windows (חובה)
+
+Freehand DG משתמש גם ב־**Git** וגם ב־**Git Bash** לעבודה עם מאגרים, מעקב אחר שינויים בקבצים והרצת פקודות מעטפת. Git for Windows נדרש לפעולה תקינה של Freehand DG. בהתקנה חדשה שבה Git חסר, ניתן לבחור במסך הסיום אפשרות התקנה שאינה מסומנת כברירת מחדל. סיימו את ההתקנה של Freehand, השלימו את אשף ההתקנה של Git, ורק אז הפעילו את Freehand DG מתפריט התחל. האפשרות משתמשת בחבילת `Git.Git` ממקור `winget` הרשמי, בהתקנה אינטראקטיבית וללא שדרוג אוטומטי. קטלוג WinGet מתוחזק בידי Microsoft, ולא בידי פרויקט Git for Windows. אם WinGet חסר, השתמשו ב[אתר ההורדה הרשמי של Git for Windows](https://git-scm.com/download/win). ביטול, מצב לא מקוון או דילוג אינם מבטלים את התקנת Freehand. התקינו Git לפני השימוש ב־Freehand DG. אם Git מוגדר באופן חלקי, פעלו לפי ההנחיות הבאות במקום להתקין אותו מחדש ללא בדיקה.
+
+מומלץ לבחור את האפשרויות הבאות באשף Git. השמות עשויים להשתנות מעט בין גרסאות; ראו גם את [התיעוד הרשמי של אפשרויות האשף](https://gitforwindows.org/mapping-between-git-installer-gui-settings-and-command-line-arguments.html).
+
+| מסך ההתקנה | הבחירה המומלצת | הסיבה |
+|---|---|---|
+| יעד ורכיבים | השאירו את מיקום ההתקנה הרגיל ואת רכיבי ברירת המחדל, לרבות Git Bash. קיצורי דרך, Git GUI, שיוך קבצים ו־Git LFS לפי העדפה. | כך זיהוי Git פועל כרגיל. מעטפת Bash של WSL אינה תחליף. |
+| עורך טקסט | Nano, או Visual Studio Code / עורך מוכר שמותקן כבר במחשב. | בחרו עורך נוח לכתיבת הודעות commit. אין חובה להשתמש ב־Vim. |
+| שם ענף ראשוני | בחירה ב־`main`. | חל על מאגרים חדשים בלבד; ענפים קיימים אינם משתנים. |
+| נתיב PATH | **Git from the command line and also from 3rd-party software** (האפשרות האמצעית, נדרשת לשימוש אמין ב־Freehand). | Freehand צריך למצוא את `git.exe` ב־PATH, בלי להחליף פקודות מערכת של Windows בכלי Unix. |
+| SSH | OpenSSH הכלול בהתקנה. | ללא צורך בהגדרת SSH נוספת. בסביבה מנוהלת ניתן להשתמש ב־OpenSSH חיצוני שכבר הוגדר. |
+| HTTPS | Native Windows Secure Channel library (Schannel); גם OpenSSL נתמך. | שימוש במאגר התעודות של Windows, במיוחד במחשבים ארגוניים. אין לבטל אימות TLS. |
+| סיומות שורות | Checkout as-is, commit Unix-style line endings (מומלץ לקוד חוצה פלטפורמות). | הימנעות מהמרות מיותרות; יש לכבד את `.gitattributes` ומדיניות המאגר. |
+| מסוף Git Bash | MinTTY כברירת המחדל, או מסוף Windows לפי העדפה. | הבחירה משפיעה על חלון Git Bash האינטראקטיבי, לא על המסוף הפנימי של Freehand. |
+| התנהגות `git pull` | Only ever fast-forward (מומלץ). | כאשר הענפים מתפצלים Git עוצר ומבקש החלטה במקום לבצע מיזוג או rebase אוטומטיים. |
+| ניהול אישורים | Git Credential Manager. | כניסה מאובטחת בדפדפן בעת הצורך. GitHub CLI הוא כלי נפרד ואופציונלי. אין להדביק סודות בשיחות. |
+| אפשרויות נוספות וניסיוניות | אפשרו file system caching. השאירו symbolic links כבויים אלא אם הפרויקט דורש אותם והמחשב תומך בכך. השאירו אפשרויות ניסיוניות בברירת המחדל. | הימנעות משינויים והרשאות נוספים ב־Windows. |
+
+לאחר ההתקנה סגרו ופתחו מחדש את חלון המסוף. בחלון **PowerShell חדש** בדקו:
+
+```powershell
+git --version
+where.exe git
+```
+
+פתחו גם **Git Bash** מתפריט התחל והפעילו:
+
+```bash
+bash --version
+git --version
+```
+
+שתי הפקודות צריכות להציג גרסאות. אם PowerShell אינו מוצא את Git, חזרו לאשף Git ובחרו באפשרות האמצעית של PATH או פנו למנהל המערכת. אם Git Bash חסר, התקינו את הפצת Git for Windows הרגילה. הפעילו מחדש את Freehand DG ובדקו ב־**הגדרות → GitHub → כלים**. יש לפעול בהתאם למדיניות ההתקנה והאבטחה של הארגון. התקנת Freehand והסרתו אינן משנות או מסירות התקנות Git, הגדרות, מאגרים או אישורים קיימים.
 
 ### איך עדכונים מגיעים אליכם
 

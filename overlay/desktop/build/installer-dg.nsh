@@ -1,14 +1,20 @@
 # SPDX-FileCopyrightText: 2026 ADADP AI LTD
 # SPDX-License-Identifier: MIT
 !include "shortcut-core.nsh"
+!include "git-prerequisite.nsh"
 
 # Executed from the pinned install section before invoking any prior uninstaller.
 # A scope or installation-path change requires a separate uninstall/install decision.
 !macro DGShortcutPreflight
+  StrCpy $DGExistingInstall 0
+  ${If} ${FileExists} "$appExe"
+    StrCpy $DGExistingInstall 1
+  ${EndIf}
   ReadRegStr $R7 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
   ReadRegStr $R8 SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" UninstallString
   ${If} $R7 != ""
   ${OrIf} $R8 != ""
+    StrCpy $DGExistingInstall 1
     ${If} $R7 != "$INSTDIR"
       MessageBox MB_OK|MB_ICONSTOP "Freehand DG cannot change the existing installation directory during upgrade. Select its existing location." /SD IDOK
       SetErrorLevel 2

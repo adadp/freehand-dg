@@ -114,11 +114,47 @@ Upstream FreeHand supports macOS and Linux. [adadp/freehand-windows](https://git
 
 ### Install
 
-1. **Install Git for Windows**, which is required. Freehand runs the model's commands with its `bash.exe`: `winget install --id Git.Git -e`.
+1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
 2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
 4. **Run the installer after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
-5. **Start Freehand (Unofficial Windows)** from the Start menu and sign in.
+5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
+
+### Set up Git for Windows (required)
+
+Freehand DG uses both **Git** and **Git Bash** for repositories, file-change tracking, and shell commands. Git for Windows is required for Freehand DG to work correctly. The optional unchecked Git install choice on the final Setup page appears on a new installation when Git is missing. If it appears, finish Freehand Setup, complete Git's own installer, then start Freehand DG from Start. It uses WinGet's `Git.Git` entry with the official `winget` source, interactive choices and no automatic upgrade. WinGet is a Microsoft-maintained catalog, not maintained by the Git for Windows project. If WinGet is missing, use the [official Git for Windows download](https://git-scm.com/download/win). Cancellation, offline mode and skipping do not undo Freehand's installation. Install Git before using Freehand DG. If Git is partly configured, follow the guidance below rather than reinstalling blindly.
+
+When Git Setup shows many choices, use these recommendations. The options may differ slightly by installer version; see the [official GUI settings reference](https://gitforwindows.org/mapping-between-git-installer-gui-settings-and-command-line-arguments.html).
+
+| Setup page | Recommended choice | Why |
+|---|---|---|
+| Destination / components | Keep the normal Git for Windows location and default components, including Git Bash. Shortcuts, Git GUI, file associations and Git LFS are personal choices. | Standard detection works; WSL bash is not a substitute. |
+| Default editor | Nano, or Visual Studio Code / your preferred editor if already installed. | Choose an editor you can use for commit messages; Vim is not required. |
+| Initial branch name | Override with `main`. | Affects new repositories only; existing branches are unchanged. |
+| PATH | **Git from the command line and also from 3rd-party software** (middle option, required for reliable Freehand use). | Freehand needs `git.exe` on PATH; avoid globally replacing Windows system commands with Unix tools. |
+| SSH executable | Bundled OpenSSH. | Works without separate SSH setup. Existing managed SSH configuration may instead use external OpenSSH. |
+| HTTPS transport | Native Windows Secure Channel library (Schannel); OpenSSL is also supported. | Uses Windows certificate trust, especially useful on managed PCs. Never disable TLS verification. |
+| Line endings | Checkout as-is, commit Unix-style line endings (recommended for cross-platform code). | Avoid unintended conversions; always respect the repository's `.gitattributes` and project policy. |
+| Git Bash terminal | MinTTY (default), or Windows console if you prefer. | This affects your interactive Git Bash window, not Freehand's internal terminal. |
+| Default `git pull` behavior | Only ever fast-forward (recommended). | If branches diverge Git stops and asks you to decide; it does not silently merge or rebase. |
+| Credential helper | Git Credential Manager. | Secure browser-based sign-in when needed. GitHub CLI is separate and optional; never paste secrets into chats. |
+| Extra / experimental options | Enable file system caching; leave symbolic links disabled unless your project explicitly needs them and the host supports them. Leave experimental options at defaults. | Avoid additional Windows changes and permission requirements. |
+
+Close and reopen your terminal after Git Setup. In a **new PowerShell** check:
+
+```powershell
+git --version
+where.exe git
+```
+
+Then open **Git Bash** from Start and run:
+
+```bash
+bash --version
+git --version
+```
+
+Both must return versions. If PowerShell cannot find Git, reopen the Git installer and choose the middle PATH option or ask your administrator. If Git Bash isn't available, install the normal Git for Windows distribution. Restart Freehand DG and check **Settings → GitHub → Tools**. Follow your organization's approved installation and security policies. Existing Git settings, repositories, credentials and Git installations are not changed or removed by Freehand Setup or its uninstaller.
 
 ### How updates reach you
 

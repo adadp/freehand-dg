@@ -52,7 +52,7 @@ and [Delivery Guard details](docs/DELIVERY-GUARD.md).
 
 ## Install
 
-1. **Install Git for Windows.** It's required: FreeHand runs the model's commands, `!commands` and hooks with its `bash.exe`. Get it from [gitforwindows.org](https://gitforwindows.org/) or run `winget install --id Git.Git -e`.
+1. **Git for Windows is required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices (EN)](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required) and [Hebrew manual](docs/FREEHAND-MANUAL.he.md). Finish Git setup before starting Freehand DG.
 2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-windows/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
 3. **Check the download** (recommended). In PowerShell, in the folder with both files, this prints `True` when the installer's SHA-256 is the one in `SHA256SUMS.txt`:
 
@@ -64,7 +64,7 @@ and [Delivery Guard details](docs/DELIVERY-GUARD.md).
 
    If it prints `False`, don't run the file. The release page also shows each file's SHA-256, and the same value is in the release notes.
 4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
-5. **Open it.** Start **Freehand (Unofficial Windows)** from the Start menu (the window displays **Freehand DG**), then sign in from the app or with `freehand login`.
+5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
 Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
 

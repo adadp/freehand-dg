@@ -37,6 +37,7 @@ module.exports = {
     "windows/startup.js", "windows/contextmenu.js", "windows/whatsnew.js", "windows/whatsnew/**/*"],
   extraResources: [{ from: "runtime/freehand", to: "freehand", filter: ["**/*"] }],
   extraFiles: [
+    { from: "build/git-setup.cmd", to: "resources/git-setup.cmd" },
     { from: "../LICENSE", to: "LICENSE.txt" },
     { from: "windows/NOTICE-UNOFFICIAL.txt", to: "NOTICE-UNOFFICIAL.txt" },
     { from: "../THIRD_PARTY_NOTICES.md", to: "THIRD_PARTY_NOTICES.txt" },
