@@ -1,11 +1,13 @@
 """Desktop/web delivery guard adapter. Not used by ordinary Agent.submit or the CLI."""
 from __future__ import annotations
 
+import hashlib
 import threading
 import time
 import uuid
 from dataclasses import asdict
 from pathlib import Path
+import urllib.error
 from urllib.parse import urlsplit
 
 from freehand import delivery_guard as dg, delivery_guard_local as local, session, usercommands
@@ -44,30 +46,60 @@ class Refused(Exception):
 
 
 SIGN_IN_AGAIN = "Sign in to ChatGPT again in Settings, then retry the review."
+REFRESH_FAILED = ("The ChatGPT sign-in could not be refreshed. Check the connection and retry, or "
+                  "sign in to ChatGPT again in Settings.")
+AUTH_LOCK_POLL_S = 0.05
 
 
-def _review_connection(cfg):
-    """Validate the review connection offline. Returns (url, plan, mode); plan means the ChatGPT sign-in applies."""
+def _account_fingerprint(subject):
+    """Opaque identifier for an active ChatGPT account subject; never exposes tokens or raw claims."""
+    return hashlib.sha256(str(subject).encode("utf-8")).hexdigest()[:32]
+
+
+def _normalize_binding(binding):
+    """Validate an optional previewed auth route binding before Send."""
+    if binding is None:
+        return None
+    if not isinstance(binding, dict):
+        raise Refused("The previewed sign-in route is invalid. Check the preview and retry.")
+    kind = binding.get("kind")
+    if kind == "chatgpt":
+        account = binding.get("account")
+        if not isinstance(account, str) or not account:
+            raise Refused("The previewed ChatGPT sign-in route is invalid. " + SIGN_IN_AGAIN)
+        return {"kind": "chatgpt", "account": account}
+    if kind in ("api_key", "none"):
+        return {"kind": kind}
+    raise Refused("The previewed sign-in route is invalid. Check the preview and retry.")
+
+
+def _validate_http_connection(cfg):
+    """Validate the review connection offline. Returns (url, mode)."""
     mode = str(cfg.get("auth") or "auto")
     url = urlsplit(str(cfg.get("api_base") or ""))
     if (str(cfg.get("provider") or providers.RESPONSES) != providers.RESPONSES
             or url.scheme not in ("https", "http") or not url.hostname
             or url.username or url.password or url.query or url.fragment):
         raise Refused("This connection is not a supported Responses HTTP connection.")
-    from freehand.runtime.agent import plan_signs
-    plan = plan_signs(cfg)
-    if plan and (url.scheme != "https" or url.hostname not in ("chatgpt.com", "api.openai.com")):
-        raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
-    return url, plan, mode
+    return url, mode
+
+
+def _chatgpt_endpoint_ok(url):
+    return url.scheme == "https" and url.hostname in ("chatgpt.com", "api.openai.com")
 
 
 def _token_current(acct):
-    """Whether the saved access token is present and stays valid beyond the refresh margin."""
+    """Whether the saved ChatGPT plan access token is non-empty and stays valid beyond the refresh margin."""
+    if not acct or not acct.get("plan_usage"):
+        return False
+    token = acct.get("access_token")
+    if not isinstance(token, str) or not token.strip():
+        return False
     try:
         expires = float(acct.get("expires_at") or 0)
     except (TypeError, ValueError):
         return False
-    return bool(acct.get("access_token")) and expires - auth.REFRESH_MARGIN_S > time.time()
+    return expires - auth.REFRESH_MARGIN_S > time.time()
 
 
 def _refreshable(acct):
@@ -82,60 +114,188 @@ def _key_credentials(cfg, url, mode):
     return token, "api_key" if token else "none"
 
 
+def _load_active(store):
+    """Read auth.json and return (active_subject, account_record), failing closed on unreadable data."""
+    try:
+        data = store.load()
+    except (OSError, ValueError, TypeError):
+        return None, None
+    active = data.get("active")
+    accounts = data.get("accounts")
+    if not active or not isinstance(accounts, dict):
+        return None, None
+    acct = accounts.get(active)
+    return (active, acct) if isinstance(acct, dict) else (None, None)
+
+
+def _preview_credentials(cfg):
+    """Offline admission check for preview; returns (token, kind, binding) without refreshing or writing auth.json."""
+    url, mode = _validate_http_connection(cfg)
+    from freehand.runtime.agent import plan_signs
+    if plan_signs(cfg):
+        if not _chatgpt_endpoint_ok(url):
+            raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
+        active, acct = _load_active(auth.Store())
+        if not active or not acct or not (_token_current(acct) or _refreshable(acct)):
+            raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
+        return acct.get("access_token"), "chatgpt", {"kind": "chatgpt", "account": _account_fingerprint(active)}
+    if mode in ("auto", "api_key", "none"):
+        token, kind = _key_credentials(cfg, url, mode)
+        return token, kind, {"kind": kind}
+    raise Refused("The selected sign-in method is unsupported for bounded review.")
+
+
 def review_credentials(cfg):
     """The offline admission check for preview; never refreshes credentials or writes auth.json.
 
     A ChatGPT plan connection is ready when the saved access token is still current, or when a refreshable
     ChatGPT sign-in is saved; Send refreshes the latter."""
-    url, plan, mode = _review_connection(cfg)
-    if plan:
-        acct = auth.Store().active()
-        if not acct or not (_token_current(acct) or _refreshable(acct)):
-            raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
-        token, kind = acct.get("access_token"), "chatgpt"
-    elif mode in ("auto", "api_key", "none"):
-        token, kind = _key_credentials(cfg, url, mode)
-    else:
-        raise Refused("The selected sign-in method is unsupported for bounded review.")
+    token, kind, _ = _preview_credentials(cfg)
     return token, kind
 
 
-def send_credentials(transport):
-    """Credentials for an explicit Send of a standalone review.
-
-    A current cached ChatGPT access token is used as is. When it is missing or within the refresh margin of
-    expiry, a saved refreshable ChatGPT sign-in is refreshed through the normal sign-in store, like ordinary
-    chat. Any refresh failure stops the review with HOLD before anything is dispatched."""
-    cfg = transport.cfg
-    url, plan, mode = _review_connection(cfg)
-    if not plan:
-        if mode in ("auto", "api_key", "none"):
-            return _key_credentials(cfg, url, mode)
-        raise Refused("The selected sign-in method is unsupported for bounded review.")
-    store = auth.Store()
-    acct = store.active()
-    if acct and _token_current(acct):
-        return acct["access_token"], "chatgpt"
-    if not _refreshable(acct):
-        raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
-    transport._check_cancel()
+def _remaining_seconds(transport):
     run = transport.state.run
     left = (run.deadline - run.clock()) / 1_000_000_000
     if left <= 0:
         transport.state.stop("TIMEOUT", "Wall deadline elapsed.")
         raise Refused("Deadline elapsed.")
-    try:
-        # Bounded by the review's remaining wall time; the store serializes and persists the refresh itself.
-        token = store.access_token(timeout=min(60.0, left))
-    except auth.NeedLogin:
-        raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
-    except Exception:  # network, timeout, malformed response or unreadable store: fail closed, never echo details
-        raise Refused("The ChatGPT sign-in could not be refreshed. Check the connection and retry, or "
-                      "sign in to ChatGPT again in Settings.") from None
+    return left
+
+
+def _refresh_chatgpt_token(store, transport, expected_account):
+    """Refresh the saved ChatGPT sign-in under a bounded, cancellation-aware lock.
+
+    Never waits unboundedly for auth.lock and never begins a network refresh or writes auth.json after the
+    review has been cancelled or its wall deadline has elapsed."""
     transport._check_cancel()
-    if not isinstance(token, str) or not token:
-        raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN)
-    return token, "chatgpt"
+    _remaining_seconds(transport)
+    try:
+        store.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        lock_file = open(store.root / "auth.lock", "a")
+    except OSError:
+        raise Refused(REFRESH_FAILED) from None
+    locked = False
+    try:
+        if auth.fcntl:
+            while True:
+                transport._check_cancel()
+                left = _remaining_seconds(transport)
+                try:
+                    auth.fcntl.flock(lock_file, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+                    locked = True
+                    break
+                except BlockingIOError:
+                    if transport._cancel.wait(min(AUTH_LOCK_POLL_S, left)):
+                        raise Refused("Cancelled locally.")
+                except OSError:
+                    raise Refused(REFRESH_FAILED) from None
+        # Re-check cancellation and wall deadline after acquiring the lock, before any I/O.
+        transport._check_cancel()
+        left = _remaining_seconds(transport)
+        try:
+            data = store.load()
+        except (OSError, ValueError, TypeError):
+            raise Refused(REFRESH_FAILED) from None
+        active = data.get("active")
+        accounts = data.get("accounts")
+        acct = accounts.get(active) if active and isinstance(accounts, dict) else None
+        if not active or not isinstance(acct, dict) or _account_fingerprint(active) != expected_account:
+            raise Refused("The previewed ChatGPT sign-in is no longer active. " + SIGN_IN_AGAIN)
+        if _token_current(acct):
+            return acct["access_token"]
+        if not _refreshable(acct) or not acct.get("client_id"):
+            raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+        # Final pre-network gate so cancellation or deadline expiry never starts a refresh.
+        transport._check_cancel()
+        left = _remaining_seconds(transport)
+        try:
+            token = auth.post_form(
+                f"{auth.auth_base()}/api/accounts/oauth/token",
+                {"grant_type": "refresh_token", "client_id": str(acct["client_id"]),
+                 "refresh_token": str(acct["refresh_token"]), "resource": auth.RESOURCE},
+                timeout=min(60.0, left),
+            )
+        except urllib.error.HTTPError as exc:
+            code = auth.error_code(exc.read().decode("utf-8", "replace"))
+            if code in auth.TERMINAL_REFRESH_ERRORS:
+                auth._clear_tokens(acct)
+                store.save(data)
+                raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
+            raise Refused(REFRESH_FAILED) from None
+        except Exception:  # network, timeout, malformed response or unreadable store: fail closed, never echo details
+            raise Refused(REFRESH_FAILED) from None
+        try:
+            auth._apply_token_response(acct, token)
+            store.save(data)
+        except auth.AuthError:
+            raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
+        except Exception:
+            raise Refused(REFRESH_FAILED) from None
+        if not acct.get("plan_usage"):
+            raise Refused("The refreshed ChatGPT sign-in no longer includes ChatGPT plan access. " + SIGN_IN_AGAIN)
+        if not _token_current(acct):
+            raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN)
+        transport._check_cancel()
+        _remaining_seconds(transport)
+        return acct["access_token"]
+    finally:
+        if locked and auth.fcntl:
+            try:
+                auth.fcntl.flock(lock_file, auth.fcntl.LOCK_UN)
+            except OSError:
+                pass
+        lock_file.close()
+
+
+def send_credentials(transport, auth_binding=None):
+    """Credentials for an explicit Send of a standalone review.
+
+    When an auth_binding from preview is present, Send must use that exact auth route (and ChatGPT account)
+    and never fall back from a ChatGPT sign-in to an API key. A current cached ChatGPT access token is used
+    as is; when missing, empty or within the refresh margin of expiry, the saved sign-in is refreshed under a
+    bounded, cancellation-aware lock and revalidated for ChatGPT plan entitlement before dispatch."""
+    cfg = transport.cfg
+    binding = _normalize_binding(auth_binding if auth_binding is not None else getattr(transport, "auth_binding", None))
+    url, mode = _validate_http_connection(cfg)
+    from freehand.runtime.agent import plan_signs
+    if binding is not None:
+        if binding["kind"] == "chatgpt":
+            if mode not in ("auto", "chatgpt") or not _chatgpt_endpoint_ok(url):
+                raise Refused("The previewed ChatGPT connection is no longer valid. " + SIGN_IN_AGAIN)
+            store = auth.Store()
+            active, acct = _load_active(store)
+            if not active or not acct or _account_fingerprint(active) != binding["account"]:
+                raise Refused("The previewed ChatGPT sign-in is no longer active. " + SIGN_IN_AGAIN)
+            if _token_current(acct):
+                return acct["access_token"], "chatgpt"
+            if not _refreshable(acct):
+                raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+            return _refresh_chatgpt_token(store, transport, binding["account"]), "chatgpt"
+        if plan_signs(cfg):
+            raise Refused("The connection sign-in changed since preview. Check the preview and retry.")
+        if mode not in ("auto", "api_key", "none"):
+            raise Refused("The selected sign-in method is unsupported for bounded review.")
+        token, kind = _key_credentials(cfg, url, mode)
+        if kind != binding["kind"]:
+            raise Refused("The previewed connection credentials changed. Check the preview and retry.")
+        return token, kind
+
+    if not plan_signs(cfg):
+        if mode in ("auto", "api_key", "none"):
+            return _key_credentials(cfg, url, mode)
+        raise Refused("The selected sign-in method is unsupported for bounded review.")
+    if not _chatgpt_endpoint_ok(url):
+        raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
+    store = auth.Store()
+    active, acct = _load_active(store)
+    if not active or not acct:
+        raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+    if _token_current(acct):
+        return acct["access_token"], "chatgpt"
+    if not _refreshable(acct):
+        raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+    return _refresh_chatgpt_token(store, transport, _account_fingerprint(active)), "chatgpt"
 
 
 def preview(text, *, cfg, cwd, idle=True, attachments=False):
@@ -161,13 +321,13 @@ def preview(text, *, cfg, cwd, idle=True, attachments=False):
     if decision.kind not in ("ADVICE", "ADMIT_REVIEW"):
         return {"route": "HOLD", "reason": "This guarded operation is unavailable."}
     try:
-        review_credentials(cfg)
+        _, _, binding = _preview_credentials(cfg)
     except Refused as exc:
         return {"route": "HOLD", "reason": str(exc)}
     from freehand import ui
     return {"route": "REVIEW", "body": decision.body, "limits": asdict(decision.limits),
             "connection": ui.service_text(cfg), "model": cfg.get("model"),
-            "advice": decision.kind == "ADVICE"}
+            "advice": decision.kind == "ADVICE", "auth": binding}
 
 
 class ReviewTransport:
@@ -177,11 +337,12 @@ class ReviewTransport:
     steerable = False
     user_agent = "Freehand-Delivery-Guard/" + dg.VERSION
 
-    def __init__(self, cfg, state):
+    def __init__(self, cfg, state, *, auth_binding=None):
         self.cfg = {**cfg, "mid_turn_steering": False, "parallel_tool_calls": False,
                     "prompt_cache_key": False, "reasoning_summary": None,
                     "cache_keepalive_s": 0, "cache_keepalive_max": 0}
         self.state = state
+        self.auth_binding = auth_binding
         self.items = []
         self.prompt = ""
         self._cancel = threading.Event()
@@ -331,10 +492,10 @@ def write_receipt(c, receipt, answer=""):
 
 
 class Review:
-    def __init__(self, c, p, received_ns, received_utc, cfg):
+    def __init__(self, c, p, received_ns, received_utc, cfg, *, auth_binding=None):
         self.c, self.p, self.received_utc = c, p, received_utc
         self.run = dg.Run(p.limits, received_ns, lock=c.lock)
-        self.transport = ReviewTransport(cfg, self)
+        self.transport = ReviewTransport(cfg, self, auth_binding=auth_binding)
         self.timer = None
         self.receipt = None
         self.announced = threading.Event()
@@ -555,7 +716,7 @@ class Review:
                     c.emit({"type": "idle", "state": c.state(), **({"problem": problem} if problem else {})})
 
 
-def dispatch(c, p, *, received_ns, received_utc, attachments=False):
+def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding=None):
     """Called only on the authenticated existing composer route, never from model or replay."""
     from freehand.control import ControlError
     with c.lock:
@@ -585,7 +746,7 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False):
             return local_receipt(c, "HOLD", "The request has no enforceable limits.")
         # Revoke suggestion authority in memory before any worker or disk operation.
         c.suggestion_turn = None
-        review = Review(c, p, received_ns, received_utc, dict(c.agent.cfg))
+        review = Review(c, p, received_ns, received_utc, dict(c.agent.cfg), auth_binding=auth_binding)
         c.delivery_guard, c.busy, c.stopping = review, True, False
         c.asked_at = received_utc
         c.worker = threading.Thread(target=review.work, name="freehand-bounded-review", daemon=True)

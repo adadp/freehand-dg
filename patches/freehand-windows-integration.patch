@@ -2068,7 +2068,7 @@ index 78a1d08..c080e6e 100644
                  agent._resp = resp
                  try:
 diff --git a/src/freehand/server.py b/src/freehand/server.py
-index 00e24bb..164cf14 100644
+index 00e24bb..a32c493 100644
 --- a/src/freehand/server.py
 +++ b/src/freehand/server.py
 @@ -40,6 +40,7 @@ from freehand import (__version__, attachments, connections, export, mcp, modeli
@@ -2265,7 +2265,7 @@ index 00e24bb..164cf14 100644
                  return hub.settings(hub.location(data))
              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                  raise ApiError(400, "A server's name is letters, digits, `_`, `.` and `-`.")
-@@ -1212,6 +1267,32 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1212,6 +1267,33 @@ class Handler(BaseHTTPRequestHandler):
                  linked_file_action(path, action, browser_url=url, editor=str(data.get("editor", "code")))
                  return {"ok": True}
              if action == "message":
@@ -2291,14 +2291,15 @@ index 00e24bb..164cf14 100644
 +                        request = dg.Request("INERT")
 +                    dg_web.dispatch(c, request, received_ns=received_ns, received_utc=received_utc,
 +                                    attachments=bool(data.get("images") or data.get("pictures")
-+                                                     or data.get("dg_attachments")))
++                                                     or data.get("dg_attachments")),
++                                    **({"auth_binding": data.get("dg_auth")} if "dg_auth" in data else {}))
 +                    return {"result": "started"}
 +                if c.delivery_guard is not None:
 +                    raise ControlError("A Delivery Guard review is active. Your message was not sent.")
                  images = []
                  for img in (data.get("images") or [])[:IMAGES_MAX]:
                      try:
-@@ -1225,7 +1306,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1225,7 +1307,7 @@ class Handler(BaseHTTPRequestHandler):
                  mode = data.get("mode", "steer")
                  if mode not in ("steer", "queue"):
                      raise ApiError(400, "Message mode must be steer or queue.")
@@ -4109,7 +4110,7 @@ index f8b4c9b..60911f3 100644
 +@media (max-width: 740px) { .dg-metrics { grid-template-columns: minmax(0, 1fr) auto; } }
 +@media (max-width: 560px) { #composer .bar { flex-wrap: wrap; } }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..e9b4d9d 100644
+index 8dc5287..7e76e9b 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -5021,7 +5022,7 @@ index 8dc5287..e9b4d9d 100644
      }
    }
    return true;
-@@ -4398,28 +4885,50 @@ async function send(mode = "steer") {
+@@ -4398,28 +4885,58 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -5030,8 +5031,10 @@ index 8dc5287..e9b4d9d 100644
 +  const text = composer.trim();
 +  // Transport the raw composer text and attachment presence for the host's reserved namespace.
 +  const dg = likelyGuard(composer);
++  let dgAuth = null;
 +  if (dg) {
 +    const data = routeInput(), key = routeIdentity(data);
++    const priorAuth = routeResult?.route === "REVIEW" ? routeResult.auth : null;
 +    view.sending = true;
 +    try {
 +      const result = await api("/api/delivery-guard-preview", data);
@@ -5044,6 +5047,12 @@ index 8dc5287..e9b4d9d 100644
 +        notice("Delivery Guard host | HOLD. " + (result.reason || "Guarded route could not be validated. Your draft was kept."), { dgHelp: true });
 +        return;
 +      }
++      if (result.route === "REVIEW" && priorAuth
++          && (result.auth?.kind !== priorAuth.kind || result.auth?.account !== priorAuth.account)) {
++        notice("Delivery Guard host | HOLD. The connection sign-in changed since preview. Check the updated preview before sending.", { dgHelp: true });
++        return;
++      }
++      dgAuth = result.route === "REVIEW" ? (result.auth || null) : null;
 +    } catch (error) {
 +      if (routeIdentity(routeInput()) === key) notice("Delivery Guard host | HOLD. " + error.message, { dgHelp: true });
 +      return;
@@ -5076,7 +5085,7 @@ index 8dc5287..e9b4d9d 100644
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -4446,7 +4955,7 @@ async function send(mode = "steer") {
+@@ -4446,7 +4963,7 @@ async function send(mode = "steer") {
    view.sending = true;
    view.sentAt = Date.now();
    const images = view.images, files = view.files;
@@ -5085,17 +5094,17 @@ index 8dc5287..e9b4d9d 100644
    input.value = "";
    view.images = [];
    view.files = [];
-@@ -4456,7 +4965,8 @@ async function send(mode = "steer") {
+@@ -4456,7 +4973,8 @@ async function send(mode = "steer") {
      if (!(await ensureSession())) { giveBack(); return; }
      log.querySelector(".welcome")?.remove();
      view.sentPics = images.length ? images.map((i) => i.url) : null;
 -    const body = { mode, text: withFiles(text, files), images: images.map(({ name, data }) => ({ name, data })) };
 +    const body = { mode, text: withFiles(text, files), images: images.map(({ name, data }) => ({ name, data })),
-+      ...(dg ? { dg_composer: composer, dg_attachments: files.length > 0 } : {}) };
++      ...(dg ? { dg_composer: composer, dg_attachments: files.length > 0, ...(dgAuth ? { dg_auth: dgAuth } : {}) } : {}) };
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -4472,14 +4982,14 @@ async function send(mode = "steer") {
+@@ -4472,14 +4990,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -5112,7 +5121,7 @@ index 8dc5287..e9b4d9d 100644
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      view.sending = false;
-@@ -4514,8 +5024,7 @@ const COMMANDS = [
+@@ -4514,8 +5032,7 @@ const COMMANDS = [
    ["/undo", "put the files back as they were before your last message", () => undo()],
    ["/rewind", "go back to before one of your messages", () => pickRewind()],
    ["/context", "look inside the model's context", () => showContext()],
@@ -5122,7 +5131,7 @@ index 8dc5287..e9b4d9d 100644
    ["/export", "save this session as a web page",
     () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
    ["/copy", "copy the model's last reply", () => copyLast()],
-@@ -4535,6 +5044,7 @@ const COMMANDS = [
+@@ -4535,6 +5052,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -5130,7 +5139,7 @@ index 8dc5287..e9b4d9d 100644
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -4581,11 +5091,19 @@ async function suggest() {
+@@ -4581,11 +5099,19 @@ async function suggest() {
    const before = input.value.slice(0, input.selectionStart);
    if (/^\/[\w-]*$/.test(before)) {
      const word = before.toLowerCase();
@@ -5152,7 +5161,7 @@ index 8dc5287..e9b4d9d 100644
        if (item.message) {                             // a command that is a message: written out, for its words
          const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
          setInput(`${item.key} ${rest}`, item.key.length + 1);
-@@ -4640,7 +5158,9 @@ function help() {
+@@ -4640,7 +5166,9 @@ function help() {
                    ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
                    ["@", "mention a file"], ["!command", "run in your own shell and share it"],
                    ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
@@ -5163,7 +5172,7 @@ index 8dc5287..e9b4d9d 100644
      for (const [key, detail] of rows) {
        const row = el("button");
        row.type = "button";
-@@ -5097,7 +5617,9 @@ function pickModelAndEffort() {
+@@ -5097,7 +5625,9 @@ function pickModelAndEffort() {
        if (!current()) return;
        // Every overview item is a real connection (Settings' "Your connections" lists them all, the legacy
        // "current" profile included); only the active one is already the default list above.
@@ -5174,7 +5183,7 @@ index 8dc5287..e9b4d9d 100644
        if (!others.length) return;                     // one connection: the panel is exactly as before
        mainName = (overview.items || []).find((item) => item.id === overview.active)?.name || mainName;
        groupOrder = others;
-@@ -5207,57 +5729,93 @@ function setChanges(data) {
+@@ -5207,57 +5737,93 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -5299,7 +5308,7 @@ index 8dc5287..e9b4d9d 100644
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -5266,12 +5824,16 @@ function drawChanges(preserve = true) {
+@@ -5266,12 +5832,16 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
@@ -5322,7 +5331,7 @@ index 8dc5287..e9b4d9d 100644
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -5289,9 +5851,9 @@ function drawChanges(preserve = true) {
+@@ -5289,9 +5859,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -5334,7 +5343,7 @@ index 8dc5287..e9b4d9d 100644
          tools.append(back);
        }
        n.append(tools);
-@@ -5319,7 +5881,7 @@ function drawChanges(preserve = true) {
+@@ -5319,7 +5889,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -5343,7 +5352,7 @@ index 8dc5287..e9b4d9d 100644
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -5344,9 +5906,15 @@ function drawChanges(preserve = true) {
+@@ -5344,9 +5914,15 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
@@ -5361,7 +5370,7 @@ index 8dc5287..e9b4d9d 100644
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -5374,7 +5942,10 @@ function drawChanges(preserve = true) {
+@@ -5374,7 +5950,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -5372,7 +5381,7 @@ index 8dc5287..e9b4d9d 100644
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -5384,13 +5955,13 @@ const undo = guard(async () => {
+@@ -5384,13 +5963,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -5389,7 +5398,7 @@ index 8dc5287..e9b4d9d 100644
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -5697,24 +6268,28 @@ const showContext = guard(async () => {
+@@ -5697,24 +6276,28 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
@@ -5424,7 +5433,7 @@ index 8dc5287..e9b4d9d 100644
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -5987,6 +6562,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -5987,6 +6570,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -5497,7 +5506,7 @@ index 8dc5287..e9b4d9d 100644
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -6065,6 +6706,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -6065,6 +6714,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -5510,7 +5519,7 @@ index 8dc5287..e9b4d9d 100644
        },
        skills() {
          // the person's own skills are listed (and edited) above, by the workbench; a project's come from its folder
-@@ -6083,14 +6730,29 @@ async function openSettings(tab = null, adding = null) {
+@@ -6083,14 +6738,29 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -5543,7 +5552,7 @@ index 8dc5287..e9b4d9d 100644
          hero.append(mark, words);
          pane.append(hero, el("h3", "", "Where things are"));
          for (const [label, path] of [["Settings", data.paths.config], ["Conversations", data.paths.sessions]]) {
-@@ -6141,6 +6803,7 @@ async function openSettings(tab = null, adding = null) {
+@@ -6141,6 +6811,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -5551,7 +5560,7 @@ index 8dc5287..e9b4d9d 100644
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -6200,7 +6863,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
+@@ -6200,7 +6871,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -5565,7 +5574,7 @@ index 8dc5287..e9b4d9d 100644
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -6440,7 +7108,8 @@ $("title").addEventListener("keydown", (event) => {
+@@ -6440,7 +7116,8 @@ $("title").addEventListener("keydown", (event) => {
  });
  $("title").addEventListener("click", () => {
    const title = $("title");
@@ -5575,7 +5584,7 @@ index 8dc5287..e9b4d9d 100644
    title.contentEditable = "true";
    title.focus();
    document.getSelection().selectAllChildren(title);
-@@ -6449,9 +7118,8 @@ $("title").addEventListener("click", () => {
+@@ -6449,9 +7126,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -5587,7 +5596,7 @@ index 8dc5287..e9b4d9d 100644
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -6472,12 +7140,28 @@ $("title").addEventListener("click", () => {
+@@ -6472,12 +7148,28 @@ $("title").addEventListener("click", () => {
  // there (ensureSession), and the conversation it opens is left open; what is typed meanwhile stays in the input.
  // Before, the message went to the project before, and the page went back to the new one's start, empty.
  let folderLoad = 0;
@@ -5617,7 +5626,7 @@ index 8dc5287..e9b4d9d 100644
    if (load !== folderLoad) return;                    // another project was chosen since
    if (desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next time
    if (view.session || view.sending) return;           // a message sent meanwhile: its conversation is the page
-@@ -6502,7 +7186,7 @@ const removeProject = guard(async (p) => {
+@@ -6502,7 +7194,7 @@ const removeProject = guard(async (p) => {
    const next = sessionGroups(view.overview).find((other) => other.path !== p.path && !other.missing);
    if (p.path !== view.cwd) await loadOverview();
    else if (next) await openFolder(next.path);
@@ -5626,7 +5635,7 @@ index 8dc5287..e9b4d9d 100644
    toast("removed from the sidebar; its sessions are kept");
  });
  $("add-project").addEventListener("click", () => addProject());
-@@ -6551,7 +7235,7 @@ document.addEventListener("keydown", (event) => {
+@@ -6551,7 +7243,7 @@ document.addEventListener("keydown", (event) => {
    } else if (mod && (event.key === "/" || event.code === "Slash")) {
      event.preventDefault();
      help();
@@ -5635,7 +5644,7 @@ index 8dc5287..e9b4d9d 100644
      event.preventDefault();
      $("title").click();
    }
-@@ -6711,6 +7395,7 @@ window.addEventListener("hashchange", () => {
+@@ -6711,6 +7403,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {

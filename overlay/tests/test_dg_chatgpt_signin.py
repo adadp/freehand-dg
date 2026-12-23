@@ -1,10 +1,13 @@
-"""Delivery Guard review and the ChatGPT sign-in: offline preview, refresh on explicit Send."""
+"""Delivery Guard review and the ChatGPT sign-in: offline preview, bounded refresh on explicit Send."""
 import json
+import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fakes import FakeAuth, signed_in_store
+from test_delivery_guard import endpoint, terminal  # noqa: F401
 
 from freehand import delivery_guard as dg, delivery_guard_web as web
 from freehand.runtime import auth
@@ -25,13 +28,18 @@ def clock(monkeypatch):
 @pytest.fixture
 def refreshes(monkeypatch):
     calls = []
-    original = auth.Store.access_token
+    original_post = auth.post_form
 
-    def spy(self, *args, **kwargs):
-        calls.append(kwargs.get("timeout", args[1] if len(args) > 1 else 60))
-        return original(self, *args, **kwargs)
+    def spy_post(url, fields, timeout=60):
+        if fields.get("grant_type") == "refresh_token":
+            calls.append(timeout)
+        return original_post(url, fields, timeout=timeout)
 
-    monkeypatch.setattr(auth.Store, "access_token", spy)
+    def forbid_unbounded_store_refresh(self, *args, **kwargs):
+        raise AssertionError("Delivery Guard must not call unbounded auth.Store.access_token")
+
+    monkeypatch.setattr(auth, "post_form", spy_post)
+    monkeypatch.setattr(auth.Store, "access_token", forbid_unbounded_store_refresh)
     return calls
 
 
@@ -43,24 +51,34 @@ def auth_server(monkeypatch):
     srv.close()
 
 
-def account(home, *, remaining=3600.0, refresh=True, plan=True, access="access-0"):
-    path = signed_in_store(home, access=access, expires_in=remaining, plan=plan)
+def account(home, *, remaining=3600.0, refresh=True, plan=True, access="access-0", subject="user-1"):
+    path = signed_in_store(home, access=access or "access-0", expires_in=remaining, plan=plan)
     data = json.loads(path.read_text())
-    data["accounts"]["user-1"]["expires_at"] = NOW + remaining
+    rec = data["accounts"].pop("user-1")
+    rec["subject"] = subject
+    rec["expires_at"] = NOW + remaining
+    if access is None:
+        rec.pop("access_token", None)
+    else:
+        rec["access_token"] = access
     if not refresh:
-        data["accounts"]["user-1"].pop("refresh_token")
+        rec.pop("refresh_token", None)
+    data["active"] = subject
+    data["accounts"][subject] = rec
     path.write_text(json.dumps(data))
     return path
 
 
 def preview(cfg=CFG):
-    from pathlib import Path
     return web.preview(REVIEW + "\n" + BODY, cfg=dict(cfg), cwd=Path.cwd())
 
 
-def transport(left_s=30.0):
+def transport(left_s=30.0, *, cfg=CFG, auth_binding=None, stops=None):
     run = dg.Run(dg.Limits(int(left_s * 1000), 1, 0, 0), time.monotonic_ns())
-    return web.ReviewTransport(dict(CFG), SimpleNamespace(run=run, stop=lambda *a: None))
+    def stop(kind, reason=""):
+        if stops is not None:
+            stops.append((kind, reason))
+    return web.ReviewTransport(dict(cfg), SimpleNamespace(run=run, stop=stop), auth_binding=auth_binding)
 
 
 def snapshot(path):
@@ -70,7 +88,8 @@ def snapshot(path):
 def test_preview_with_fresh_access_token_succeeds_without_refresh(isolated_home, clock, refreshes):
     path = account(isolated_home, remaining=301)
     before = snapshot(path)
-    assert preview()["route"] == "REVIEW"
+    got = preview()
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt" and got["auth"]["account"]
     assert web.review_credentials(CFG) == ("access-0", "chatgpt")
     assert not refreshes and snapshot(path) == before
 
@@ -80,16 +99,15 @@ def test_preview_with_stale_token_and_saved_login_is_ready_offline(isolated_home
     path = account(isolated_home, remaining=remaining)
     before = snapshot(path)
     assert auth.Store().has_login()  # what Settings shows as Ready
-    assert preview()["route"] == "REVIEW"
+    got = preview()
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
     assert not refreshes and snapshot(path) == before
 
 
 @pytest.mark.parametrize("remaining", [300, 299, -60])
 @pytest.mark.parametrize("missing", ["refresh", "plan", "account"])
 def test_preview_with_stale_token_and_no_saved_login_holds(isolated_home, clock, refreshes, remaining, missing):
-    if missing == "account":
-        pass
-    else:
+    if missing != "account":
         account(isolated_home, remaining=remaining, refresh=missing != "refresh", plan=missing != "plan")
     cfg = dict(CFG, auth="chatgpt")
     got = preview(cfg)
@@ -101,14 +119,16 @@ def test_preview_with_stale_token_and_no_saved_login_holds(isolated_home, clock,
 
 def test_send_with_fresh_access_token_uses_cached_token(isolated_home, clock, refreshes):
     account(isolated_home, remaining=301)
-    assert web.send_credentials(transport()) == ("access-0", "chatgpt")
+    got = preview()
+    assert web.send_credentials(transport(auth_binding=got["auth"])) == ("access-0", "chatgpt")
     assert not refreshes
 
 
 @pytest.mark.parametrize("remaining", [300, 299, -60])
 def test_send_with_stale_token_refreshes_and_uses_new_token(isolated_home, clock, refreshes, auth_server, remaining):
     path = account(isolated_home, remaining=remaining)
-    token, kind = web.send_credentials(transport())
+    got = preview()
+    token, kind = web.send_credentials(transport(auth_binding=got["auth"]))
     assert kind == "chatgpt" and token != "access-0"
     assert token == json.loads(path.read_text())["accounts"]["user-1"]["access_token"]
     assert len(refreshes) == 1 and refreshes[0] <= 30.0
@@ -118,10 +138,11 @@ def test_send_with_stale_token_refreshes_and_uses_new_token(isolated_home, clock
 def test_preview_then_send_expiry_race_refreshes_on_send(isolated_home, clock, refreshes, auth_server):
     account(isolated_home, remaining=305)
     before = snapshot(isolated_home / "auth.json")
-    assert preview()["route"] == "REVIEW"
+    got = preview()
+    assert got["route"] == "REVIEW"
     assert snapshot(isolated_home / "auth.json") == before
     clock[0] = NOW + 10  # 295 s left at Send
-    token, kind = web.send_credentials(transport())
+    token, kind = web.send_credentials(transport(auth_binding=got["auth"]))
     assert kind == "chatgpt" and token != "access-0" and len(refreshes) == 1
 
 
@@ -149,9 +170,9 @@ def test_send_refresh_failure_is_a_clean_refusal(isolated_home, clock, auth_serv
     elif failure == "network":
         monkeypatch.setenv("FREEHAND_AUTH_BASE", "http://127.0.0.1:9")
     else:
-        def broken(self, *a, **k):
+        def broken(url, fields, timeout=60):
             raise KeyError("client_id access-secret")
-        monkeypatch.setattr(auth.Store, "access_token", broken)
+        monkeypatch.setattr(auth, "post_form", broken)
     with pytest.raises(web.Refused) as info:
         web.send_credentials(transport())
     message = str(info.value)
@@ -183,8 +204,178 @@ def test_non_chatgpt_endpoint_is_refused_for_preview_and_send(isolated_home, clo
     cfg = dict(CFG, auth="chatgpt", api_base=base)
     with pytest.raises(web.Refused):
         web.review_credentials(cfg)
-    t = transport()
-    t.cfg.update(cfg)
+    t = transport(cfg=cfg)
     with pytest.raises(web.Refused):
         web.send_credentials(t)
     assert not refreshes
+
+
+# --- Regression 1: bounded auth lock wait (cancellation and wall deadline) ---
+
+def _hold_auth_lock(home):
+    home.mkdir(parents=True, exist_ok=True)
+    f = open(home / "auth.lock", "a")
+    assert auth.fcntl is not None
+    auth.fcntl.flock(f, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+    return f
+
+
+def test_send_cancelled_while_waiting_for_auth_lock_never_refreshes(isolated_home, clock, refreshes, auth_server):
+    path = account(isolated_home, remaining=-60)
+    before = snapshot(path)
+    t = transport(left_s=10.0)
+    outcome = {}
+    holder = _hold_auth_lock(isolated_home)
+    try:
+        def worker():
+            try:
+                web.send_credentials(t)
+            except BaseException as exc:
+                outcome["exc"] = exc
+        th = threading.Thread(target=worker, daemon=True)
+        th.start()
+        time.sleep(0.1)
+        t.cancel()
+        th.join(timeout=3.0)
+        assert not th.is_alive()
+    finally:
+        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        holder.close()
+    assert isinstance(outcome.get("exc"), web.Refused)
+    assert "Cancelled" in str(outcome["exc"])
+    assert not refreshes and not auth_server.forms
+    assert snapshot(path) == before
+
+
+def test_send_deadline_expires_while_waiting_for_auth_lock_never_refreshes(isolated_home, clock, refreshes, auth_server):
+    path = account(isolated_home, remaining=-60)
+    before = snapshot(path)
+    stops = []
+    t = transport(left_s=0.15, stops=stops)
+    outcome = {}
+    holder = _hold_auth_lock(isolated_home)
+    try:
+        def worker():
+            try:
+                web.send_credentials(t)
+            except BaseException as exc:
+                outcome["exc"] = exc
+        th = threading.Thread(target=worker, daemon=True)
+        th.start()
+        th.join(timeout=3.0)
+        assert not th.is_alive()
+    finally:
+        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        holder.close()
+    assert isinstance(outcome.get("exc"), web.Refused)
+    assert "Deadline" in str(outcome["exc"])
+    assert any(kind == "TIMEOUT" for kind, _ in stops)
+    assert not refreshes and not auth_server.forms
+    assert snapshot(path) == before
+
+
+# --- Regression 2: no fallback from previewed ChatGPT sign-in to API key under auth=auto ---
+
+def test_bound_chatgpt_route_never_falls_back_to_api_key_after_signout(isolated_home, clock, refreshes, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-synthetic-paid-key")
+    path = account(isolated_home, remaining=3600)
+    got = preview(CFG)
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
+    # Sign out between preview and Send while the API key remains configured.
+    path.unlink()
+    with pytest.raises(web.Refused) as info:
+        web.send_credentials(transport(auth_binding=got["auth"]))
+    assert "ChatGPT" in str(info.value) and "sk-synthetic-paid-key" not in str(info.value)
+    assert not refreshes
+
+
+def test_bound_chatgpt_route_refuses_different_active_account(isolated_home, clock, refreshes):
+    account(isolated_home, remaining=3600, subject="user-1")
+    got = preview(CFG)
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
+    account(isolated_home, remaining=3600, subject="user-2", access="access-user-2")
+    with pytest.raises(web.Refused, match="no longer active"):
+        web.send_credentials(transport(auth_binding=got["auth"]))
+    assert not refreshes
+
+
+def test_bound_api_key_route_refuses_silent_switch_to_chatgpt(isolated_home, clock, refreshes, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-synthetic-paid-key")
+    got = preview(CFG)
+    assert got["route"] == "REVIEW" and got["auth"] == {"kind": "api_key"}
+    account(isolated_home, remaining=3600, subject="user-1")
+    with pytest.raises(web.Refused, match="changed since preview"):
+        web.send_credentials(transport(auth_binding=got["auth"]))
+    assert not refreshes
+
+
+@pytest.mark.parametrize("bad", ["chatgpt", {}, {"kind": "chatgpt"}, {"kind": "chatgpt", "account": ""}, {"kind": "other"}])
+def test_invalid_auth_binding_is_refused(isolated_home, clock, refreshes, bad):
+    account(isolated_home, remaining=3600)
+    with pytest.raises(web.Refused, match="invalid"):
+        web.send_credentials(transport(auth_binding=bad))
+    assert not refreshes
+
+
+# --- Regression 3: missing or empty access_token with future expires_at is renewed on Send ---
+
+@pytest.mark.parametrize("bad_token", [None, "", "   "])
+def test_missing_or_empty_access_token_with_future_expiry_refreshes_on_send(
+    isolated_home, clock, refreshes, auth_server, bad_token
+):
+    path = account(isolated_home, remaining=3600, access=bad_token)
+    before = snapshot(path)
+    got = preview(CFG)
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
+    assert not refreshes and snapshot(path) == before
+    token, kind = web.send_credentials(transport(auth_binding=got["auth"]))
+    assert kind == "chatgpt" and token == "access-1"
+    assert len(refreshes) == 1
+    assert [f.get("grant_type") for f in auth_server.forms] == ["refresh_token"]
+
+
+# --- Regression 4: lost ChatGPT plan entitlement after refresh is refused ---
+
+def test_refresh_dropping_plan_entitlement_refuses(isolated_home, clock, refreshes, monkeypatch):
+    srv = FakeAuth(scope="openid profile email offline_access")
+    monkeypatch.setenv("FREEHAND_AUTH_BASE", srv.url)
+    try:
+        path = account(isolated_home, remaining=-60, plan=True)
+        got = preview(CFG)
+        assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
+        with pytest.raises(web.Refused) as info:
+            web.send_credentials(transport(auth_binding=got["auth"]))
+        assert "plan access" in str(info.value) and "Settings" in str(info.value)
+        assert len(refreshes) == 1
+        assert json.loads(path.read_text())["accounts"]["user-1"]["plan_usage"] is False
+    finally:
+        srv.close()
+
+
+def test_cached_token_without_plan_entitlement_is_refused(isolated_home, clock, refreshes):
+    account(isolated_home, remaining=3600, plan=False)
+    cfg = dict(CFG, auth="chatgpt")
+    assert preview(cfg)["route"] == "HOLD"
+    with pytest.raises(web.Refused):
+        web.send_credentials(transport(cfg=cfg))
+    assert not refreshes
+
+
+def test_http_dispatch_enforces_previewed_auth_binding(isolated_home, endpoint, monkeypatch):
+    client, sid, send, provider, _, _ = endpoint
+    c = client.hub.controller(sid)
+    # Configure the session for default auth=auto with an API key present, and preview while signed in to ChatGPT.
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-synthetic-paid-key")
+    path = account(isolated_home, remaining=3600)
+    with c.lock:
+        c.agent.cfg["api_base"] = "https://api.openai.com/v1"
+        c.agent.cfg["auth"] = "auto"
+    status, prev = client.request("/api/delivery-guard-preview", {"session": sid, "text": REVIEW + "\n" + BODY})
+    assert status == 200 and prev["route"] == "REVIEW" and prev["auth"]["kind"] == "chatgpt"
+    # Sign out before Send; the bound route must HOLD rather than fall back to OPENAI_API_KEY.
+    path.unlink()
+    status, sent = send(REVIEW + "\n" + BODY, dg_auth=prev["auth"])
+    assert status == 200 and sent["result"] == "started"
+    receipt = terminal(client, sid, "HOLD")
+    assert "ChatGPT" in receipt.get("reason", "")
+    assert receipt["calls_dispatched"] == 0 and not provider.requests
