@@ -43,8 +43,11 @@ class Refused(Exception):
     pass
 
 
-def review_credentials(cfg):
-    """The same offline admission check for preview and actual transport; never refresh credentials."""
+SIGN_IN_AGAIN = "Sign in to ChatGPT again in Settings, then retry the review."
+
+
+def _review_connection(cfg):
+    """Validate the review connection offline. Returns (url, plan, mode); plan means the ChatGPT sign-in applies."""
     mode = str(cfg.get("auth") or "auto")
     url = urlsplit(str(cfg.get("api_base") or ""))
     if (str(cfg.get("provider") or providers.RESPONSES) != providers.RESPONSES
@@ -52,22 +55,87 @@ def review_credentials(cfg):
             or url.username or url.password or url.query or url.fragment):
         raise Refused("This connection is not a supported Responses HTTP connection.")
     from freehand.runtime.agent import plan_signs
-    if plan_signs(cfg):
-        # Do not trigger a token refresh (network or persisted side effect) during a standalone review.
+    plan = plan_signs(cfg)
+    if plan and (url.scheme != "https" or url.hostname not in ("chatgpt.com", "api.openai.com")):
+        raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
+    return url, plan, mode
+
+
+def _token_current(acct):
+    """Whether the saved access token is present and stays valid beyond the refresh margin."""
+    try:
+        expires = float(acct.get("expires_at") or 0)
+    except (TypeError, ValueError):
+        return False
+    return bool(acct.get("access_token")) and expires - auth.REFRESH_MARGIN_S > time.time()
+
+
+def _refreshable(acct):
+    """The same saved-login test Settings uses for Ready: a refresh token and ChatGPT plan usage."""
+    return bool(acct and acct.get("refresh_token") and acct.get("plan_usage"))
+
+
+def _key_credentials(cfg, url, mode):
+    token = None if mode == "none" else providers.request_key(providers.key_env(cfg, ReviewTransport.provider))
+    if token and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+        raise Refused("This review will not send an API key over unencrypted remote HTTP.")
+    return token, "api_key" if token else "none"
+
+
+def review_credentials(cfg):
+    """The offline admission check for preview; never refreshes credentials or writes auth.json.
+
+    A ChatGPT plan connection is ready when the saved access token is still current, or when a refreshable
+    ChatGPT sign-in is saved; Send refreshes the latter."""
+    url, plan, mode = _review_connection(cfg)
+    if plan:
         acct = auth.Store().active()
-        if (url.scheme != "https" or url.hostname not in ("chatgpt.com", "api.openai.com")
-                or not acct or not acct.get("access_token")
-                or float(acct.get("expires_at") or 0) - auth.REFRESH_MARGIN_S <= time.time()):
+        if not acct or not (_token_current(acct) or _refreshable(acct)):
             raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
-        token, kind = acct["access_token"], "chatgpt"
+        token, kind = acct.get("access_token"), "chatgpt"
     elif mode in ("auto", "api_key", "none"):
-        token = None if mode == "none" else providers.request_key(providers.key_env(cfg, ReviewTransport.provider))
-        if token and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
-            raise Refused("This review will not send an API key over unencrypted remote HTTP.")
-        kind = "api_key" if token else "none"
+        token, kind = _key_credentials(cfg, url, mode)
     else:
         raise Refused("The selected sign-in method is unsupported for bounded review.")
     return token, kind
+
+
+def send_credentials(transport):
+    """Credentials for an explicit Send of a standalone review.
+
+    A current cached ChatGPT access token is used as is. When it is missing or within the refresh margin of
+    expiry, a saved refreshable ChatGPT sign-in is refreshed through the normal sign-in store, like ordinary
+    chat. Any refresh failure stops the review with HOLD before anything is dispatched."""
+    cfg = transport.cfg
+    url, plan, mode = _review_connection(cfg)
+    if not plan:
+        if mode in ("auto", "api_key", "none"):
+            return _key_credentials(cfg, url, mode)
+        raise Refused("The selected sign-in method is unsupported for bounded review.")
+    store = auth.Store()
+    acct = store.active()
+    if acct and _token_current(acct):
+        return acct["access_token"], "chatgpt"
+    if not _refreshable(acct):
+        raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+    transport._check_cancel()
+    run = transport.state.run
+    left = (run.deadline - run.clock()) / 1_000_000_000
+    if left <= 0:
+        transport.state.stop("TIMEOUT", "Wall deadline elapsed.")
+        raise Refused("Deadline elapsed.")
+    try:
+        # Bounded by the review's remaining wall time; the store serializes and persists the refresh itself.
+        token = store.access_token(timeout=min(60.0, left))
+    except auth.NeedLogin:
+        raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
+    except Exception:  # network, timeout, malformed response or unreadable store: fail closed, never echo details
+        raise Refused("The ChatGPT sign-in could not be refreshed. Check the connection and retry, or "
+                      "sign in to ChatGPT again in Settings.") from None
+    transport._check_cancel()
+    if not isinstance(token, str) or not token:
+        raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN)
+    return token, "chatgpt"
 
 
 def preview(text, *, cfg, cwd, idle=True, attachments=False):
@@ -167,7 +235,7 @@ class ReviewTransport:
             raise Refused("Transport dispatch was denied by Delivery Guard.")
 
     def reply(self, core, text, advice=False):
-        token, kind = review_credentials(self.cfg)
+        token, kind = send_credentials(self)
         self.prompt = core + ("\n\nHost facts: text-only advice, no authority or release acceptance."
                               if advice else "\n\nHost facts: standalone review, no tools, no children, release acceptance HOLD.")
         self.items = [self.provider.user([{"type": "input_text", "text": text}])]
