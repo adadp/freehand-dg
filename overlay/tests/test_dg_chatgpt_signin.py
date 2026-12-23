@@ -379,3 +379,107 @@ def test_http_dispatch_enforces_previewed_auth_binding(isolated_home, endpoint, 
     receipt = terminal(client, sid, "HOLD")
     assert "ChatGPT" in receipt.get("reason", "")
     assert receipt["calls_dispatched"] == 0 and not provider.requests
+
+
+# --- Regression 5: logout during in-flight renewal never resurrects the signed-out account ---
+
+def test_logout_during_in_flight_renewal_does_not_resurrect_account(isolated_home, clock, auth_server, monkeypatch):
+    path = account(isolated_home, remaining=-60)
+    got = preview(CFG)
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
+
+    entered, release = threading.Event(), threading.Event()
+    original_post = auth.post_form
+
+    def paused_post(url, fields, timeout=60):
+        if fields.get("grant_type") == "refresh_token":
+            entered.set()
+            assert release.wait(5.0)
+        return original_post(url, fields, timeout=timeout)
+
+    monkeypatch.setattr(auth, "post_form", paused_post)
+    outcome = {}
+
+    def worker():
+        try:
+            outcome["result"] = web.send_credentials(transport(auth_binding=got["auth"]))
+        except BaseException as exc:
+            outcome["exc"] = exc
+
+    th = threading.Thread(target=worker, daemon=True)
+    th.start()
+    assert entered.wait(5.0)
+    # Invoke the real logout flow while renewal is paused in flight.
+    assert auth.logout(auth.Store()) is True
+    assert not auth.Store().has_login()
+    release.set()
+    th.join(timeout=5.0)
+    assert not th.is_alive()
+
+    assert isinstance(outcome.get("exc"), web.Refused)
+    assert "result" not in outcome
+    assert not auth.Store().has_login()
+    saved = json.loads(path.read_text())["accounts"]["user-1"]
+    assert "access_token" not in saved and "refresh_token" not in saved
+
+
+# --- Regression 6: cancel during already-admitted renewal preserves rotated tokens but blocks dispatch ---
+
+def test_cancel_during_admitted_renewal_persists_rotated_tokens_without_dispatch(
+    isolated_home, clock, auth_server, monkeypatch
+):
+    path = account(isolated_home, remaining=-60)
+    got = preview(CFG)
+    t = transport(auth_binding=got["auth"])
+
+    entered, release = threading.Event(), threading.Event()
+    original_post = auth.post_form
+
+    def paused_post(url, fields, timeout=60):
+        if fields.get("grant_type") == "refresh_token":
+            entered.set()
+            assert release.wait(5.0)
+        return original_post(url, fields, timeout=timeout)
+
+    monkeypatch.setattr(auth, "post_form", paused_post)
+    outcome = {}
+
+    def worker():
+        try:
+            outcome["result"] = web.send_credentials(t)
+        except BaseException as exc:
+            outcome["exc"] = exc
+
+    th = threading.Thread(target=worker, daemon=True)
+    th.start()
+    assert entered.wait(5.0)
+    t.cancel()
+    release.set()
+    th.join(timeout=5.0)
+    assert not th.is_alive()
+
+    assert isinstance(outcome.get("exc"), web.Refused)
+    assert "Cancelled" in str(outcome["exc"])
+    assert "result" not in outcome
+    saved = json.loads(path.read_text())["accounts"]["user-1"]
+    assert saved["access_token"] == "access-1" and saved["refresh_token"] == "refresh-1"
+
+
+# --- Regression 7: bound ChatGPT refuses when auth=auto config now selects an explicit API key ---
+
+def test_bound_chatgpt_refuses_when_auto_config_now_selects_explicit_api_key(
+    isolated_home, clock, refreshes, monkeypatch
+):
+    account(isolated_home, remaining=3600)
+    got = preview(CFG)
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "chatgpt"
+    # Under auth=auto, naming a custom api_key_env whose key is present selects that API key instead of ChatGPT.
+    monkeypatch.setenv("CUSTOM_OPENAI_KEY", "sk-explicit-custom-key")
+    changed = dict(CFG, api_key_env="CUSTOM_OPENAI_KEY")
+    with pytest.raises(web.Refused, match="connection settings changed"):
+        web.send_credentials(transport(cfg=changed, auth_binding=got["auth"]))
+    # Changing api_base away from OpenAI's default under auth=auto also changes the selected policy.
+    changed_base = dict(CFG, api_base="https://chatgpt.com/v1")
+    with pytest.raises(web.Refused, match="connection settings changed"):
+        web.send_credentials(transport(cfg=changed_base, auth_binding=got["auth"]))
+    assert not refreshes

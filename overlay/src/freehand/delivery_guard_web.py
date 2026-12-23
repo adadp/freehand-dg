@@ -163,11 +163,35 @@ def _remaining_seconds(transport):
     return left
 
 
+def _load_matching_session(store, active, expected_account, used_refresh_token):
+    """Re-read auth.json and return (data, acct) only if the exact same signed-in session is still active.
+
+    Existing login/logout writers do not take auth.lock, so a renewal must re-read auth.json before writing
+    and refuse without saving if the user signed out, switched accounts or re-authenticated in the meantime."""
+    try:
+        fresh = store.load()
+    except (OSError, ValueError, TypeError):
+        return None, None
+    fresh_active = fresh.get("active")
+    fresh_accounts = fresh.get("accounts")
+    fresh_acct = fresh_accounts.get(fresh_active) if fresh_active and isinstance(fresh_accounts, dict) else None
+    if (fresh_active != active
+            or not isinstance(fresh_acct, dict)
+            or _account_fingerprint(fresh_active) != expected_account
+            or fresh_acct.get("refresh_token") != used_refresh_token):
+        return None, None
+    return fresh, fresh_acct
+
+
 def _refresh_chatgpt_token(store, transport, expected_account):
     """Refresh the saved ChatGPT sign-in under a bounded, cancellation-aware lock.
 
-    Never waits unboundedly for auth.lock and never begins a network refresh or writes auth.json after the
-    review has been cancelled or its wall deadline has elapsed."""
+    Before network admission (while waiting on auth.lock or before auth.post_form starts), cancellation or
+    wall-deadline expiry aborts with zero network refresh and zero writes to auth.json. Once an OAuth
+    renewal request has been admitted and returns rotated credentials, they are persisted only if the same
+    signed-in session (active account and refresh token) is still present in auth.json; cancellation or
+    deadline expiry still blocks model dispatch afterward. If the user signed out or replaced the session
+    while renewal was in flight, the stale result is discarded without writing auth.json."""
     transport._check_cancel()
     _remaining_seconds(transport)
     try:
@@ -206,6 +230,7 @@ def _refresh_chatgpt_token(store, transport, expected_account):
             return acct["access_token"]
         if not _refreshable(acct) or not acct.get("client_id"):
             raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+        used_refresh_token = str(acct["refresh_token"])
         # Final pre-network gate so cancellation or deadline expiry never starts a refresh.
         transport._check_cancel()
         left = _remaining_seconds(transport)
@@ -213,32 +238,40 @@ def _refresh_chatgpt_token(store, transport, expected_account):
             token = auth.post_form(
                 f"{auth.auth_base()}/api/accounts/oauth/token",
                 {"grant_type": "refresh_token", "client_id": str(acct["client_id"]),
-                 "refresh_token": str(acct["refresh_token"]), "resource": auth.RESOURCE},
+                 "refresh_token": used_refresh_token, "resource": auth.RESOURCE},
                 timeout=min(60.0, left),
             )
         except urllib.error.HTTPError as exc:
             code = auth.error_code(exc.read().decode("utf-8", "replace"))
             if code in auth.TERMINAL_REFRESH_ERRORS:
-                auth._clear_tokens(acct)
-                store.save(data)
+                fresh, fresh_acct = _load_matching_session(store, active, expected_account, used_refresh_token)
+                if fresh is not None and fresh_acct is not None:
+                    auth._clear_tokens(fresh_acct)
+                    store.save(fresh)
                 raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
             raise Refused(REFRESH_FAILED) from None
         except Exception:  # network, timeout, malformed response or unreadable store: fail closed, never echo details
             raise Refused(REFRESH_FAILED) from None
+        # Re-read auth.json so an in-flight logout, account switch or re-login is never overwritten.
+        fresh, fresh_acct = _load_matching_session(store, active, expected_account, used_refresh_token)
+        if fresh is None or fresh_acct is None:
+            raise Refused("The previewed ChatGPT sign-in is no longer active. " + SIGN_IN_AGAIN)
         try:
-            auth._apply_token_response(acct, token)
-            store.save(data)
+            # Persist rotated credentials for the still-active session even if the review was cancelled
+            # mid-request, then re-check cancellation/deadline below so no model dispatch follows.
+            auth._apply_token_response(fresh_acct, token)
+            store.save(fresh)
         except auth.AuthError:
             raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
         except Exception:
             raise Refused(REFRESH_FAILED) from None
-        if not acct.get("plan_usage"):
+        if not fresh_acct.get("plan_usage"):
             raise Refused("The refreshed ChatGPT sign-in no longer includes ChatGPT plan access. " + SIGN_IN_AGAIN)
-        if not _token_current(acct):
+        if not _token_current(fresh_acct):
             raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN)
         transport._check_cancel()
         _remaining_seconds(transport)
-        return acct["access_token"]
+        return fresh_acct["access_token"]
     finally:
         if locked and auth.fcntl:
             try:
@@ -251,10 +284,11 @@ def _refresh_chatgpt_token(store, transport, expected_account):
 def send_credentials(transport, auth_binding=None):
     """Credentials for an explicit Send of a standalone review.
 
-    When an auth_binding from preview is present, Send must use that exact auth route (and ChatGPT account)
-    and never fall back from a ChatGPT sign-in to an API key. A current cached ChatGPT access token is used
-    as is; when missing, empty or within the refresh margin of expiry, the saved sign-in is refreshed under a
-    bounded, cancellation-aware lock and revalidated for ChatGPT plan entitlement before dispatch."""
+    When an auth_binding from preview is present, Send must use that exact auth route (and ChatGPT account),
+    revalidate that the current connection policy still selects it, and never fall back from a ChatGPT
+    sign-in to an API key. A current cached ChatGPT access token is used as is; when missing, empty or within
+    the refresh margin of expiry, the saved sign-in is refreshed under a bounded, cancellation-aware lock and
+    revalidated for ChatGPT plan entitlement before dispatch."""
     cfg = transport.cfg
     binding = _normalize_binding(auth_binding if auth_binding is not None else getattr(transport, "auth_binding", None))
     url, mode = _validate_http_connection(cfg)
@@ -267,10 +301,12 @@ def send_credentials(transport, auth_binding=None):
             active, acct = _load_active(store)
             if not active or not acct or _account_fingerprint(active) != binding["account"]:
                 raise Refused("The previewed ChatGPT sign-in is no longer active. " + SIGN_IN_AGAIN)
+            if not (_token_current(acct) or _refreshable(acct)):
+                raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
+            if not plan_signs(cfg):
+                raise Refused("The connection settings changed since preview. Check the preview and retry.")
             if _token_current(acct):
                 return acct["access_token"], "chatgpt"
-            if not _refreshable(acct):
-                raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
             return _refresh_chatgpt_token(store, transport, binding["account"]), "chatgpt"
         if plan_signs(cfg):
             raise Refused("The connection sign-in changed since preview. Check the preview and retry.")
