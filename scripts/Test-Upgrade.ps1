@@ -23,8 +23,12 @@ $name = "Freehand (Unofficial Windows)"
 Write-Host "==> Upgrade check: $PreviousVersion -> $Version (manual in-place install of the renamed Setup)"
 
 function InstallLocation() {
-  $hit = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like "Freehand*" } | Select-Object -First 1
-  if ($hit -and $hit.InstallLocation) { return $hit.InstallLocation.TrimEnd("\") }
+  # Other uninstall entries (for example the smoke test's leftovers) may match "Freehand*" without an InstallLocation
+  # value; under StrictMode reading a missing property throws, so only entries that carry it are considered.
+  $hit = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+    Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -like "Freehand*" -and $_.PSObject.Properties["InstallLocation"] -and $_.InstallLocation } |
+    Select-Object -First 1
+  if ($hit) { return $hit.InstallLocation.TrimEnd("\") }
   return $null
 }
 
