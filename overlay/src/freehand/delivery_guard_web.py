@@ -163,11 +163,83 @@ def _remaining_seconds(transport):
     return left
 
 
+COMMIT_LOCK_WAIT_S = 10.0        # after an admitted renewal, wait at most this long to commit rotated credentials
+REFRESH_LOCK_NAME = "auth-refresh.lock"  # serializes Delivery Guard renewals; held across the token request
+
+
+class _AuthFileLock:
+    """One advisory lock file, taken with non-blocking attempts so a waiter can check cancellation and time."""
+
+    def __init__(self, path):
+        self.path = path
+        self.file = None
+        self.held = False
+
+    def open(self):
+        self.file = open(self.path, "a")
+
+    def try_acquire(self):
+        if not auth.fcntl:
+            self.held = True
+            return True
+        try:
+            auth.fcntl.flock(self.file, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        self.held = True
+        return True
+
+    def release(self):
+        if self.held and auth.fcntl and self.file is not None:
+            try:
+                auth.fcntl.flock(self.file, auth.fcntl.LOCK_UN)
+            except OSError:
+                pass
+        self.held = False
+
+    def close(self):
+        self.release()
+        if self.file is not None:
+            self.file.close()
+            self.file = None
+
+
+def _acquire_before_admission(lock, transport):
+    """Wait for *lock* with non-blocking polls, aborting on cancellation or the review's wall deadline."""
+    while True:
+        transport._check_cancel()
+        left = _remaining_seconds(transport)
+        try:
+            if lock.try_acquire():
+                return
+        except OSError:
+            raise Refused(REFRESH_FAILED) from None
+        if transport._cancel.wait(min(AUTH_LOCK_POLL_S, left)):
+            raise Refused("Cancelled locally.")
+
+
+def _acquire_for_commit(lock):
+    """Wait for the store lock after an admitted renewal, regardless of cancellation, for a bounded time.
+
+    Returns whether the lock was taken. Rotated credentials of a still signed-in account are persisted even
+    when the review was cancelled or timed out while the renewal was in flight."""
+    give_up = time.monotonic() + COMMIT_LOCK_WAIT_S
+    while True:
+        try:
+            if lock.try_acquire():
+                return True
+        except OSError:
+            return False
+        if time.monotonic() >= give_up:
+            return False
+        time.sleep(AUTH_LOCK_POLL_S)
+
+
 def _load_matching_session(store, active, expected_account, used_refresh_token):
     """Re-read auth.json and return (data, acct) only if the exact same signed-in session is still active.
 
-    Existing login/logout writers do not take auth.lock, so a renewal must re-read auth.json before writing
-    and refuse without saving if the user signed out, switched accounts or re-authenticated in the meantime."""
+    Called while holding auth.lock, which sign-in, sign-out, refreshes and API-key saves also take, so the
+    check and the following save are one atomic store transaction."""
     try:
         fresh = store.load()
     except (OSError, ValueError, TypeError):
@@ -184,39 +256,39 @@ def _load_matching_session(store, active, expected_account, used_refresh_token):
 
 
 def _refresh_chatgpt_token(store, transport, expected_account):
-    """Refresh the saved ChatGPT sign-in under a bounded, cancellation-aware lock.
+    """Refresh the saved ChatGPT sign-in with bounded, cancellation-aware locking.
 
-    Before network admission (while waiting on auth.lock or before auth.post_form starts), cancellation or
-    wall-deadline expiry aborts with zero network refresh and zero writes to auth.json. Once an OAuth
-    renewal request has been admitted and returns rotated credentials, they are persisted only if the same
-    signed-in session (active account and refresh token) is still present in auth.json; cancellation or
-    deadline expiry still blocks model dispatch afterward. If the user signed out or replaced the session
-    while renewal was in flight, the stale result is discarded without writing auth.json."""
+    Two locks are used. auth-refresh.lock serializes Delivery Guard renewals and is held across the token
+    request, so two reviews never spend the same rotating refresh token. auth.lock is the store lock shared
+    with sign-in, sign-out, ordinary refreshes and API-key saves; it is held only for the short local
+    read-modify-write of auth.json, never while waiting on the network, so signing out never waits for a
+    token request.
+
+    Before network admission (while waiting for either lock or before auth.post_form starts), cancellation or
+    wall-deadline expiry aborts with zero network refresh and zero writes to auth.json. Once an OAuth renewal
+    request has been admitted and returns rotated credentials, the session is re-checked and, if it is still
+    the same signed-in session (active account and refresh token), the rotated credentials are saved, both
+    under auth.lock; cancellation or deadline expiry still blocks model dispatch afterward. If the user signed
+    out or replaced the session while renewal was in flight, the stale result is discarded without writing
+    auth.json."""
     transport._check_cancel()
     _remaining_seconds(transport)
+    renewal = _AuthFileLock(store.root / REFRESH_LOCK_NAME)
+    store_lock = _AuthFileLock(store.root / "auth.lock")
     try:
         store.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        lock_file = open(store.root / "auth.lock", "a")
+        renewal.open()
+        store_lock.open()
     except OSError:
+        renewal.close()
+        store_lock.close()
         raise Refused(REFRESH_FAILED) from None
-    locked = False
     try:
-        if auth.fcntl:
-            while True:
-                transport._check_cancel()
-                left = _remaining_seconds(transport)
-                try:
-                    auth.fcntl.flock(lock_file, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
-                    locked = True
-                    break
-                except BlockingIOError:
-                    if transport._cancel.wait(min(AUTH_LOCK_POLL_S, left)):
-                        raise Refused("Cancelled locally.")
-                except OSError:
-                    raise Refused(REFRESH_FAILED) from None
-        # Re-check cancellation and wall deadline after acquiring the lock, before any I/O.
+        _acquire_before_admission(renewal, transport)
+        _acquire_before_admission(store_lock, transport)
+        # Re-check cancellation and wall deadline after acquiring the locks, before any I/O.
         transport._check_cancel()
-        left = _remaining_seconds(transport)
+        _remaining_seconds(transport)
         try:
             data = store.load()
         except (OSError, ValueError, TypeError):
@@ -231,40 +303,54 @@ def _refresh_chatgpt_token(store, transport, expected_account):
         if not _refreshable(acct) or not acct.get("client_id"):
             raise Refused("A current ChatGPT sign-in is required. " + SIGN_IN_AGAIN)
         used_refresh_token = str(acct["refresh_token"])
+        client_id = str(acct["client_id"])
         # Final pre-network gate so cancellation or deadline expiry never starts a refresh.
         transport._check_cancel()
         left = _remaining_seconds(transport)
+        store_lock.release()  # never hold the shared store lock while the token request is in flight
         try:
             token = auth.post_form(
                 f"{auth.auth_base()}/api/accounts/oauth/token",
-                {"grant_type": "refresh_token", "client_id": str(acct["client_id"]),
+                {"grant_type": "refresh_token", "client_id": client_id,
                  "refresh_token": used_refresh_token, "resource": auth.RESOURCE},
                 timeout=min(60.0, left),
             )
         except urllib.error.HTTPError as exc:
             code = auth.error_code(exc.read().decode("utf-8", "replace"))
             if code in auth.TERMINAL_REFRESH_ERRORS:
-                fresh, fresh_acct = _load_matching_session(store, active, expected_account, used_refresh_token)
-                if fresh is not None and fresh_acct is not None:
-                    auth._clear_tokens(fresh_acct)
-                    store.save(fresh)
+                if _acquire_for_commit(store_lock):
+                    try:
+                        fresh, fresh_acct = _load_matching_session(store, active, expected_account,
+                                                                   used_refresh_token)
+                        if fresh is not None and fresh_acct is not None:
+                            auth._clear_tokens(fresh_acct)
+                            store.save(fresh)
+                    except Exception:
+                        pass
+                    finally:
+                        store_lock.release()
                 raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
             raise Refused(REFRESH_FAILED) from None
         except Exception:  # network, timeout, malformed response or unreadable store: fail closed, never echo details
             raise Refused(REFRESH_FAILED) from None
-        # Re-read auth.json so an in-flight logout, account switch or re-login is never overwritten.
-        fresh, fresh_acct = _load_matching_session(store, active, expected_account, used_refresh_token)
-        if fresh is None or fresh_acct is None:
-            raise Refused("The previewed ChatGPT sign-in is no longer active. " + SIGN_IN_AGAIN)
+        # Commit atomically with the session check: sign-out and sign-in take the same store lock.
+        if not _acquire_for_commit(store_lock):
+            raise Refused(REFRESH_FAILED)
         try:
-            # Persist rotated credentials for the still-active session even if the review was cancelled
-            # mid-request, then re-check cancellation/deadline below so no model dispatch follows.
-            auth._apply_token_response(fresh_acct, token)
-            store.save(fresh)
-        except auth.AuthError:
-            raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
-        except Exception:
-            raise Refused(REFRESH_FAILED) from None
+            fresh, fresh_acct = _load_matching_session(store, active, expected_account, used_refresh_token)
+            if fresh is None or fresh_acct is None:
+                raise Refused("The previewed ChatGPT sign-in is no longer active. " + SIGN_IN_AGAIN)
+            try:
+                # Persist rotated credentials for the still-active session even if the review was cancelled
+                # mid-request, then re-check cancellation/deadline below so no model dispatch follows.
+                auth._apply_token_response(fresh_acct, token)
+                store.save(fresh)
+            except auth.AuthError:
+                raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
+            except Exception:
+                raise Refused(REFRESH_FAILED) from None
+        finally:
+            store_lock.release()
         if not fresh_acct.get("plan_usage"):
             raise Refused("The refreshed ChatGPT sign-in no longer includes ChatGPT plan access. " + SIGN_IN_AGAIN)
         if not _token_current(fresh_acct):
@@ -273,12 +359,8 @@ def _refresh_chatgpt_token(store, transport, expected_account):
         _remaining_seconds(transport)
         return fresh_acct["access_token"]
     finally:
-        if locked and auth.fcntl:
-            try:
-                auth.fcntl.flock(lock_file, auth.fcntl.LOCK_UN)
-            except OSError:
-                pass
-        lock_file.close()
+        store_lock.close()
+        renewal.close()
 
 
 def send_credentials(transport, auth_binding=None):

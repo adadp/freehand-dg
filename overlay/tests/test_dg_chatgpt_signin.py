@@ -483,3 +483,111 @@ def test_bound_chatgpt_refuses_when_auto_config_now_selects_explicit_api_key(
     with pytest.raises(web.Refused, match="connection settings changed"):
         web.send_credentials(transport(cfg=changed_base, auth_binding=got["auth"]))
     assert not refreshes
+
+
+# --- Regression 8: the commit recheck and save are atomic with logout (shared auth.lock) ---
+
+def _run_send(t):
+    outcome = {}
+    def worker():
+        try:
+            outcome["result"] = web.send_credentials(t)
+        except BaseException as exc:
+            outcome["exc"] = exc
+    th = threading.Thread(target=worker, daemon=True)
+    th.start()
+    return th, outcome
+
+
+def test_logout_waits_for_commit_then_clears_rotated_credentials(isolated_home, clock, auth_server, monkeypatch):
+    path = account(isolated_home, remaining=-60)
+    got = preview(CFG)
+    checked, release = threading.Event(), threading.Event()
+    original = web._load_matching_session
+
+    def paused_check(*args):
+        result = original(*args)
+        checked.set()
+        assert release.wait(5.0)
+        return result
+
+    monkeypatch.setattr(web, "_load_matching_session", paused_check)
+    th, outcome = _run_send(transport(auth_binding=got["auth"]))
+    assert checked.wait(5.0)
+    logged_out = threading.Event()
+
+    def do_logout():
+        auth.logout(auth.Store())
+        logged_out.set()
+
+    lt = threading.Thread(target=do_logout, daemon=True)
+    lt.start()
+    # logout shares auth.lock, which the commit holds between its recheck and its save.
+    assert not logged_out.wait(0.5)
+    release.set()
+    th.join(timeout=5.0)
+    lt.join(timeout=5.0)
+    assert not th.is_alive() and logged_out.is_set()
+    assert not auth.Store().has_login()
+    saved = json.loads(path.read_text())["accounts"]["user-1"]
+    assert "access_token" not in saved and "refresh_token" not in saved
+
+
+def test_logout_before_commit_recheck_is_seen_and_not_overwritten(isolated_home, clock, auth_server, monkeypatch):
+    path = account(isolated_home, remaining=-60)
+    got = preview(CFG)
+    returned, release = threading.Event(), threading.Event()
+    original = web._acquire_for_commit
+
+    def paused_commit(lock):
+        returned.set()  # the renewal response has returned; the commit has not taken auth.lock yet
+        assert release.wait(5.0)
+        return original(lock)
+
+    monkeypatch.setattr(web, "_acquire_for_commit", paused_commit)
+    th, outcome = _run_send(transport(auth_binding=got["auth"]))
+    assert returned.wait(5.0)
+    assert auth.logout(auth.Store()) is True
+    release.set()
+    th.join(timeout=5.0)
+    assert not th.is_alive()
+    assert isinstance(outcome.get("exc"), web.Refused) and "result" not in outcome
+    assert not auth.Store().has_login()
+    saved = json.loads(path.read_text())["accounts"]["user-1"]
+    assert "access_token" not in saved and "refresh_token" not in saved
+
+
+def test_api_key_save_waits_for_store_lock_shared_with_review_commit(isolated_home, clock):
+    store = auth.Store()
+    holder = _hold_auth_lock(isolated_home)
+    done = threading.Event()
+    try:
+        def save_key():
+            store.set_api_key("OPENAI_API_KEY", "sk-synthetic")
+            done.set()
+        threading.Thread(target=save_key, daemon=True).start()
+        assert not done.wait(0.3)
+    finally:
+        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        holder.close()
+    assert done.wait(5.0)
+
+
+def test_concurrent_review_renewals_refresh_once(isolated_home, clock, auth_server):
+    account(isolated_home, remaining=-60)
+    auth_server.rotate_refresh_tokens = True
+    got = preview(CFG)
+    results = []
+    def worker():
+        try:
+            results.append(web.send_credentials(transport(auth_binding=got["auth"])))
+        except web.Refused as exc:
+            results.append(exc)
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=10.0)
+    assert [f.get("grant_type") for f in auth_server.forms].count("refresh_token") == 1
+    assert len(results) == 2 and all(r == ("access-1", "chatgpt") for r in results), results
+    assert auth.Store().has_login()

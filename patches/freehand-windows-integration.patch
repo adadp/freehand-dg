@@ -1952,7 +1952,7 @@ index f535a76..0c31fc8 100755
                      pass
                  rc = p.wait()
 diff --git a/src/freehand/runtime/auth.py b/src/freehand/runtime/auth.py
-index c77a299..c3d0ac9 100644
+index c77a299..59cf16c 100644
 --- a/src/freehand/runtime/auth.py
 +++ b/src/freehand/runtime/auth.py
 @@ -27,10 +27,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1993,6 +1993,65 @@ index c77a299..c3d0ac9 100644
          os.chmod(path, 0o600)
  
      def save(self, data: dict[str, Any]) -> None:
+@@ -215,7 +222,10 @@ class Store:
+ 
+     @contextlib.contextmanager
+     def _locked(self) -> Iterator[None]:
+-        """Serialize refreshes across processes: refresh tokens rotate, and a race invalidates one of them."""
++        """Serialize refreshes across processes: refresh tokens rotate, and a race invalidates one of them.
++
++        Windows port: sign-in, sign-out and Delivery Guard review renewals take the same lock for their short
++        read-modify-write of auth.json, never while waiting on the network."""
+         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+         with open(self.root / "auth.lock", "a") as f:
+             if fcntl:
+@@ -411,15 +421,18 @@ def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,
+     claims = check_id_token(token["id_token"], issued, nonce)
+     if reauth and existing.get("subject") and claims["sub"] != existing["subject"]:
+         raise AuthError("signed in as a different account; use `freehand login --new-account` to add it")
+-    data = store.load()
+-    acct = data["accounts"].get(claims["sub"]) or {}
+-    first = not acct.get("client_id")
+-    acct.update(subject=claims["sub"], email=claims.get("email"), issuer=claims.get("iss"),
+-                client_id=issued, ext_agent_host_id=host_id)
+-    _apply_token_response(acct, token)
+-    data["accounts"][claims["sub"]] = acct
+-    data["active"] = claims["sub"]
+-    store.save(data)
++    # Windows port: commit the sign-in under the store lock shared with refreshes, sign-out and API-key saves,
++    # re-reading auth.json so a concurrent write is not overwritten by a stale copy.
++    with store._locked():
++        data = store.load()
++        acct = data["accounts"].get(claims["sub"]) or {}
++        first = not acct.get("client_id")
++        acct.update(subject=claims["sub"], email=claims.get("email"), issuer=claims.get("iss"),
++                    client_id=issued, ext_agent_host_id=host_id)
++        _apply_token_response(acct, token)
++        data["accounts"][claims["sub"]] = acct
++        data["active"] = claims["sub"]
++        store.save(data)
+     return acct, first
+ 
+ 
+@@ -444,8 +457,16 @@ def logout(store: Store) -> bool:
+         except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError, KeyError):
+             pass
+         time.sleep(1.0 * (attempt + 1))
+-    _clear_tokens(acct)
+-    store.save(data)
++    # Windows port: clear the tokens under the store lock shared with refreshes, sign-in and API-key saves,
++    # re-reading auth.json, so tokens rotated by a renewal that finished meanwhile are cleared as well and no
++    # concurrent write can restore the signed-out account.
++    with store._locked():
++        fresh = store.load()
++        accounts = fresh.get("accounts")
++        current = accounts.get(data["active"]) if isinstance(accounts, dict) else None
++        if isinstance(current, dict) and any(k in current for k in ("access_token", "refresh_token")):
++            _clear_tokens(current)
++            store.save(fresh)
+     return revoked
+ 
+ 
 diff --git a/src/freehand/runtime/copilot.py b/src/freehand/runtime/copilot.py
 index 425949a..41ca909 100644
 --- a/src/freehand/runtime/copilot.py
