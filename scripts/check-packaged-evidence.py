@@ -5,6 +5,9 @@
 Usage: python check-packaged-evidence.py <base url> <token> <project folder> <expected version>
 Starts nothing itself: the caller runs the installed freehand.exe web server and passes its address and token.
 """
+import sys
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 import hashlib
 import json
 import subprocess
