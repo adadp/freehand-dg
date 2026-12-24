@@ -45,6 +45,22 @@ def run(endpoint_, action, body=None):
     return after[-1]
 
 
+def save_export(endpoint_, extra=None):
+    """Preview the report, then save exactly the previewed bytes (expected_digest)."""
+    body = dict(extra or {})
+    digest = run(endpoint_, "export", {**body, "preview": True})["evidence"]["export"]["sha256"]
+    return run(endpoint_, "export", {**body, "expected_digest": digest})
+
+
+def preview_markdown(endpoint_, body=None):
+    client, sid = endpoint_[0], endpoint_[1]
+    status_, got = client.request("/api/delivery-evidence",
+                                  {"session": sid, "action": "export", "body": {"preview": True, **(body or {})}},
+                                  headers={"Origin": client.base, "Sec-Fetch-Site": "same-origin"})
+    assert status_ == 200, got
+    return got["markdown"]
+
+
 def preview(client, sid, text):
     status, got = client.request("/api/delivery-guard-preview", {"text": text, "session": sid})
     assert status == 200, got
@@ -191,6 +207,7 @@ def test_status_marks_stale_evidence_when_revision_files_or_requirement_change(e
     seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["src/billing.py"]})
     ok = run(endpoint, "status", {"seal": seal["run"]})
     assert ok["evidence"]["stale"] == {"stale": False, "reasons": [], "incomplete": False, "incomplete_reasons": [],
+                                      "diverged_from_review": False,
                                       "current": ok["evidence"]["stale"]["current"]}
     changed = run(endpoint, "status", {"requirement": "IDs may be equal."})
     assert changed["evidence"]["stale"]["stale"]
@@ -266,7 +283,7 @@ def test_export_writes_a_sanitized_commit_bound_markdown_summary(endpoint, tmp_p
     run(endpoint, "checkwash", {})
     run(endpoint, "offscript", {"record": {"commit": head, "result": "PASS"}})
     run(endpoint, "approve", {"decision": "approved"})
-    local = run(endpoint, "export", {})
+    local = save_export(endpoint)
     x = local["evidence"]["export"]
     assert x["target"] == "local_fallback" and x["commit"] == head
     path = client.hub.controller(sid).dir / x["file"]
@@ -278,7 +295,7 @@ def test_export_writes_a_sanitized_commit_bound_markdown_summary(endpoint, tmp_p
     assert "Human decision: **approved**" in text
     assert "Local test-integrity checks (experimental)" in text and "operator-supplied" in text
     assert seal["evidence"]["fingerprints"]["seal"] in text
-    pr = run(endpoint, "export", {"pull_request": 21})
+    pr = save_export(endpoint, {"pull_request": 21})
     assert pr["evidence"]["export"]["target"] == "pull_request_label"
     assert "Pull request label: #21" in (client.hub.controller(sid).dir / pr["evidence"]["export"]["file"]).read_text("utf-8")
     assert run(endpoint, "export", {"pull_request": "21"})["outcome"] == "HOLD"
@@ -289,7 +306,7 @@ def test_export_marks_stale_evidence(endpoint, tmp_path):
     root = project(endpoint, tmp_path)
     run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
     (root / "new.txt").write_text("later")
-    x = run(endpoint, "export", {})["evidence"]["export"]
+    x = save_export(endpoint)["evidence"]["export"]
     assert "Evidence stale: **yes**" in (client.hub.controller(sid).dir / x["file"]).read_text("utf-8")
 
 
@@ -429,7 +446,7 @@ def test_export_preview_writes_nothing_and_report_is_local(endpoint, tmp_path):
     x = preview["evidence"]["export"]
     assert x["preview"] is True and x["local_only"] is True and x["label"] == "local PR-ready report"
     assert not folder.exists() or not list(folder.glob("*.md"))
-    saved = run(endpoint, "export", {})["evidence"]["export"]
+    saved = run(endpoint, "export", {"expected_digest": x["sha256"]})["evidence"]["export"]
     assert saved["preview"] is False and (folder / Path(saved["file"]).name).exists()
     assert saved["sha256"] == x["sha256"]
 
@@ -449,3 +466,337 @@ def test_drawer_endpoint_runs_evidence_actions_and_returns_the_preview(endpoint,
     assert client.request("/api/delivery-evidence", {"session": sid, "action": "status", "body": {}})[0] == 409
     assert client.request("/api/delivery-evidence", {"session": sid, "action": "merge", "body": {}},
                           headers=headers)[0] == 400
+
+
+# ---- second review: review-time binding, advisory completeness, exact preview ---------------------------------------
+
+def review_receipt(endpoint_):
+    from repl_driver import wait_until
+    client, sid, send = endpoint_[0], endpoint_[1], endpoint_[2]
+    assert send(REVIEW)[0] == 200
+    terminal(client, sid, "FINISHED")
+    wait_until(lambda: not client.hub.controller(sid).busy, what="review idle")
+    endpoint_[3].requests.clear()
+    reviews = [r for r in all_receipts(client, sid) if r.get("mode") in ("review", "bound", "advice")
+               and not isinstance(r.get("evidence"), dict) and isinstance(r.get("review"), dict)]
+    return reviews[-1]
+
+
+def test_review_a_changed_to_b_then_sealing_old_receipt_is_diverged_not_current(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    review = review_receipt(endpoint)                                   # review revision A
+    snap = review["review"]["snapshot"]
+    assert snap["commit"] == git(root, "rev-parse", "HEAD") and snap["files_sha256"]
+    (root / "src" / "billing.py").write_text("def total():\n    return 99.9\n")   # change the file to B
+    sealed = run(endpoint, "seal", {"review": review["run"], "files": ["src/billing.py"]})
+    e = sealed["evidence"]
+    assert e["review_binding"]["status"] == "diverged_from_review"
+    assert e["review_binding"]["diverged_from_review"] is True
+    assert e["stale"]["stale"] is True and "diverged" in sealed["reason"]
+    assert e["review_binding"]["review_time"]["files_sha256"] == snap["files_sha256"]
+    status = run(endpoint, "status", {})
+    st = status["evidence"]["stale"]
+    assert st["stale"] is True and st["diverged_from_review"] is True
+    assert "diverged" in status["reason"] and "matches the current" not in status["reason"]
+    refused = run(endpoint, "approve", {"decision": "approved"})
+    assert refused["outcome"] == "HOLD" and "diverged" in refused["reason"]
+    assert run(endpoint, "status", {})["evidence"]["human_approval"]["state"] == "pending"
+    client, sid = endpoint[0], endpoint[1]
+    status_, got = client.request("/api/delivery-evidence",
+                                  {"session": sid, "action": "export", "body": {"preview": True}},
+                                  headers={"Origin": client.base, "Sec-Fetch-Site": "same-origin"})
+    assert status_ == 200 and "Review binding: **diverged_from_review**" in got["markdown"], got
+    assert "cannot be approved as a completed review" in got["markdown"]
+
+
+def test_unchanged_project_binds_review_time_state_and_report_separates_review_and_seal_time(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    review = review_receipt(endpoint)
+    e = run(endpoint, "seal", {"review": review["run"]})["evidence"]
+    assert e["review_binding"]["status"] == "matches_review" and e["stale"]["stale"] is False
+    status = run(endpoint, "status", {})["evidence"]
+    assert status["stale"]["stale"] is False and status["stale"]["diverged_from_review"] is False
+    text = preview_markdown(endpoint)
+    assert "## Review-time inputs" in text and "## Seal-time project state" in text
+    assert "Review binding: **matches_review**" in text and "Approval policy (fail closed)" in text
+    assert run(endpoint, "approve", {"decision": "approved"})["outcome"] == "FINISHED"
+
+
+def test_review_receipt_without_snapshot_cannot_be_verified(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    project(endpoint, tmp_path)
+    review = review_receipt(endpoint)
+    path = client.hub.controller(sid).dir / "log" / "journal.jsonl"
+    lines = []
+    for line in path.read_text("utf-8").splitlines():
+        e = json.loads(line)
+        r = e.get("receipt") if isinstance(e, dict) else None
+        if isinstance(r, dict) and r.get("run") == review["run"]:
+            r["review"].pop("snapshot", None)
+            r["review"].pop("snapshot_end", None)
+        lines.append(json.dumps(e))
+    path.write_text("\n".join(lines) + "\n", "utf-8")
+    sealed = run(endpoint, "seal", {"review": review["run"]})
+    assert sealed["evidence"]["review_binding"]["status"] == "unverified"
+    status = run(endpoint, "status", {})["evidence"]
+    assert status["incomplete"]["incomplete"] is True
+    refused = run(endpoint, "approve", {"decision": "approved"})
+    assert refused["outcome"] == "HOLD" and "incomplete" in refused["reason"]
+
+
+def test_status_before_the_first_seal_lists_bindable_reviews(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    empty = run(endpoint, "status", {})
+    assert empty["outcome"] == "HOLD" and empty["evidence"]["reviews"] == [] and empty["evidence"]["seal"] is None
+    review = review_receipt(endpoint)
+    before = run(endpoint, "status", {})
+    assert before["outcome"] == "HOLD"
+    assert [r["run"] for r in before["evidence"]["reviews"]] == [review["run"]]
+    assert before["evidence"]["reviews"][0]["review_time_snapshot"] is True
+
+
+def test_incomplete_advisory_check_stays_incomplete_after_status_refresh_and_blocks_approval(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
+    (root / "tests" / "test_bad.py").write_bytes(b"def test_x():\n    assert '\xff\xfe' == 1\n")
+    # the new file changes the tree; seal again so the seal itself is current and complete
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
+    cw = run(endpoint, "checkwash", {})["evidence"]["checkwash"]
+    assert cw["result"] == "INCOMPLETE"
+    for _ in range(2):  # automatic refreshes must not clear the incomplete advisory warning
+        status = run(endpoint, "status", {})
+        assert status["evidence"]["incomplete"]["incomplete"] is True
+        assert status["evidence"]["advisory_incomplete"]["incomplete"] is True
+        assert "incomplete" in status["reason"]
+    refused = run(endpoint, "approve", {"decision": "approved"})
+    assert refused["outcome"] == "HOLD" and "advisory check is incomplete" in refused["reason"]
+    assert "Approval policy" in refused["reason"]
+    (root / "tests" / "test_bad.py").write_text("def test_x():\n    assert 1 == 1\n")
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
+    again = run(endpoint, "checkwash", {})["evidence"]["checkwash"]
+    assert again["result"] != "INCOMPLETE"
+    assert run(endpoint, "status", {})["evidence"]["advisory_incomplete"]["incomplete"] is False
+    assert run(endpoint, "approve", {"decision": "approved"})["outcome"] == "FINISHED"
+
+
+def test_saving_requires_the_previewed_digest_and_refuses_changed_content(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    root = project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    folder = client.hub.controller(sid).dir / "delivery-guard-evidence"
+    no_digest = run(endpoint, "export", {})
+    assert no_digest["outcome"] == "HOLD" and "expected_digest" in no_digest["reason"]
+    preview = run(endpoint, "export", {"preview": True})["evidence"]["export"]
+    assert not folder.exists() or not list(folder.glob("*.md"))
+    run(endpoint, "approve", {"decision": "rejected", "note": "changed after preview"})
+    mismatch = run(endpoint, "export", {"expected_digest": preview["sha256"]})
+    assert mismatch["outcome"] == "HOLD" and mismatch["evidence"]["export"]["digest_mismatch"] is True
+    assert "Preview it again" in mismatch["reason"]
+    assert not folder.exists() or not list(folder.glob("*.md"))
+    fresh = run(endpoint, "export", {"preview": True})["evidence"]["export"]
+    assert fresh["sha256"] != preview["sha256"]
+    saved = run(endpoint, "export", {"expected_digest": fresh["sha256"]})
+    assert saved["outcome"] == "FINISHED"
+    written = (folder / Path(saved["evidence"]["export"]["file"]).name).read_bytes()
+    assert hashlib.sha256(written).hexdigest() == fresh["sha256"]
+    assert written.decode("utf-8") == preview_markdown(endpoint)
+
+
+# ---- Evidence drawer: receipt selection, conversation isolation, first use ------------------------------------------
+
+def drawer_api(endpoint_, sid, action, body=None):
+    client = endpoint_[0]
+    status, got = client.request("/api/delivery-evidence", {"session": sid, "action": action, "body": body or {}},
+                                 headers={"Origin": client.base, "Sec-Fetch-Site": "same-origin"})
+    assert status == 200, got
+    return got
+
+
+DELAY_STATUS = r"""
+window.dgDelay = { armed: false, held: [] };
+if (!window.dgOrigFetch) {
+  window.dgOrigFetch = window.fetch;
+  window.fetch = (url, init) => {
+    const p = window.dgOrigFetch(url, init);
+    let body = null;
+    try { body = init && init.body ? JSON.parse(init.body) : null; } catch (e) { body = null; }
+    if (window.dgDelay.armed && String(url).endsWith('/api/delivery-evidence') && body && body.action === 'status') {
+      window.dgDelay.armed = false;
+      return new Promise((resolve) => { window.dgDelay.held.push(() => resolve(p)); });
+    }
+    return p;
+  };
+}
+true"""
+
+
+def open_page(endpoint_, chrome_binary, sid):
+    from test_web_e2e import CDPPage
+    client = endpoint_[0]
+    page = CDPPage(chrome_binary)
+    page.navigate(client.base + "/?token=" + client.hub.token + "#" + sid)
+    page.wait_for("Boolean(view.overview && view.session && view.state)")
+    return page
+
+
+def switch_to(page, sid):
+    page.eval("location.hash = " + json.dumps("#" + sid) + "; window.dispatchEvent(new HashChangeEvent('hashchange')); true")
+    page.wait_for("view.session === " + json.dumps(sid))
+
+
+def click_view(page, run):
+    sel = "#log .dg-receipt[data-dg-run=" + json.dumps(run) + "] .dg-ev-view"
+    page.wait_for("Boolean(document.querySelector(" + json.dumps(sel) + "))")
+    page.eval("document.querySelector(" + json.dumps(sel) + ").click(); true")
+
+
+def shown_seal(page):
+    return page.eval("(() => { const d = document.querySelector('#dg-evidence-panel .dg-ev-details dl');"
+                     " if (!d) return null; const dts = [...d.querySelectorAll('dt')];"
+                     " const i = dts.findIndex((x) => x.textContent === 'Seal run');"
+                     " return i < 0 ? null : d.querySelectorAll('dd')[i].textContent; })()")
+
+
+def test_drawer_older_receipt_opens_its_own_seal_and_review_receipt_its_bound_seal(endpoint, chrome_binary, tmp_path):
+    project(endpoint, tmp_path)
+    sid = endpoint[1]
+    first = drawer_api(endpoint, sid, "seal", {"requirement": "First seal: keep IDs distinct."})["receipt"]["run"]
+    review = review_receipt(endpoint)
+    second = drawer_api(endpoint, sid, "seal", {"requirement": "Second seal, latest."})["receipt"]["run"]
+    bound = drawer_api(endpoint, sid, "seal", {"review": review["run"]})["receipt"]["run"]
+    latest = drawer_api(endpoint, sid, "seal", {"requirement": "Third seal, the latest of all."})["receipt"]["run"]
+    assert len({first, second, bound, latest}) == 4
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        click_view(page, first)
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-details'))")
+        page.wait_for("(" + shown_seal_expr() + ") === " + json.dumps(first))
+        assert shown_seal(page) == first
+        assert "First seal" in page.eval("document.querySelector('#dg-evidence-panel .dg-ev-req').textContent")
+        click_view(page, second)
+        page.wait_for("(" + shown_seal_expr() + ") === " + json.dumps(second))
+        # a review receipt opens the seal bound to that review, not the latest seal
+        click_view(page, review["run"])
+        page.wait_for("(" + shown_seal_expr() + ") === " + json.dumps(bound))
+        assert shown_seal(page) != latest
+    finally:
+        page.close()
+
+
+def shown_seal_expr():
+    return ("(() => { const d = document.querySelector('#dg-evidence-panel .dg-ev-details dl');"
+            " if (!d) return null; const dts = [...d.querySelectorAll('dt')];"
+            " const i = dts.findIndex((x) => x.textContent.trim() === 'Seal run');"
+            " return i < 0 ? null : d.querySelectorAll('dd')[i].textContent.trim(); })()")
+
+
+def test_drawer_drops_delayed_status_after_switching_conversations(endpoint, chrome_binary, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    project(endpoint, tmp_path)
+    drawer_api(endpoint, sid, "seal", {"requirement": "Conversation A requirement."})
+    other = client.hub.create(None).dir.name
+    client.hub.controller(other)
+    drawer_api(endpoint, other, "seal", {"requirement": "Conversation B requirement."})
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        page.eval(DELAY_STATUS)
+        page.eval("window.dgDelay.armed = true; document.getElementById('dg-evidence-open').click(); true")
+        page.wait_for("window.dgDelay.held.length === 1")
+        switch_to(page, other)
+        import time
+        page.eval("window.dgDelay.held.splice(0).forEach((f) => f()); true")   # A's delayed status arrives now
+        time.sleep(1.0)
+        if page.eval("document.getElementById('dg-evidence-panel').hidden"):
+            page.eval("document.getElementById('dg-evidence-open').click(); true")
+        time.sleep(0.5)
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-req'))")
+        import time
+        time.sleep(1.0)
+        text = page.eval("document.getElementById('dg-evidence-panel').textContent")
+        assert "Conversation B requirement." in text
+        assert "Conversation A requirement." not in text
+    finally:
+        page.close()
+
+
+def test_drawer_before_first_seal_lists_bindable_reviews(endpoint, chrome_binary, tmp_path):
+    project(endpoint, tmp_path)
+    sid = endpoint[1]
+    review = review_receipt(endpoint)
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        page.eval("document.getElementById('dg-evidence-open').click(); true")
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-form select'))")
+        options = page.eval("[...document.querySelectorAll('#dg-evidence-panel .dg-ev-form select option')].map((o) => o.value)")
+        assert review["run"] in options
+        page.eval("(() => { const s = document.querySelector('#dg-evidence-panel .dg-ev-form select');"
+                  " s.value = " + json.dumps(review["run"]) + ";"
+                  " document.querySelector('#dg-evidence-panel .dg-ev-form').requestSubmit(); return true; })()")
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-review-time'))")
+        assert "Review-time inputs" in page.eval("document.getElementById('dg-evidence-panel').textContent")
+    finally:
+        page.close()
+
+
+def panel_text(page):
+    return page.eval("document.getElementById('dg-evidence-panel').textContent")
+
+
+def click_text(page, label):
+    expr = ("(() => { const b = [...document.querySelectorAll('#dg-evidence-panel button, dialog[open] button')]"
+            ".find((x) => x.textContent.trim() === " + json.dumps(label) + " && !x.disabled);"
+            " if (!b) return false; b.click(); return true; })()")
+    page.wait_for(expr)
+
+
+def test_drawer_keeps_incomplete_advisory_banner_and_blocks_approval(endpoint, chrome_binary, tmp_path):
+    root = project(endpoint, tmp_path)
+    sid = endpoint[1]
+    (root / "tests" / "test_bad.py").write_bytes(b"def test_x():\n    assert '\xff\xfe' == 1\n")
+    drawer_api(endpoint, sid, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
+    assert drawer_api(endpoint, sid, "checkwash")["receipt"]["evidence"]["checkwash"]["result"] == "INCOMPLETE"
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        page.eval("document.getElementById('dg-evidence-open').click(); true")
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-banner.incomplete'))")
+        click_text(page, "↻ Check current state")     # manual refresh
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-req'))")
+        import time
+        time.sleep(1.2)                               # and the drawer's automatic refreshes
+        assert page.eval("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-banner.incomplete'))")
+        assert "Evidence incomplete" in panel_text(page)
+        assert "Approval policy (fail closed)" in panel_text(page)
+        assert page.eval("[...document.querySelectorAll('#dg-evidence-panel button')]"
+                         ".find((b) => b.textContent.trim() === 'Record approval…').disabled") is True
+    finally:
+        page.close()
+
+
+def test_drawer_save_refuses_changed_report_and_shows_a_fresh_preview(endpoint, chrome_binary, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    project(endpoint, tmp_path)
+    drawer_api(endpoint, sid, "seal", {"requirement": "Keep IDs distinct."})
+    folder = client.hub.controller(sid).dir / "delivery-guard-evidence"
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        page.eval("document.getElementById('dg-evidence-open').click(); true")
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-req'))")
+        click_text(page, "Export…")
+        page.wait_for("Boolean(document.querySelector('dialog.dg-ev-export[open]'))")
+        page.wait_for("document.querySelector('dialog.dg-ev-export .dg-ev-preview').textContent.includes('Human decision: **pending**')")
+        # the evidence changes after the preview
+        drawer_api(endpoint, sid, "approve", {"decision": "rejected", "note": "changed after preview"})
+        click_text(page, "Save locally")
+        page.wait_for("Boolean(document.querySelector('dialog.dg-ev-export[open]'))")
+        page.wait_for("document.querySelector('dialog.dg-ev-export .dg-ev-preview').textContent.includes('Human decision: **rejected**')")
+        assert not folder.exists() or not list(folder.glob("*.md")), "a changed report must not be saved silently"
+        click_text(page, "Save locally")
+        import time
+        deadline = time.time() + 15
+        while time.time() < deadline and not list(folder.glob("*.md")):
+            time.sleep(0.2)
+        files = list(folder.glob("*.md"))
+        assert files, page.eval("document.querySelector('.dg-ev-status').textContent")
+        assert len(files) == 1 and "Human decision: **rejected**" in files[0].read_text("utf-8")
+    finally:
+        page.close()

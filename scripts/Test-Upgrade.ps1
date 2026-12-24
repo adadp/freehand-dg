@@ -11,13 +11,22 @@
 param(
   [Parameter(Mandatory = $true)] [string] $PreviousInstaller,
   [Parameter(Mandatory = $true)] [string] $Installer,
-  [Parameter(Mandatory = $true)] [string] $Version
+  [Parameter(Mandatory = $true)] [string] $Version,
+  # Label of the previous release, for the log and the separate test home (for example 0.1.6-win.3 or 0.1.6-win.2).
+  [string] $PreviousVersion = "previous"
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 $PreviousInstaller = (Resolve-Path $PreviousInstaller).Path
 $Installer = (Resolve-Path $Installer).Path
 $name = "Freehand (Unofficial Windows)"
+Write-Host "==> Upgrade check: $PreviousVersion -> $Version (manual in-place install of the renamed Setup)"
+
+function InstallLocation() {
+  $hit = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like "Freehand*" } | Select-Object -First 1
+  if ($hit -and $hit.InstallLocation) { return $hit.InstallLocation.TrimEnd("\") }
+  return $null
+}
 
 function WaitProcess([string] $File, [string[]] $Arguments, [int] $Seconds, [hashtable] $Environment = @{}) {
   $info = New-Object System.Diagnostics.ProcessStartInfo $File
@@ -49,6 +58,8 @@ if ($code -ne 0) { throw "Previous installer exited with $code" }
 $dir = InstalledDir
 $before = (& (Join-Path $dir "resources\freehand\freehand.exe") --version | Out-String).Trim()
 Write-Host "Installed previous version in ${dir}: $before"
+$location = InstallLocation
+Write-Host "InstallLocation before the upgrade: $location"
 if ($before -match [regex]::Escape($Version)) { throw "The previous install already reports $Version" }
 if ((NotesText $dir).Contains('"' + $Version + '"')) { throw "The previous install already contains the $Version What's new notes" }
 
@@ -59,6 +70,9 @@ if ($code -ne 0) { throw "Upgrade installer exited with $code" }
 $dir2 = InstalledDir
 if ($dir2 -ne $dir) { throw "The upgrade installed to $dir2 instead of the existing folder $dir" }
 $cli = Join-Path $dir2 "resources\freehand\freehand.exe"
+$location2 = InstallLocation
+if ($location -and $location2 -and ($location2 -ne $location)) { throw "The upgrade changed InstallLocation from $location to $location2" }
+Write-Host "InstallLocation after the upgrade: $location2"
 $after = (& $cli --version | Out-String).Trim()
 Write-Host "After upgrade: $after (the command-line tool reports the upstream version)"
 # The port version is in the What's new notes packaged with the desktop app.
@@ -67,7 +81,7 @@ Write-Host "Upgraded app contains the $Version What's new notes"
 $copies = @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue)
 if ($copies.Count -ne 1) { throw "Expected one installed copy after the upgrade, found $($copies.Count)" }
 
-$fhHome = Join-Path ($(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP })) "fh-upgrade-home"
+$fhHome = Join-Path ($(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP })) "fh-upgrade-home-$PreviousVersion"
 New-Item -ItemType Directory -Force -Path $fhHome | Out-Null
 $env:FREEHAND_HOME = $fhHome
 Write-Host "==> Desktop app smoke check after the upgrade (FREEHAND_DESKTOP_SMOKE=1)"
@@ -92,7 +106,7 @@ try {
   $url = [Uri]$server.url
   $token = ($server.url -split "token=")[1]
   $base = "$($url.Scheme)://$($url.Authority)"
-  & uv run --no-project --python 3.12.10 python (Join-Path $PSScriptRoot "check-packaged-evidence.py") $base $token $proj "upgrade"
+  & uv run --no-project --python 3.12.10 python (Join-Path $PSScriptRoot "check-packaged-evidence.py") $base $token $proj "upgrade-$PreviousVersion"
   $rc = $LASTEXITCODE
   try { Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body "{}" -TimeoutSec 20 | Out-Null } catch {}
   if ($rc) { throw "Packaged evidence checks failed after the upgrade" }
@@ -103,4 +117,4 @@ $uninstaller = Get-ChildItem $dir2 -Filter "Uninstall*.exe" | Select-Object -Fir
 $code = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 300
 Start-Sleep -Seconds 5
 if (Test-Path (Join-Path $dir2 "$name.exe")) { throw "Uninstall left the app behind ($code)" }
-Write-Host "Upgrade test passed."
+Write-Host "Upgrade test passed: $PreviousVersion -> $Version."

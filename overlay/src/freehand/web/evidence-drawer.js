@@ -17,7 +17,10 @@
     b.addEventListener("click", fn);
     return b;
   };
-  const state = { open: false, seal: null, data: null, reason: "", form: false, busy: false };
+  // Isolation: every request and dialog is tied to the conversation (session) and a generation counter. A response or
+  // confirmation that arrives after the conversation changed, or after the drawer moved to another seal, is dropped.
+  const state = { open: false, seal: null, data: null, reviews: [], seals: [], reason: "", form: false, busy: false,
+    session: null, generation: 0, dialogs: new Set() };
 
   const panel = make("aside", "dg-ev-panel");
   panel.id = "dg-evidence-panel";
@@ -43,27 +46,62 @@
   const tools = document.querySelector("#head .head-tools");
   tools.insertBefore(headerButton, tools.firstChild);
 
-  async function call(action, payload = {}) {
-    if (!view.session) throw new Error("Open a conversation first.");
-    return api("/api/delivery-evidence", { session: view.session, action, body: payload });
+  function syncSession() {
+    const now = (typeof view !== "undefined" && view.session) || null;
+    if (now === state.session) return false;
+    state.session = now;
+    state.generation += 1;
+    state.seal = null;
+    state.data = null;
+    state.reviews = [];
+    state.seals = [];
+    state.reason = "";
+    state.form = false;
+    status.textContent = "";
+    for (const d of state.dialogs) { try { d.close(); } catch { /* already closed */ } }
+    state.dialogs.clear();
+    if (state.open) {
+      draw();
+      // Whoever noticed the switch (a late response included), reload the new conversation's evidence.
+      setTimeout(() => { if (state.open) refresh(); }, 0);
+    }
+    return true;
+  }
+
+  function ticket() {
+    syncSession();
+    return { session: state.session, generation: state.generation };
+  }
+
+  function current(t) {
+    syncSession();
+    return Boolean(t) && t.session === state.session && t.generation === state.generation;
+  }
+
+  async function call(action, payload = {}, session = view.session) {
+    if (!session) throw new Error("Open a conversation first.");
+    return api("/api/delivery-evidence", { session, action, body: payload });
   }
 
   async function act(action, payload = {}, after) {
     if (state.busy) return null;
+    const t = ticket();
+    if (!t.session) { status.textContent = "Open a conversation first."; return null; }
     state.busy = true;
     draw();
     try {
-      const got = await call(action, payload);
+      const got = await call(action, payload, t.session);
+      if (!current(t)) return null;            // another conversation is shown now: ignore this response
       const r = got.receipt || {};
       state.reason = r.reason || "";
-      if (r.outcome === "HOLD") status.textContent = r.reason || "Held.";
-      else status.textContent = r.reason || "";
+      status.textContent = r.reason || (r.outcome === "HOLD" ? "Held." : "");
       if (r.evidence && r.evidence.action === "seal" && r.outcome === "FINISHED") state.seal = r.run;
       if (after) await after(got);
-      await refresh(false);
+      if (!current(t)) return null;
+      await refresh(false, t);
       return got;
     } catch (e) {
-      status.textContent = e.message || String(e);
+      if (current(t)) status.textContent = e.message || String(e);
       return null;
     } finally {
       state.busy = false;
@@ -71,24 +109,56 @@
     }
   }
 
-  async function refresh(redraw = true) {
-    if (!view.session) { state.data = null; if (redraw) draw(); return; }
+  function takeLists(ev) {
+    if (!ev) return;
+    if (Array.isArray(ev.reviews)) state.reviews = ev.reviews;
+    if (Array.isArray(ev.seals)) state.seals = ev.seals;
+  }
+
+  async function refresh(redraw = true, t = ticket()) {
+    if (!t.session) { state.data = null; if (redraw) draw(); return; }
     try {
-      const got = await call("status", state.seal ? { seal: state.seal } : {});
+      const got = await call("status", state.seal ? { seal: state.seal } : {}, t.session);
+      if (!current(t)) return;                // a delayed status for another conversation or generation
       const r = got.receipt || {};
-      state.data = r.outcome === "FINISHED" && r.evidence ? r.evidence : null;
+      const ev = r.evidence || null;
+      takeLists(ev);
+      state.data = r.outcome === "FINISHED" && ev && ev.seal ? ev : null;
       if (!state.data) state.reason = r.reason || "";
       else if (state.data.seal) state.seal = state.data.seal;
     } catch (e) {
+      if (!current(t)) return;
       state.data = null;
       state.reason = e.message || String(e);
     }
     if (redraw) draw();
   }
 
+  // Which seal a receipt's "View evidence" opens: its own seal, the seal a later evidence receipt refers to, or, for a
+  // review receipt, the latest seal bound to that review (never simply the latest seal of the conversation).
+  async function sealForReceipt(run, t) {
+    const node = run ? document.querySelector('#log .dg-receipt[data-dg-run="' + run + '"]') : null;
+    const ev = node ? node.querySelector(".dg-evidence") : null;
+    if (ev) {
+      const ref = ev.querySelector(".dg-evidence-seal bdi");
+      return ref && ref.textContent.trim() ? ref.textContent.trim() : run;
+    }
+    let seals = state.seals;
+    try {
+      const got = await call("status", {}, t.session);
+      if (!current(t)) return undefined;
+      const e = (got.receipt || {}).evidence;
+      takeLists(e);
+      if (e && Array.isArray(e.seals)) seals = e.seals;
+    } catch { /* no seal yet */ }
+    const bound = seals.filter((x) => x.review === run);
+    return bound.length ? bound[bound.length - 1].run : null;
+  }
+
   function setOpen(open, seal) {
+    syncSession();
     state.open = open;
-    if (seal) state.seal = seal;
+    if (seal !== undefined) state.seal = seal;
     panel.hidden = !open;
     document.getElementById("app").classList.toggle("dg-evidence-open", open);
     headerButton.setAttribute("aria-expanded", String(open));
@@ -96,20 +166,18 @@
     else headerButton.focus();
   }
 
-  // Receipt cards: a "View evidence" link that opens the drawer on that seal (or the latest one).
+  // Receipt cards: a "View evidence" link that opens the drawer on that receipt's own seal.
   function decorate(node) {
     const card = node.querySelector(".dg-receipt-card");
     if (!card || card.querySelector(".dg-ev-view")) return;
     const run = node.dataset.dgRun;
-    const ev = node.querySelector(".dg-evidence");
-    const isReview = !ev;
     const row = make("div", "dg-ev-receipt-row");
-    row.append(button("View evidence →", "dg-ev-view", () => {
-      const section = node.querySelector(".dg-evidence-seal bdi");
-      const forSeal = section ? section.textContent.trim() : null;
+    row.append(button("View evidence →", "dg-ev-view", async () => {
+      const t = ticket();
       state.form = false;
-      if (!ev) state.seal = null;            // a review receipt opens the latest seal
-      setOpen(true, ev ? (forSeal || run) : null);
+      const seal = await sealForReceipt(run, t);
+      if (!current(t)) return;
+      setOpen(true, seal || null);
     }));
     card.append(row);
   }
@@ -119,8 +187,10 @@
   scan();
 
   function dialog(title, text, fields, confirmLabel, danger) {
+    const t = ticket();
     return new Promise((resolve) => {
       const d = make("dialog", "dg-ev-dialog");
+      state.dialogs.add(d);
       d.dir = document.documentElement.dir || "ltr";
       const form = make("form");
       form.method = "dialog";
@@ -148,7 +218,13 @@
       d.append(form);
       document.body.append(d);
       d.addEventListener("close", () => {
-        const out = d.returnValue === "confirm" ? Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])) : null;
+        state.dialogs.delete(d);
+        let out = d.returnValue === "confirm" ? Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])) : null;
+        if (out && !current(t)) {
+          out = null;                           // confirmed after the conversation changed: never apply it elsewhere
+          status.textContent = "The conversation changed; nothing was recorded.";
+        }
+        if (out) out.ticket = t;
         d.remove();
         resolve(out);
       });
@@ -174,11 +250,16 @@
       return;
     }
     const stale = d.stale || {};
+    const diverged = Boolean(stale.diverged_from_review || d.review_binding?.diverged_from_review);
     const incomplete = (d.incomplete && d.incomplete.incomplete) || stale.incomplete;
-    const banner = make("div", "dg-ev-banner " + (incomplete ? "incomplete" : stale.stale ? "stale" : "current"));
+    const banner = make("div", "dg-ev-banner " + (incomplete ? "incomplete" : diverged ? "stale diverged"
+      : stale.stale ? "stale" : "current"));
     if (incomplete) {
       banner.append(make("strong", "", "Evidence incomplete"),
         incompleteDetail(d.incomplete?.reasons || stale.incomplete_reasons || []));
+      if (diverged) banner.append(make("div", "dg-ev-muted", "Diverged from the review: the project changed after the bound review. Not current for that review."));
+    } else if (diverged) {
+      banner.append(make("strong", "", "Diverged from the review"), staleDetail(stale.reasons || []));
     } else if (stale.stale) {
       banner.append(make("strong", "", "Evidence is stale"),
         staleDetail(stale.reasons || []));
@@ -209,6 +290,19 @@
       const id = make("bdi", "dg-ev-mono", d.review.receipt_id);
       b.append(id);
       inputs.append(b);
+      const rb = d.review_binding;
+      const rt = make("div", "dg-ev-review-time");
+      rt.append(make("strong", "", "Review-time inputs"), make("span", "", ": "));
+      if (rb && rb.review_time) {
+        rt.append(make("span", "dg-ev-mono", rb.review_time.commit ? rb.review_time.commit.slice(0, 7) : "no commit"),
+          make("span", "", " · "), make("span", "", "recorded when the review started"));
+      } else rt.append(make("span", "", "no review-time project snapshot"));
+      const st = make("div", "dg-ev-seal-time");
+      st.append(make("strong", "", "Seal-time project state"), make("span", "", ": "),
+        make("span", "dg-ev-mono", (d.reviewed?.commit || "no commit").slice(0, 7)), make("span", "", " · "),
+        make("span", "", "captured later, at seal time"));
+      inputs.append(rt, st);
+      if (rb) inputs.append(line("Review binding", rb.status || ""));
     }
     if (d.scope) inputs.append(line("Scope", d.scope));
     if (d.exclusions) inputs.append(line("Exclusions", d.exclusions));
@@ -227,7 +321,12 @@
     add("Scope SHA-256", fp.scope);
     add("Exclusions SHA-256", fp.exclusions);
     add("Review input SHA-256", fp.review_input);
-    add("Commit", d.reviewed?.commit);
+    add("Seal-time commit", d.reviewed?.commit);
+    if (d.review_binding?.review_time) {
+      add("Review-time commit", d.review_binding.review_time.commit);
+      add("Review-time working tree SHA-256", d.review_binding.review_time.changes_sha256);
+      add("Review-time project files SHA-256", d.review_binding.review_time.files_sha256);
+    }
     add("Working tree SHA-256", d.reviewed?.changes_sha256);
     for (const f of d.reviewed?.files || []) add("File " + f.path, f.sha256);
     add("Seal run", d.seal);
@@ -269,7 +368,7 @@
     checks.append(button("Attach record…", "", async () => {
       const v = await dialog("Attach OffScript record", "Attach a supplied JSON record from the project. Commit identity and record hash are checked; provenance is not independently verified.",
         [{ name: "path", label: "Project-relative record path", value: "offscript-record.json", ltr: true }], "Attach");
-      if (v && v.path.trim()) act("offscript", { seal: d.seal, path: v.path.trim() });
+      if (v && current(v.ticket) && v.path.trim()) act("offscript", { seal: d.seal, path: v.path.trim() });
     }));
     body.append(checks);
 
@@ -283,16 +382,17 @@
     const approve = button("Record approval…", "primary", async () => {
       const v = await dialog("Record human approval", "This records your decision for the selected seal, not a PASS from the host. No merge, publish or model call.",
         [{ name: "note", label: "Optional note", multiline: true }], "Record approval");
-      if (v) act("approve", { seal: d.seal, decision: "approved", note: v.note });
+      if (v && current(v.ticket)) act("approve", { seal: d.seal, decision: "approved", note: v.note });
     });
-    approve.disabled = state.busy || incomplete || stale.stale;
+    approve.disabled = state.busy || incomplete || stale.stale || diverged;
     const reject = button("Reject…", "danger", async () => {
       const v = await dialog("Record rejection", "This records your decision for the selected seal. No merge, publish or model call.",
         [{ name: "note", label: "Optional note", multiline: true }], "Record rejection", true);
-      if (v) act("approve", { seal: d.seal, decision: "rejected", note: v.note });
+      if (v && current(v.ticket)) act("approve", { seal: d.seal, decision: "rejected", note: v.note });
     });
     fr.append(approve, reject, make("span", "dg-ev-spacer"), button("Export…", "", () => exportPreview(d)));
-    foot.append(fr, make("p", "dg-ev-muted", "Approval applies only to the selected seal and is a human decision. Export is local; no GitHub write."));
+    foot.append(fr, make("p", "dg-ev-muted", "Approval applies only to the selected seal and is a human decision. Export is local; no GitHub write."),
+      make("p", "dg-ev-muted dg-ev-policy", d.approval_policy || "Approval policy (fail closed): approval is refused while the seal is stale, diverged from its review, or incomplete, and while the latest recorded advisory check (local test-integrity checks) is incomplete, until that check is re-run without being incomplete."));
     body.append(foot);
   }
 
@@ -339,7 +439,7 @@
       box.append(l);
       return i;
     };
-    const reviews = (state.data && state.data.reviews) || [];
+    const reviews = (state.data && state.data.reviews) || state.reviews || [];
     let select = null;
     if (reviews.length) {
       const l = make("label", "", "Bind to a review receipt");
@@ -382,6 +482,7 @@
   }
 
   async function exportPreview(d) {
+    const t = ticket();
     const pr = make("input");
     pr.type = "number";
     pr.min = "1";
@@ -391,18 +492,19 @@
     pre.dir = "ltr";
     pre.textContent = "";
     wrap.append(pre);
-    let current = null;
+    let previewed = null;
     const load = async (n) => {
       const payload = { seal: d.seal, preview: true };
       if (n) payload.pull_request = n;
       try {
         const got = await call("export", payload);
-        current = got;
+        previewed = got;
         pre.textContent = got.markdown || got.receipt?.reason || "";
       } catch (e) { pre.textContent = e.message; }
     };
     pr.addEventListener("change", () => load(pr.value ? Number(pr.value) : null));
     const dlg = make("dialog", "dg-ev-dialog dg-ev-export");
+    state.dialogs.add(dlg);
     dlg.dir = document.documentElement.dir || "ltr";
     const form = make("form");
     form.method = "dialog";
@@ -416,25 +518,35 @@
     const cancel = make("button", "", "Close");
     cancel.value = "cancel";
     const copy = button("Copy", "", async () => {
-      if (!current?.markdown) return;
-      try { await navigator.clipboard.writeText(current.markdown); status.textContent = "Copied the previewed report."; }
+      if (!previewed?.markdown) return;
+      try { await navigator.clipboard.writeText(previewed.markdown); status.textContent = "Copied the previewed report."; }
       catch { status.textContent = "Copy failed; select the preview text instead."; }
     });
     const save = button("Save locally", "primary", async () => {
-      const payload = { seal: d.seal };
+      const digest = current(t) && previewed?.receipt?.outcome === "FINISHED" ? previewed.receipt.evidence?.export?.sha256 : null;
+      if (!digest) { status.textContent = "Preview the report before saving."; return; }
+      const payload = { seal: d.seal, expected_digest: digest };
       if (pr.value) payload.pull_request = Number(pr.value);
       dlg.close();
-      await act("export", payload);
+      const got = await act("export", payload);
+      if (got?.receipt?.evidence?.export?.digest_mismatch && current(t)) {
+        status.textContent = got.receipt.reason;
+        await exportPreview(d);                 // show the changed content before anything is saved
+      }
     });
     row.append(cancel, copy, save);
     form.append(row);
     dlg.append(form);
     document.body.append(dlg);
-    dlg.addEventListener("close", () => dlg.remove());
+    dlg.addEventListener("close", () => { state.dialogs.delete(dlg); dlg.remove(); });
     dlg.showModal();
     await load(null);
-    name.textContent = current?.receipt?.evidence?.export?.file || "";
+    name.textContent = previewed?.receipt?.evidence?.export?.file || "";
   }
+
+  // Notice a conversation switch even when nothing else refreshes the drawer.
+  setInterval(() => { if (syncSession() && state.open) refresh(); }, 400);
+  window.addEventListener("hashchange", () => { if (syncSession() && state.open) refresh(); });
 
   draw();
 })();

@@ -70,7 +70,7 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 
 ## Install
 
-Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. Since 0.1.6-win.4 the Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`. The updater accepts both this name and the earlier `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`, so installed copies update in place.
+Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. Since 0.1.6-win.4 the Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`. Upgrading to 0.1.6-win.4: 0.1.6-win.3 updates automatically to 0.1.6-win.4. 0.1.6-win.2 and earlier cannot update automatically across the Setup file rename: run `Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe` manually (the in-place upgrade keeps the existing install folder and settings), or update to 0.1.6-win.3 first and then let it update automatically.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
 2. **Download the installer.** Get `Freehand-DG-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).

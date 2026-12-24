@@ -677,6 +677,15 @@ class Review:
         self.local_context = None
         self.local_prior = None
         self.local_result = None
+        self.review_snapshot = None
+        if p.kind in ("REVIEW", "BOUND", "ADVICE"):
+            # Review time: capture the project state before the review runs, so evidence=seal can later tell whether
+            # the project changed between the review and the seal.
+            try:
+                from freehand import delivery_guard_evidence as evidence
+                self.review_snapshot = evidence.workspace_snapshot(c.cwd)
+            except Exception:  # never block a review; the seal then reports the binding as unverified
+                self.review_snapshot = {"incomplete": ["project state could not be captured at review time"]}
 
     def arm(self):
         delay = max(0, (self.run.deadline - self.run.clock()) / 1_000_000_000)
@@ -717,6 +726,13 @@ class Review:
                 r["review"] = {"input": self.p.body,
                                "input_sha256": hashlib.sha256(self.p.body.encode("utf-8")).hexdigest(),
                                "requirement": self.p.body}
+                if self.review_snapshot is not None:
+                    r["review"]["snapshot"] = self.review_snapshot
+                    try:
+                        from freehand import delivery_guard_evidence as evidence
+                        r["review"]["snapshot_end"] = evidence.workspace_snapshot(c.cwd)
+                    except Exception:
+                        r["review"]["snapshot_end"] = {"incomplete": ["project state could not be captured"]}
             c.stopping = waiting
             self.receipt = r
             if self.timer:

@@ -213,6 +213,106 @@ def file_hashes(root, files) -> list:
     return out
 
 
+MAX_SNAPSHOT_FILES = 5000
+MAX_SNAPSHOT_BYTES = 256 * 1024 * 1024
+
+
+def workspace_snapshot(cwd) -> dict:
+    """The project state at one moment: Git HEAD, the working-tree change digest and a digest of every project file.
+
+    Recorded on a review receipt when the review starts (review time) and again when it ends, and compared with the
+    seal-time state later. A read that fails is listed in "incomplete"; such a snapshot never compares as equal."""
+    root, repo = project_root(cwd)
+    snap = {"git_available": bool(repo["available"]), "commit": repo.get("head"),
+            "changes_sha256": repo.get("changes_sha256") if repo["available"] else None,
+            "dirty": repo.get("dirty") if repo["available"] else None}
+    incomplete = list(repo.get("incomplete") or [])
+    if not repo["available"]:
+        snap["git_reason"] = repo.get("reason")
+    entries = []
+    if root is not None and repo["available"]:
+        ok, listed = _git_ok(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        if not ok:
+            incomplete.append("git ls-files failed")
+            listed = b""
+        names = sorted(set(n for n in listed.split(b"\0") if n))
+    elif root is not None and root.is_dir():
+        names = []
+        count = 0
+        for base, dirs, files in os.walk(root):
+            dirs[:] = sorted(d for d in dirs if d not in (".git", "node_modules", "__pycache__", ".venv"))
+            for f in sorted(files):
+                names.append(os.path.relpath(os.path.join(base, f), root).encode("utf-8", "surrogateescape"))
+                count += 1
+                if count > MAX_SNAPSHOT_FILES:
+                    break
+            if count > MAX_SNAPSHOT_FILES:
+                break
+        names.sort()
+    else:
+        names = []
+    if len(names) > MAX_SNAPSHOT_FILES:
+        incomplete.append("too many project files to fingerprint at review time")
+        names = names[:MAX_SNAPSHOT_FILES]
+    total = 0
+    for raw in names:
+        rel = raw.decode("utf-8", "surrogateescape")
+        path = root / rel
+        try:
+            if path.is_symlink():
+                digest = "symlink:" + sha256(os.fsencode(os.readlink(path)))
+            elif not path.exists():
+                digest = "missing"  # tracked file deleted in the working tree
+            elif not path.is_file():
+                digest = "not-a-regular-file"
+            else:
+                size = path.stat().st_size
+                total += size
+                if total > MAX_SNAPSHOT_BYTES:
+                    incomplete.append("project files too large to fingerprint at review time")
+                    break
+                digest = sha256(path.read_bytes())
+        except OSError:
+            digest = "unreadable"
+            incomplete.append("project file could not be read at review time: " + rel[:120])
+        entries.append([rel, digest])
+    snap["files_count"] = len(entries)
+    snap["files_sha256"] = None if incomplete else sha256(canonical(entries))
+    snap["files"] = {rel: digest for rel, digest in entries}
+    if incomplete:
+        snap["incomplete"] = sorted(set(incomplete))
+    return snap
+
+
+def snapshot_summary(snap) -> dict:
+    """The snapshot without its per-file map (kept small for receipts and reports)."""
+    return {k: v for k, v in snap.items() if k != "files"}
+
+
+def compare_snapshots(review_time: dict, seal_time: dict, listed=()) -> list:
+    """Reasons why the seal-time project state differs from the review-time snapshot (empty: same state)."""
+    reasons = []
+    if bool(review_time.get("git_available")) != bool(seal_time.get("git_available")):
+        reasons.append("Git repository availability changed between the review and the seal")
+    elif review_time.get("git_available"):
+        if review_time.get("commit") != seal_time.get("commit"):
+            reasons.append("Git HEAD changed between the review and the seal")
+        if review_time.get("changes_sha256") != seal_time.get("changes_sha256"):
+            reasons.append("Working tree changes differ between the review and the seal")
+    if review_time.get("files_sha256") != seal_time.get("files_sha256"):
+        reasons.append("Project files differ between the review and the seal")
+        before, after = review_time.get("files") or {}, seal_time.get("files") or {}
+        changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
+        if changed:
+            reasons[-1] += ": " + ", ".join(changed[:10]) + (" ..." if len(changed) > 10 else "")
+    for item in listed:
+        path = item["path"]
+        before = (review_time.get("files") or {}).get(path)
+        if before is not None and before != item.get("sha256"):
+            reasons.append("Reviewed file differs from its review-time content: " + path)
+    return reasons
+
+
 def current_file_hashes(root, recorded) -> list:
     out = []
     for item in recorded:
@@ -351,7 +451,13 @@ def staleness(seal_ev: dict, cwd, requirement=None) -> dict:
         incomplete.append("A reviewed file is missing or unreadable now")
     if requirement is not None and sha256(requirement.encode("utf-8")) != seal_ev["fingerprints"]["requirement"]:
         reasons.append("Requirement differs from the sealed requirement")
+    binding = seal_ev.get("review_binding")
+    diverged = isinstance(binding, dict) and bool(binding.get("diverged_from_review"))
+    if diverged:
+        # The seal captured the project after the review, and it had changed: never current for that review.
+        reasons = ["Diverged from the review: " + x for x in binding.get("reasons") or []] + reasons
     return {"stale": bool(reasons), "reasons": reasons, "incomplete": bool(incomplete),
+            "diverged_from_review": diverged,
             "incomplete_reasons": sorted(set(incomplete)),
             "current": {"commit": repo.get("head"),
                         "changes_sha256": repo.get("changes_sha256") if repo["available"] else None, "files": now}}
@@ -646,6 +752,12 @@ def _keys(body: str) -> set:
     return set(value) if isinstance(value, dict) else set()
 
 
+APPROVAL_POLICY = ("Approval policy (fail closed): approval is refused while the seal is stale, diverged from its "
+                   "review, or incomplete, and while the latest recorded advisory check (local test-integrity checks) "
+                   "is incomplete, until that check is re-run without being incomplete. An advisory check that was "
+                   "never run does not block approval. Approval is always a human decision.")
+
+
 def _approval_state(history, seal_run) -> dict:
     approval = latest_for(history, seal_run, "approve")
     if approval is None:
@@ -688,9 +800,36 @@ def run(action: str, body: str, *, directory, cwd):
             reviewed["git_reason"] = repo["reason"]
         if repo.get("incomplete"):
             reviewed["incomplete"] = list(repo["incomplete"])
+        binding = None
         if bound is not None:
             kind = "bound_review"
             host_outcome = bound["host_review_outcome"] or "UNKNOWN"
+            seal_time = workspace_snapshot(cwd)
+            review_time = review.get("snapshot")
+            binding = {"review_time_snapshot": isinstance(review_time, dict),
+                       "review_time": snapshot_summary(review_time) if isinstance(review_time, dict) else None,
+                       "seal_time": {**snapshot_summary(seal_time), "files": reviewed["files"]},
+                       "diverged_from_review": False, "reasons": [], "incomplete_reasons": []}
+            if not isinstance(review_time, dict):
+                binding["status"] = "unverified"
+                binding["incomplete_reasons"].append(
+                    "The review receipt has no review-time project snapshot, so the sealed state cannot be shown to be "
+                    "what the review covered")
+            else:
+                reasons = compare_snapshots(review_time, seal_time, reviewed["files"])
+                end = review.get("snapshot_end")
+                if isinstance(end, dict):
+                    for x in compare_snapshots(review_time, end):
+                        reasons.append(x.replace("between the review and the seal", "while the review ran"))
+                bad = list(review_time.get("incomplete") or []) + list(seal_time.get("incomplete") or []) \
+                    + (list(end.get("incomplete") or []) if isinstance(end, dict) else [])
+                binding["incomplete_reasons"].extend("Review-time binding: " + x for x in bad)
+                if reasons or bad:
+                    binding["diverged_from_review"] = bool(reasons)
+                    binding["reasons"] = reasons
+                    binding["status"] = "diverged_from_review" if reasons else "unverified"
+                else:
+                    binding["status"] = "matches_review"
         else:
             kind = "state_capture"
             host_outcome = "CAPTURED"
@@ -703,10 +842,29 @@ def run(action: str, body: str, *, directory, cwd):
                              "reasons": list(reviewed.get("incomplete") or [])}}
         if bound is not None:
             ev["review"] = bound
+            ev["review_binding"] = binding
             ev["fingerprints"]["review_input"] = bound["review_input_sha256"]
-            reason = ("Review evidence sealed and bound to Delivery Guard review receipt " + bound["receipt_id"]
-                      + " (host review outcome " + str(host_outcome) + "). Host outcome and human decision are "
-                      "recorded separately.")
+            if binding["status"] == "matches_review":
+                reason = ("Review evidence sealed and bound to Delivery Guard review receipt " + bound["receipt_id"]
+                          + " (host review outcome " + str(host_outcome) + "). The project state at seal time matches "
+                          "the state recorded when that review started. Host outcome and human decision are recorded "
+                          "separately.")
+            elif binding["diverged_from_review"]:
+                ev["stale"] = {"stale": True, "reasons": list(binding["reasons"])}
+                reason = ("Sealed and bound to Delivery Guard review receipt " + bound["receipt_id"] + " (host review "
+                          "outcome " + str(host_outcome) + "), but the project changed after that review: "
+                          + "; ".join(binding["reasons"]) + ". The sealed state diverged from the review: it is "
+                          "stale, not current for that review, and cannot be approved as a completed review of it. "
+                          "Run the review again on the current state and seal that new receipt.")
+            else:
+                reason = ("Sealed and bound to Delivery Guard review receipt " + bound["receipt_id"] + " (host review "
+                          "outcome " + str(host_outcome) + "), but the review-time project state could not be "
+                          "verified: " + "; ".join(binding["incomplete_reasons"]) + ". Evidence incomplete.")
+            if binding["incomplete_reasons"]:
+                ev["incomplete"] = {"incomplete": True, "reasons": sorted(set(
+                    list(ev["incomplete"]["reasons"]) + binding["incomplete_reasons"]))}
+                if binding["diverged_from_review"]:
+                    reason += " Evidence incomplete: " + "; ".join(binding["incomplete_reasons"]) + "."
         else:
             reason = ("State captured (no Delivery Guard review receipt bound). This records the project state now; "
                       "it does not claim that a model reviewed this content. Host outcome and human decision are "
@@ -719,9 +877,29 @@ def run(action: str, body: str, *, directory, cwd):
         raise EvidenceHold("Unknown evidence action.")
     allowed = {"status": {"seal", "requirement"}, "approve": {"seal", "decision", "note"},
                "checkwash": {"seal"}, "offscript": {"seal", "path", "record"},
-               "export": {"seal", "pull_request", "preview"}}[action]
+               "export": {"seal", "pull_request", "preview", "expected_digest"}}[action]
     required = {"approve": {"decision"}}.get(action, set())
     v = parse_body(body.strip() or "{}", allowed, required)
+    def bindable_reviews():
+        return [{"run": r["run"], "mode": r.get("mode"), "outcome": r.get("outcome"),
+                 "review_time_snapshot": isinstance(r["review"].get("snapshot"), dict)}
+                for r in host_receipts(directory)
+                if r.get("mode") in REVIEW_MODES and not isinstance(r.get("evidence"), dict)
+                and isinstance(r.get("review"), dict)][-20:]
+
+    def seals_list():
+        return [{"run": r["run"], "kind": r["evidence"].get("kind", "state_capture"),
+                 "host_outcome": r["evidence"].get("host_outcome"),
+                 "review": (r["evidence"].get("review") or {}).get("receipt_id")}
+                for r in history if r["evidence"].get("action") == "seal" and r.get("outcome") == "FINISHED"][-20:]
+
+    if action == "status" and v.get("seal") is None and not any(
+            r["evidence"].get("action") == "seal" and r.get("outcome") == "FINISHED" for r in history):
+        # Before the first seal: still list the review receipts that a first seal can bind.
+        reviews = bindable_reviews()
+        return "HOLD", ("No sealed evidence in this conversation. Seal the requirement first."
+                        + (" " + str(len(reviews)) + " review receipt(s) can be bound." if reviews else "")),             {"schema": SCHEMA, "action": "status", "seal": None, "seals": [], "reviews": reviews,
+             "inference": False}
     seal = find_seal(history, v.get("seal"))
     seal_ev, seal_run = seal["evidence"], seal["run"]
     requirement = text_field(v["requirement"], "requirement") if action == "status" and "requirement" in v else None
@@ -735,11 +913,30 @@ def run(action: str, body: str, *, directory, cwd):
             "stale": stale, "inference": False}
     if isinstance(seal_ev.get("review"), dict):
         base["review"] = seal_ev["review"]
+    if isinstance(seal_ev.get("review_binding"), dict):
+        base["review_binding"] = seal_ev["review_binding"]
+
+    def advisory_incomplete():
+        """Reasons why the latest recorded advisory check of this seal is incomplete (empty: none or not run)."""
+        check = latest_for(history, seal_run, "checkwash")
+        if check is None or check["checkwash"].get("result") != "INCOMPLETE":
+            return []
+        return ["Local test-integrity checks (experimental) incomplete: " + x
+                for x in (check["checkwash"].get("incomplete_reasons") or ["input could not be read"])]
 
     def incomplete_now(extra=()):
         reasons = list(stale.get("incomplete_reasons") or []) + list(extra)
-        base["incomplete"] = {"incomplete": bool(reasons), "reasons": sorted(set(reasons))}
+        if isinstance(seal_ev.get("review_binding"), dict):
+            reasons += list(seal_ev["review_binding"].get("incomplete_reasons") or [])
+        seal_inc = seal_ev.get("incomplete")
+        if isinstance(seal_inc, dict):
+            reasons += list(seal_inc.get("reasons") or [])
+        advisory = advisory_incomplete()
+        base["advisory_incomplete"] = {"incomplete": bool(advisory), "reasons": sorted(set(advisory))}
+        base["incomplete"] = {"incomplete": bool(reasons or advisory), "reasons": sorted(set(reasons + advisory))}
         return bool(reasons)
+
+    base["approval_policy"] = APPROVAL_POLICY
 
     def check_state():
         """Latest local test-integrity result for this seal, marked stale if the working tree moved since."""
@@ -761,16 +958,14 @@ def run(action: str, body: str, *, directory, cwd):
         off = latest_for(history, seal_run, "offscript")
         if off is not None:
             base["offscript"] = off["offscript"]
-        base["seals"] = [{"run": r["run"], "kind": r["evidence"].get("kind", "state_capture"),
-                         "host_outcome": r["evidence"].get("host_outcome")}
-                        for r in history if r["evidence"].get("action") == "seal" and r.get("outcome") == "FINISHED"][-20:]
-        base["reviews"] = [{"run": r["run"], "mode": r.get("mode"), "outcome": r.get("outcome")}
-                           for r in host_receipts(directory)
-                           if r.get("mode") in REVIEW_MODES and not isinstance(r.get("evidence"), dict)
-                           and isinstance(r.get("review"), dict)][-20:]
-        if bad:
+        base["seals"] = seals_list()
+        base["reviews"] = bindable_reviews()
+        if bad or base["advisory_incomplete"]["incomplete"]:
             return "FINISHED", ("Evidence incomplete: " + "; ".join(base["incomplete"]["reasons"])
                                 + ". An incomplete check is not a clean result."), base
+        if stale.get("diverged_from_review"):
+            return "FINISHED", ("Evidence diverged from the review: " + "; ".join(stale["reasons"])
+                                + ". Not current for that review; approval is refused."), base
         return "FINISHED", ("Evidence is stale: " + "; ".join(stale["reasons"]) + "." if stale["stale"]
                             else "Evidence matches the current project state."), base
 
@@ -779,6 +974,11 @@ def run(action: str, body: str, *, directory, cwd):
         if decision not in ("approved", "rejected"):
             raise EvidenceHold("decision must be approved or rejected.")
         note = text_field(v.get("note", ""), "note", limit=4000)
+        if decision == "approved" and stale.get("diverged_from_review"):
+            incomplete_now()
+            return "HOLD", ("Approval refused: the sealed state diverged from the review ("
+                            + "; ".join(stale["reasons"]) + "). It cannot be approved as a completed review of the "
+                            "reviewed state. Run the review again on the current state and seal that receipt."), base
         if decision == "approved" and stale["stale"]:
             incomplete_now()
             return "HOLD", ("Approval refused: the sealed evidence is stale (" + "; ".join(stale["reasons"])
@@ -786,6 +986,11 @@ def run(action: str, body: str, *, directory, cwd):
         if decision == "approved" and incomplete_now():
             return "HOLD", ("Approval refused: the evidence is incomplete ("
                             + "; ".join(base["incomplete"]["reasons"]) + ")."), base
+        if decision == "approved" and advisory_incomplete():
+            incomplete_now()
+            return "HOLD", ("Approval refused: an advisory check is incomplete ("
+                            + "; ".join(base["advisory_incomplete"]["reasons"]) + "). Re-run it cleanly before "
+                            "approving. " + APPROVAL_POLICY), base
         incomplete_now()
         base["human_approval"] = {"state": decision, "by": "operator", "note": note,
                                   "stale_at_decision": stale["stale"]}
@@ -873,6 +1078,12 @@ def run(action: str, body: str, *, directory, cwd):
     preview = v.get("preview", False)
     if type(preview) is not bool:
         raise EvidenceHold("preview must be true or false.")
+    expected = v.get("expected_digest")
+    if expected is not None and (type(expected) is not str or not SHA256.fullmatch(expected)):
+        raise EvidenceHold("expected_digest must be the SHA-256 of the previewed report.")
+    if not preview and expected is None:
+        raise EvidenceHold("Saving the local PR-ready report needs expected_digest, the SHA-256 of the previewed "
+                           "report. Preview it first (preview: true); nothing was written.")
     approval = base["human_approval"]
     check = check_state()
     off = latest_for(history, seal_run, "offscript")
@@ -888,10 +1099,33 @@ def run(action: str, body: str, *, directory, cwd):
     lines += ["- Seal run: " + '`' + seal_run + '`',
               "- Evidence kind: **" + ("bound review evidence" if base["kind"] == "bound_review"
                                      else "standalone state capture (no review receipt bound)") + "**"]
+    binding = base.get("review_binding")
     if bound:
         lines += ["- Bound review receipt: " + '`' + md(bound.get("receipt_id")) + '`' + " (host review outcome **"
                   + md(bound.get("host_review_outcome")) + "**)",
                   "- Review input SHA-256: " + '`' + md(bound.get("review_input_sha256")) + '`']
+        lines += ["", "## Review-time inputs (what the review receipt recorded)", ""]
+        rt = (binding or {}).get("review_time")
+        if isinstance(rt, dict):
+            lines += ["- Review-time commit: " + ('`' + rt["commit"] + '`' if rt.get("commit") else "none"),
+                      "- Review-time working tree SHA-256: " + ('`' + rt["changes_sha256"] + '`'
+                                                             if rt.get("changes_sha256") else "unavailable"),
+                      "- Review-time project files SHA-256: " + ('`' + rt["files_sha256"] + '`'
+                                                              if rt.get("files_sha256") else "unavailable")
+                      + " (" + str(rt.get("files_count", 0)) + " files)"]
+        else:
+            lines.append("- No review-time project snapshot was recorded on that review receipt.")
+        lines += ["- Review input SHA-256: " + '`' + md(bound.get("review_input_sha256")) + '`',
+                  "", "## Seal-time project state (captured later, when the evidence was sealed)", "",
+                  "- Seal-time commit: " + ('`' + commit + '`' if commit else "none"),
+                  "- Seal-time working tree SHA-256: " + ('`' + seal_ev["reviewed"]["changes_sha256"] + '`'
+                                                       if seal_ev["reviewed"].get("changes_sha256") else "unavailable")]
+        if isinstance(binding, dict):
+            lines.append("- Review binding: **" + md(binding.get("status")) + "**"
+                         + (" (" + md("; ".join(binding.get("reasons") or [])) + ")" if binding.get("reasons") else ""))
+            if binding.get("diverged_from_review"):
+                lines.append("- The sealed state diverged from the review: it is not current for that review and "
+                             "cannot be approved as a completed review of it.")
     lines += ["", "## Fingerprints (SHA-256)", "", "| Item | SHA-256 |",
               "| --- | --- |"]
     for key in ("seal", "requirement", "reviewed_content", "scope", "exclusions"):
@@ -905,6 +1139,7 @@ def run(action: str, body: str, *, directory, cwd):
         lines += ["", "**Exclusions:** " + md(seal_ev["exclusions"])]
     approval_changed = approval["state"] != "pending" and stale["stale"] and not approval.get("stale_at_decision")
     lines += ["", "## Outcome", "",
+              "- Approval policy: " + APPROVAL_POLICY,
               "- Host outcome: **" + md(seal_ev["host_outcome"]) + "**"
               + (" (state capture, not a completed review)" if seal_ev["host_outcome"] == "CAPTURED" else ""),
               "- Human decision: **" + md(approval["state"]) + "**"
@@ -948,6 +1183,13 @@ def run(action: str, body: str, *, directory, cwd):
     if preview:
         return "FINISHED", ("Local PR-ready report preview (nothing written yet). Check it for sensitive content "
                             "before sharing; redaction is best-effort."), base
+    digest = base["export"]["sha256"]
+    if expected.lower() != digest:
+        base["export"].update(preview=True, written=False, digest_mismatch=True, expected_digest=expected.lower())
+        return "HOLD", ("Not saved: the report changed since the preview (previewed " + expected.lower()[:12]
+                        + ", now " + digest[:12] + "). Preview it again and check the changed content before "
+                        "saving. Nothing was written."), base
+    base["export"]["written"] = True
     folder = Path(directory) / EXPORT_DIR
     folder.mkdir(parents=True, exist_ok=True)
     (folder / name).write_text(content, encoding="utf-8", newline="\n")

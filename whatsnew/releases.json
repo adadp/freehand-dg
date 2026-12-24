@@ -155,8 +155,8 @@
     },
     {
      "kind": "changed",
-     "en": "The Windows Setup file is now Freehand-DG-Windows-<version>-x64-Setup.exe. The updater still accepts the earlier file name, so installed copies update in place.",
-     "he": "שם קובץ ההתקנה של Windows הוא כעת Freehand-DG-Windows-<version>-x64-Setup.exe. העדכון עדיין מקבל את שם הקובץ הקודם, כך שהתקנות קיימות מתעדכנות במקום."
+     "en": "The Windows Setup file is now Freehand-DG-Windows-<version>-x64-Setup.exe. Upgrading: 0.1.6-win.3 updates automatically to 0.1.6-win.4. 0.1.6-win.2 and earlier cannot update automatically across the rename: run Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe manually (the in-place upgrade keeps the install folder and settings), or update to 0.1.6-win.3 first.",
+     "he": "שם קובץ ההתקנה של Windows הוא כעת Freehand-DG-Windows-<version>-x64-Setup.exe. שדרוג: גרסה 0.1.6-win.3 מתעדכנת אוטומטית ל־0.1.6-win.4. גרסאות 0.1.6-win.2 וקודמות אינן יכולות להתעדכן אוטומטית ישירות אחרי שינוי השם: הריצו ידנית את Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe (השדרוג במקום שומר על תיקיית ההתקנה וההגדרות), או עדכנו קודם ל־0.1.6-win.3."
     },
     {
      "kind": "added",
