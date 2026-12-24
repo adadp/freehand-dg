@@ -29,6 +29,8 @@ import json
 import os
 import re
 import subprocess
+import time
+import uuid
 from pathlib import Path
 
 SCHEMA = "delivery-guard.evidence/1"
@@ -290,8 +292,13 @@ def capture_path(directory, run, phase) -> Path:
     return Path(directory) / EXPORT_DIR / ("workspace-" + str(run) + "-" + phase + ".json")
 
 
+# Identifies this host process, so capture completion and review dispatch can be ordered on one monotonic clock.
+PROCESS_CLOCK = uuid.uuid4().hex
+
+
 def save_capture(directory, run, phase, snap) -> None:
     """Record a finished background capture atomically. Never touches the journal or the controller lock."""
+    snap = {**snap, "capture_timing": {"clock": PROCESS_CLOCK, "completed_monotonic_ns": time.monotonic_ns()}}
     path = capture_path(directory, run, phase)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + "." + str(os.getpid()) + ".tmp")
@@ -305,6 +312,39 @@ def load_capture(directory, run, phase):
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def start_capture_timing(directory, run) -> dict:
+    """Whether the start-of-review background capture had finished (sidecar written) when the review was dispatched.
+    Called at the first transport dispatch; only a capture already on disk then can be review-time state."""
+    done = load_capture(directory, run, "start") if isinstance(run, str) and RUN.fullmatch(run) else None
+    timing = done.get("capture_timing") if isinstance(done, dict) else None
+    return {"clock": PROCESS_CLOCK,
+            "dispatched_monotonic_ns": time.monotonic_ns(),
+            "start_capture_complete_before_dispatch": isinstance(done, dict),
+            "start_capture_completed_monotonic_ns": timing.get("completed_monotonic_ns")
+            if isinstance(timing, dict) else None}
+
+
+def start_capture_verified(review: dict, start) -> tuple:
+    """(verified, reason). A start capture is review-time state only if the host recorded that it had finished
+    before the review was dispatched, in this same process, no later than the recorded dispatch."""
+    timing = review.get("capture_timing")
+    if not isinstance(timing, dict):
+        return False, ("the host did not record whether the start-of-review workspace capture had finished before "
+                       "the review was dispatched")
+    if timing.get("start_capture_complete_before_dispatch") is not True:
+        return False, ("the start-of-review workspace capture had not finished before the review was dispatched, so "
+                       "it is a later observation, not verified review-time state")
+    cap = start.get("capture_timing") if isinstance(start, dict) else None
+    if isinstance(cap, dict):
+        dispatched = timing.get("dispatched_monotonic_ns")
+        completed = cap.get("completed_monotonic_ns")
+        if cap.get("clock") != timing.get("clock") or not isinstance(dispatched, int) \
+                or not isinstance(completed, int) or completed > dispatched:
+            return False, ("the start-of-review workspace capture finished after the review was dispatched or in "
+                           "another host process, so it is a later observation, not verified review-time state")
+    return True, ""
 
 
 def review_captures(directory, receipt: dict, review: dict) -> dict:
@@ -845,12 +885,14 @@ def run(action: str, body: str, *, directory, cwd):
             host_outcome = bound["host_review_outcome"] or "UNKNOWN"
             seal_time = workspace_snapshot(cwd)
             review_time = review.get("snapshot")
+            timing = review.get("capture_timing")
             end = review.get("snapshot_end")
             binding = {"review_time_snapshot": isinstance(review_time, dict),
                        "review_time": snapshot_summary(review_time) if isinstance(review_time, dict) else None,
                        "review_end": snapshot_summary(end) if isinstance(end, dict) else None,
                        "seal_time": {**snapshot_summary(seal_time), "files": reviewed["files"]},
-                       "diverged_from_review": False, "reasons": [], "incomplete_reasons": []}
+                       "diverged_from_review": False, "reasons": [], "incomplete_reasons": [],
+                       "capture_timing": timing if isinstance(timing, dict) else None}
             if not isinstance(review_time, dict):
                 binding["status"] = "unverified"
                 binding["incomplete_reasons"].append(
@@ -863,6 +905,11 @@ def run(action: str, body: str, *, directory, cwd):
                         reasons.append(x.replace("between the review and the seal", "while the review ran"))
                 bad = list(review_time.get("incomplete") or []) + list(seal_time.get("incomplete") or []) \
                     + (list(end.get("incomplete") or []) if isinstance(end, dict) else [])
+                verified, why = start_capture_verified(review, review_time)
+                binding["start_capture_before_dispatch"] = verified
+                if not verified:
+                    # A delayed observation is never verified review-time state.
+                    bad.append(why)
                 if not isinstance(end, dict):
                     # The end-of-review capture is unavailable or had not finished: the binding is unverified.
                     bad.append("the workspace state observed by the host at the end of the review is unavailable or "
@@ -1182,6 +1229,10 @@ def run(action: str, body: str, *, directory, cwd):
             if binding.get("diverged_from_review"):
                 lines.append("- The sealed state diverged from the review: it is not current for that review and "
                              "cannot be approved as a completed review of it.")
+            if binding.get("start_capture_before_dispatch") is False:
+                lines.append("- The start-of-review workspace capture had not finished before the review was "
+                             "dispatched (or its timing was not recorded): it is a delayed observation, not verified "
+                             "review-time state.")
     lines += ["", "## Fingerprints (SHA-256)", "", "| Item | SHA-256 |",
               "| --- | --- |"]
     for key in ("seal", "requirement", "reviewed_content", "scope", "exclusions"):

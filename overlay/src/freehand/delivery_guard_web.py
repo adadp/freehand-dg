@@ -513,6 +513,7 @@ class ReviewTransport:
         self._check_cancel()
         if not self.state.run.mark_dispatch():
             raise Refused("Transport dispatch was denied by Delivery Guard.")
+        self.state.note_dispatch()
 
     def reply(self, core, text, advice=False):
         token, kind = send_credentials(self)
@@ -681,6 +682,8 @@ class Review:
         # armed, and a slow workspace scan must not delay the Delivery Guard deadline. See capture().
         self.capture_started = set()
         self.captures_enabled = p.kind in ("REVIEW", "BOUND", "ADVICE")
+        # Capture timing relative to the first dispatch, recorded on the review receipt (see note_dispatch()).
+        self.dispatch_timing = None
 
     def arm(self):
         delay = max(0, (self.run.deadline - self.run.clock()) / 1_000_000_000)
@@ -713,6 +716,18 @@ class Review:
             threading.Thread(target=scan, name="freehand-dg-workspace-" + phase, daemon=True).start()
         except RuntimeError:
             pass
+
+    def note_dispatch(self):
+        """At the first transport dispatch, record whether the start-of-review background capture had already
+        finished. A capture that finishes later is a delayed observation and never verified review-time state.
+        One sidecar existence check; it never waits for the capture."""
+        if self.dispatch_timing is not None or not self.captures_enabled:
+            return
+        try:
+            from freehand import delivery_guard_evidence as evidence
+            self.dispatch_timing = evidence.start_capture_timing(self.c.dir, self.run.id)
+        except Exception:
+            self.dispatch_timing = {"start_capture_complete_before_dispatch": False}
 
     def expire(self):
         if not self.stop("TIMEOUT"):
@@ -749,6 +764,10 @@ class Review:
                                "requirement": self.p.body}
                 # No workspace scan under the controller lock: host-observed workspace state is captured in the
                 # background (capture()) and kept apart from the exact review input recorded above.
+                timing = dict(self.dispatch_timing) if isinstance(self.dispatch_timing, dict) else \
+                    {"start_capture_complete_before_dispatch": False, "dispatched_monotonic_ns": None}
+                timing["completed_monotonic_ns"] = time.monotonic_ns()
+                r["review"]["capture_timing"] = timing
             c.stopping = waiting
             self.receipt = r
             if self.timer:

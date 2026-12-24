@@ -481,6 +481,23 @@ def captures(client, sid, run):
     return out
 
 
+def dispatch_after_start_capture(endpoint_, monkeypatch):
+    """Test arrangement for a start capture that finishes before the review is dispatched: hold the transport
+    dispatch (test only) until the start-of-review sidecar exists. Only such a capture is verified review-time state."""
+    import time
+    from freehand import delivery_guard_web as web
+    client, sid = endpoint_[0], endpoint_[1]
+    real = web.ReviewTransport._dg_dispatching
+
+    def held(self):
+        run_id = self.state.run.id
+        deadline = time.time() + 20
+        while not ev.capture_path(client.hub.controller(sid).dir, run_id, "start").exists() and time.time() < deadline:
+            time.sleep(0.01)
+        return real(self)
+    monkeypatch.setattr(web.ReviewTransport, "_dg_dispatching", held)
+
+
 def review_receipt(endpoint_, wait_captures=True):
     import time
     from repl_driver import wait_until
@@ -500,8 +517,9 @@ def review_receipt(endpoint_, wait_captures=True):
     return review
 
 
-def test_review_a_changed_to_b_then_sealing_old_receipt_is_diverged_not_current(endpoint, tmp_path):
+def test_review_a_changed_to_b_then_sealing_old_receipt_is_diverged_not_current(endpoint, tmp_path, monkeypatch):
     root = project(endpoint, tmp_path)
+    dispatch_after_start_capture(endpoint, monkeypatch)
     review = review_receipt(endpoint)                                   # review revision A
     snap = review["review"]["snapshot"]
     assert snap["commit"] == git(root, "rev-parse", "HEAD") and snap["files_sha256"]
@@ -512,6 +530,7 @@ def test_review_a_changed_to_b_then_sealing_old_receipt_is_diverged_not_current(
     assert e["review_binding"]["diverged_from_review"] is True
     assert e["stale"]["stale"] is True and "diverged" in sealed["reason"]
     assert e["review_binding"]["review_time"]["files_sha256"] == snap["files_sha256"]
+    assert e["review_binding"]["start_capture_before_dispatch"] is True
     status = run(endpoint, "status", {})
     st = status["evidence"]["stale"]
     assert st["stale"] is True and st["diverged_from_review"] is True
@@ -527,9 +546,12 @@ def test_review_a_changed_to_b_then_sealing_old_receipt_is_diverged_not_current(
     assert "cannot be approved as a completed review" in got["markdown"]
 
 
-def test_unchanged_project_binds_review_time_state_and_report_separates_review_and_seal_time(endpoint, tmp_path):
+def test_unchanged_project_binds_review_time_state_and_report_separates_review_and_seal_time(endpoint, tmp_path,
+                                                                                          monkeypatch):
     project(endpoint, tmp_path)
+    dispatch_after_start_capture(endpoint, monkeypatch)
     review = review_receipt(endpoint)
+    assert review["review"]["capture_timing"]["start_capture_complete_before_dispatch"] is True
     e = run(endpoint, "seal", {"review": review["run"]})["evidence"]
     assert e["review_binding"]["status"] == "matches_review" and e["stale"]["stale"] is False
     status = run(endpoint, "status", {})["evidence"]
@@ -975,3 +997,71 @@ def test_drawer_unsealed_older_review_shows_no_seal_and_preselects_that_review(e
         assert selected == older["run"], selected
     finally:
         page.close()
+
+
+# ---- fourth review: a delayed capture is never verified review-time state -------------------------------------------
+
+def test_deferred_captures_observing_b_after_review_a_completed_are_unverified(endpoint, tmp_path, monkeypatch):
+    """Review A completes while both background captures are still waiting; the project changes to B; both captures
+    are then released and observe B. Sealing the old Review A must not bind B as review-time state."""
+    import threading
+    import time
+    from freehand import delivery_guard_evidence as evidence
+    from repl_driver import wait_until
+    client, sid, send = endpoint[0], endpoint[1], endpoint[2]
+    root = project(endpoint, tmp_path)
+    gate = threading.Event()
+    real = evidence.workspace_snapshot
+
+    def deferred(cwd):
+        if threading.current_thread().name.startswith("freehand-dg-workspace-"):
+            gate.wait(60)                   # both background captures wait until the test releases them
+        return real(cwd)
+    monkeypatch.setattr(evidence, "workspace_snapshot", deferred)
+    try:
+        assert send(REVIEW)[0] == 200
+        receipt = terminal(client, sid, "FINISHED")          # Review A completes
+        wait_until(lambda: not client.hub.controller(sid).busy, what="review idle")
+        endpoint[3].requests.clear()
+        reviews = [r for r in all_receipts(client, sid) if isinstance(r.get("review"), dict)
+                   and not isinstance(r.get("evidence"), dict)]
+        review = reviews[-1]
+        folder = client.hub.controller(sid).dir / "delivery-guard-evidence"
+        assert not list(folder.glob(f"workspace-{review['run']}-*.json")) if folder.exists() else True
+        timing = review["review"]["capture_timing"]
+        assert timing["start_capture_complete_before_dispatch"] is False, timing
+        assert isinstance(timing["dispatched_monotonic_ns"], int)
+        assert timing["completed_monotonic_ns"] >= timing["dispatched_monotonic_ns"]
+        assert review["review"]["input_sha256"] == hashlib.sha256(
+            REVIEW.split("\n", 1)[1].encode("utf-8")).hexdigest()
+
+        (root / "src" / "billing.py").write_text("def total():\n    return 99.9\n")   # A -> B
+        gate.set()                                          # both captures now observe B
+        deadline = time.time() + 20
+        while len(captures(client, sid, review["run"])) < 2 and time.time() < deadline:
+            time.sleep(0.05)
+        got = captures(client, sid, review["run"])
+        assert set(got) == {"snapshot", "snapshot_end"}, got
+        b_files = got["snapshot"]["files_sha256"]
+        assert b_files and got["snapshot_end"]["files_sha256"] == b_files
+
+        sealed = run(endpoint, "seal", {"review": review["run"], "files": ["src/billing.py"]})
+        e = sealed["evidence"]
+        b = e["review_binding"]
+        assert b["status"] == "unverified", b
+        assert b["status"] != "matches_review"
+        assert b["start_capture_before_dispatch"] is False
+        assert e["incomplete"]["incomplete"] is True
+        assert any("before the review was dispatched" in x for x in b["incomplete_reasons"]), b
+        # The exact submitted text stays independently bound.
+        assert e["review"]["review_input_sha256"] == review["review"]["input_sha256"]
+        status = run(endpoint, "status", {})
+        assert status["evidence"]["incomplete"]["incomplete"] is True
+        assert "matches the current" not in status["reason"]
+        refused = run(endpoint, "approve", {"decision": "approved"})
+        assert refused["outcome"] == "HOLD" and "incomplete" in refused["reason"], refused
+        assert run(endpoint, "status", {})["evidence"]["human_approval"]["state"] == "pending"
+        text = preview_markdown(endpoint)
+        assert "Review binding: **unverified**" in text and "Review binding: **matches_review**" not in text
+    finally:
+        gate.set()
