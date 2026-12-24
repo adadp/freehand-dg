@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/adadp/freehand-dg/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-dg?style=flat-square&label=Release&labelColor=0B0B0C&color=2EA043"></a>
-  <a href="#install"><img alt="Platform: Win x64" src="https://img.shields.io/badge/Platform-Win_x64-0078D4?style=flat-square&logo=windows&logoColor=white&labelColor=0B0B0C"></a><br>
+  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/Platform-Windows_x64-0078D4?style=flat-square&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
   <a href="docs/DELIVERY-GUARD.md"><img alt="Delivery Guard" src="https://img.shields.io/badge/Delivery_Guard-ADADP-7C3AED?style=flat-square&labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-3A78FF?style=flat-square&labelColor=0B0B0C"></a>
 </p>
