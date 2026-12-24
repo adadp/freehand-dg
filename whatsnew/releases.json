@@ -151,7 +151,7 @@
     {
      "kind": "changed",
      "en": "The welcome page shows the two-line tagline \"Give your AI agents a free hand.\" / \"Keep the final say.\" In Hebrew it shows the matching Hebrew lettering.",
-     "he": "דף הפתיחה מציג את הסיסמה בשתי שורות: \"Give your AI agents a free hand.\" / \"Keep the final say.\" בעברית מוצג הכיתוב \"תנו לסוכני ה-AI שלכם יד חופשית.\" / \"המילה האחרונה נשארת אצלכם.\""
+     "he": "דף הפתיחה מציג את הסיסמה בשתי שורות: \"Give your AI agents a free hand.\" / \"Keep the final say.\" בעברית מוצג הכיתוב \"תנו לסוכני ה־AI שלכם יד חופשית.\" / \"המילה האחרונה היא שלכם.\""
     },
     {
      "kind": "changed",
@@ -160,8 +160,8 @@
     },
     {
      "kind": "added",
-     "en": "Delivery Guard adds optional local evidence commands: SHA-256 receipt fingerprints, human approval recorded apart from the host outcome, stale evidence marking, a sanitized commit-bound Markdown export, a deterministic CheckWash test-integrity check and OffScript acceptance records. They never call a model.",
-     "he": "Delivery Guard מוסיף פקודות ראיות מקומיות ואופציונליות: טביעות SHA-256 באישור, אישור אנושי שנרשם בנפרד מתוצאת המארח, סימון ראיות לא עדכניות, ייצוא Markdown מסונן הקשור ל־commit, בדיקת CheckWash דטרמיניסטית לשלמות הבדיקות ורשומות קבלה של OffScript. הן אף פעם לא קוראות למודל."
+     "en": "Delivery Guard adds optional local evidence commands and a collapsible Delivery evidence drawer beside the conversation: SHA-256 receipt fingerprints, your decision recorded apart from the host outcome, stale and incomplete evidence marking, a local PR-ready report with a preview before sharing, the local test-integrity checks (experimental) and optional operator-supplied OffScript records. A seal can bind to a Delivery Guard review receipt; otherwise it is a state capture (CAPTURED). They never call a model.",
+     "he": "Delivery Guard מוסיף פקודות ראיות מקומיות ואופציונליות ומגירת ראיות למסירה מתקפלת לצד השיחה: טביעות SHA-256 באישור, ההחלטה שלכם נרשמת בנפרד מתוצאת המארח, סימון ראיות לא עדכניות או לא שלמות, דוח מקומי מוכן ל־PR עם תצוגה מקדימה לפני שיתוף, הבדיקות המקומיות לשלמות הבדיקות (ניסיוני) ורשומות OffScript אופציונליות שסיפק המפעיל. חותם יכול להיות קשור לקבלת סקירה של Delivery Guard; אחרת הוא תיעוד מצב (CAPTURED). הן אף פעם לא קוראות למודל."
     }
    ]
   },

@@ -44,6 +44,8 @@ node --test scripts/prepare-source.test.js
 
 ## Build checks and pins
 
+Since 0.1.6-win.4 the mandatory **Delivery Guard offline tests** step runs `tests/test_delivery_guard.py` and `tests/test_delivery_guard_evidence.py`. Before that step, the build sets `FREEHAND_CHROME` to Microsoft Edge when Edge is installed, because the Windows runner has no Chrome; the three Delivery Guard browser checks that used to skip for missing Chrome then run in Edge. The smoke test checks the packaged evidence commands and the Evidence drawer files (English and Hebrew strings, the Hebrew tagline) after a clean install of `Freehand-DG-Windows-<version>-x64-Setup.exe`. The upgrade test installs the published 0.1.6-win.3 Setup (earlier file name), installs the renamed Setup over it, and repeats those packaged checks. The evidence engine is `overlay/src/freehand/delivery_guard_evidence.py`; the drawer is `overlay/src/freehand/web/evidence-drawer.js` and `.css`, loaded from `index.html` through the integration patch, with its server route `/api/delivery-evidence` in `server.py` (also through the patch).
+
 `build.yml` runs a quick Linux **preflight** before the Windows build. The Windows build needs it and does not start without it.
 
 - **Release notes:** the preflight runs `node scripts/check-whatsnew.js "$VERSION"` for the version being built, so missing or inconsistent What's new or CHANGELOG notes stop the build before any Windows runner starts. (A local `-win.0` build skips the per-version check.)

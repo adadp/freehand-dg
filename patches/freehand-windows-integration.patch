@@ -2251,7 +2251,7 @@ index 78a1d08..c080e6e 100644
                  agent._resp = resp
                  try:
 diff --git a/src/freehand/server.py b/src/freehand/server.py
-index 00e24bb..a32c493 100644
+index 00e24bb..b7dc397 100644
 --- a/src/freehand/server.py
 +++ b/src/freehand/server.py
 @@ -40,6 +40,7 @@ from freehand import (__version__, attachments, connections, export, mcp, modeli
@@ -2390,12 +2390,34 @@ index 00e24bb..a32c493 100644
                  *(missed or []),
              ]
              while True:
-@@ -1129,7 +1152,37 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1129,7 +1152,59 @@ class Handler(BaseHTTPRequestHandler):
              self.json(unexpected(exc), 500)
  
      def post(self, parts: list[str], data: dict[str, Any]) -> dict[str, Any]:
 +        received_ns, received_utc = time.monotonic_ns(), time.time()
          hub = self.hub
++        if parts == ["api", "delivery-evidence"]:
++            # The Evidence drawer runs the same local evidence actions as the typed evidence= commands.
++            from freehand import delivery_guard as dg, delivery_guard_web as dg_web, delivery_guard_evidence as evidence
++            action, payload, sid = data.get("action"), data.get("body", {}), data.get("session")
++            if action not in evidence.ACTIONS or not isinstance(payload, dict) or not isinstance(sid, str):
++                raise ApiError(400, "An evidence action, a JSON body and a session are required.")
++            if self.headers.get("Origin") not in self.own_origin() \
++                    or self.headers.get("Sec-Fetch-Site") != "same-origin":
++                raise ApiError(409, "Delivery Guard host | HOLD. Evidence actions need the app's own window.")
++            with hub.lock:
++                c = hub.controllers.get(sid)
++            if c is None:
++                raise ApiError(409, "Reopen this conversation before using delivery evidence.")
++            request = dg.parse("/adadp-delivery-guard DG/1 evidence=" + action
++                               + ("\n" + json.dumps(payload, ensure_ascii=False) if payload else ""), direct=True)
++            if request.kind != "EVIDENCE":
++                raise ApiError(409, "Delivery Guard host | HOLD. " + (request.reason or "Invalid evidence action."))
++            with c.lock:
++                if c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed:
++                    raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
++                receipt, markdown = dg_web.evidence_receipt(c, request)
++            return {"receipt": receipt, **({"markdown": markdown} if isinstance(markdown, str) else {})}
 +        if parts == ["api", "delivery-guard-preview"]:
 +            from freehand import delivery_guard as dg, delivery_guard_web as dg_web
 +            text = data.get("text")
@@ -2428,7 +2450,7 @@ index 00e24bb..a32c493 100644
          if parts == ["api", "model-icons"]:          # the brand icons of model names, asked for in one batch
              asked = data.get("models") if isinstance(data.get("models"), list) else []
              names = [str(n)[:200] for n in asked[:1000] if n]
-@@ -1152,7 +1205,8 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1152,7 +1227,8 @@ class Handler(BaseHTTPRequestHandler):
              session.set_trust(hub.folder(data.get("cwd")), bool(data.get("trusted")))
              return {"ok": True}
          if parts == ["api", "sessions"]:
@@ -2438,7 +2460,7 @@ index 00e24bb..a32c493 100644
          if parts == ["api", "projects"]:
              return {"path": hub.list_project(data.get("path"), not data.get("remove"))}
          if parts == ["api", "settings"]:
-@@ -1186,7 +1240,8 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1186,7 +1262,8 @@ class Handler(BaseHTTPRequestHandler):
              name, raw = str(data.get("name") or ""), session.read_settings().get("mcp_servers")
              raw = raw if isinstance(raw, dict) else {}
              if data.get("remove"):
@@ -2448,7 +2470,7 @@ index 00e24bb..a32c493 100644
                  return hub.settings(hub.location(data))
              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                  raise ApiError(400, "A server's name is letters, digits, `_`, `.` and `-`.")
-@@ -1212,6 +1267,33 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1212,6 +1289,33 @@ class Handler(BaseHTTPRequestHandler):
                  linked_file_action(path, action, browser_url=url, editor=str(data.get("editor", "code")))
                  return {"ok": True}
              if action == "message":
@@ -2482,7 +2504,7 @@ index 00e24bb..a32c493 100644
                  images = []
                  for img in (data.get("images") or [])[:IMAGES_MAX]:
                      try:
-@@ -1225,7 +1307,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1225,7 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
                  mode = data.get("mode", "steer")
                  if mode not in ("steer", "queue"):
                      raise ApiError(400, "Message mode must be steer or queue.")
@@ -4307,7 +4329,7 @@ index f8b4c9b..b178a70 100644
 +.dg-evidence .dg-evidence-list dd { font-variant-numeric: tabular-nums; }
 +.dg-evidence-seal { margin: 4px 0 0; }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 8dc5287..13e53b2 100644
+index 8dc5287..b8412cd 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -33,6 +33,7 @@ const ICONS = {
@@ -4405,7 +4427,7 @@ index 8dc5287..13e53b2 100644
    box.addEventListener("pointerdown", start);
    box.addEventListener("pointerup", finish);
    box.addEventListener("pointercancel", cancel);
-@@ -656,6 +689,238 @@ function stackedDialog(build, cls) {
+@@ -656,6 +689,239 @@ function stackedDialog(build, cls) {
    });
  }
  
@@ -4418,6 +4440,7 @@ index 8dc5287..13e53b2 100644
 +    + "require=timer,calls,tools,agents\nReview this design for failure modes.",
 +  work: '/adadp-delivery-guard DG/1 mode=work order=demo batch=a wall=5s calls=0 tools=1 agents=0 allocation=30000:10:5\n{"baseline":"state=draft","find":"draft","replace":"ready","expected":"state=ready"}',
 +  verify: '/adadp-delivery-guard DG/1 mode=verify order=demo batch=a wall=5s calls=0 tools=1 agents=0 allocation=30000:10:5\n{"candidate":"444cd35535a17281c7002994c0df5f1d131a95415fe9073ddc6a45be050f8828"}',
++  evidenceSealReview: '/adadp-delivery-guard DG/1 evidence=seal\n{"review":"<review receipt run>"}',
 +  evidenceSeal: '/adadp-delivery-guard DG/1 evidence=seal\n{"requirement":"Ticket IDs stay distinct.","scope":"src/","exclusions":"docs/","files":[]}',
 +  evidenceStatus: "/adadp-delivery-guard DG/1 evidence=status",
 +  evidenceApprove: '/adadp-delivery-guard DG/1 evidence=approve\n{"decision":"approved"}',
@@ -4468,7 +4491,7 @@ index 8dc5287..13e53b2 100644
 +      dgExample(dgExamples.work), dgExample(dgExamples.verify),
 +      el("p", "", "Send Work, then Verify in the same conversation. Use the candidate digest from the Work receipt."),
 +      el("h3", "", "Record verifiable evidence (no model call)"),
-+      dgExample(dgExamples.evidenceSeal), dgExample(dgExamples.evidenceStatus), dgExample(dgExamples.evidenceApprove),
++      dgExample(dgExamples.evidenceSeal), dgExample(dgExamples.evidenceSealReview), dgExample(dgExamples.evidenceStatus), dgExample(dgExamples.evidenceApprove),
 +      dgExample(dgExamples.evidenceCheckwash), dgExample(dgExamples.evidenceOffscript), dgExample(dgExamples.evidenceExport),
 +      el("p", "", "Evidence commands seal SHA-256 fingerprints of the requirement, the reviewed revision and files, and the scope. "
 +        + "They keep the host outcome apart from your approval, mark stale evidence, and can add a local CheckWash check, "
@@ -4644,7 +4667,7 @@ index 8dc5287..13e53b2 100644
  function choose(title, text, options) {
    return openDialog((box, done) => {
      box.append(el("h2", "", title));
-@@ -800,7 +1065,8 @@ function feed(p, delta) {
+@@ -800,7 +1066,8 @@ function feed(p, delta) {
  // *now*: shown in full at once, as when a reply is stopped
  function closePaced(p, now = false) {
    p.closed = true;
@@ -4654,7 +4677,7 @@ index 8dc5287..13e53b2 100644
      view.paced.delete(p);
      p.shown = p.drawn = p.raw.length;
      p.end();
-@@ -1690,7 +1956,7 @@ function contextLine(what, note, cls = "") {
+@@ -1690,7 +1957,7 @@ function contextLine(what, note, cls = "") {
    return line;
  }
  
@@ -4663,7 +4686,7 @@ index 8dc5287..13e53b2 100644
  const atWork = (state) => Boolean(state && (state.busy || state.elsewhere));
  
  const FOLDS_LIVE = new Set(["model_call", "tool_start", "tool_end", "context_edit"]);
-@@ -1720,6 +1986,129 @@ function show(ev) {
+@@ -1720,6 +1987,140 @@ function show(ev) {
    if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
  }
  
@@ -4678,7 +4701,9 @@ index 8dc5287..13e53b2 100644
 +function evidenceSection(ev) {
 +  const box = el("div", "dg-evidence");
 +  const labels = { seal: "Evidence sealed", status: "Evidence status", approve: "Human decision",
-+    checkwash: "CheckWash test integrity", offscript: "OffScript acceptance evidence", export: "Markdown export" };
++    checkwash: "Local test-integrity checks (experimental)", offscript: "OffScript record (operator-supplied)",
++    export: "Local PR-ready report" };
++  if (ev.action === "seal") labels.seal = ev.kind === "bound_review" ? "Review evidence sealed" : "State captured";
 +  box.append(el("div", "dg-evidence-title", labels[ev.action] || "Evidence"));
 +  const list = el("dl", "dg-metrics dg-evidence-list");
 +  const row = (label, value, ltr = false) => {
@@ -4693,21 +4718,30 @@ index 8dc5287..13e53b2 100644
 +  row("Reviewed content SHA-256", fp.reviewed_content, true);
 +  row("Scope SHA-256", fp.scope, true);
 +  row("Exclusions SHA-256", fp.exclusions, true);
++  row("Review input SHA-256", fp.review_input, true);
++  if (ev.review) {
++    row("Bound review receipt", ev.review.receipt_id, true);
++    row("Host review outcome", ev.review.host_review_outcome);
++  }
 +  row("Commit", ev.reviewed?.commit, true);
 +  for (const f of Array.isArray(ev.reviewed?.files) ? ev.reviewed.files : []) row("File", `${f.path} ${f.sha256}`, true);
-+  if (ev.host_outcome) row("Host outcome (automated)", ev.host_outcome);
-+  if (ev.human_approval) row("Human approval", ev.human_approval.state || "pending");
++  if (ev.host_outcome) row("Host outcome", ev.host_outcome === "CAPTURED" ? "CAPTURED (state capture, not a review)" : ev.host_outcome);
++  if (ev.human_approval) row("Human decision", ev.human_approval.state || "pending");
 +  if (ev.stale && ev.action !== "seal") {
 +    row("Evidence stale", ev.stale.stale ? "yes" : "no");
 +    for (const reason of ev.stale.reasons || []) row("Stale because", reason);
 +  }
++  if (ev.incomplete && ev.incomplete.incomplete) {
++    row("Evidence incomplete", "yes");
++    for (const reason of ev.incomplete.reasons || []) row("Incomplete because", reason);
++  }
 +  if (ev.checkwash) {
-+    row("CheckWash", `${ev.checkwash.result} (${ev.checkwash.finding_count})`);
++    row("Local test-integrity checks (experimental)", `${ev.checkwash.result} (${ev.checkwash.finding_count})`);
 +    for (const f of (ev.checkwash.findings || []).slice(0, 20)) row("Finding", `${f.path}: ${f.kind}, ${f.detail}`, true);
 +  }
 +  if (ev.offscript) {
 +    const o = ev.offscript;
-+    row("OffScript", `${o.result}${o.stale ? " (stale)" : ""}`);
++    row("OffScript (operator-supplied)", `${o.result}${o.stale ? " (stale)" : ""}`);
 +    row("OffScript commit", o.commit, true);
 +    row("OffScript record SHA-256", o.record_sha256, true);
 +    if (o.artifact_sha256) row("OffScript artifact SHA-256", o.artifact_sha256, true);
@@ -4793,7 +4827,7 @@ index 8dc5287..13e53b2 100644
  function showEvent(ev) {
    if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
      view.editing.remove();                            // the command did not edit the context after all
-@@ -1731,7 +2120,7 @@ function showEvent(ev) {
+@@ -1731,7 +2132,7 @@ function showEvent(ev) {
    switch (ev.type) {
      case "deleted":                                   // in another tab or window
        if (view.deleting === view.session) break;
@@ -4802,7 +4836,7 @@ index 8dc5287..13e53b2 100644
        clearSession();
        loadOverview().catch(() => {});
        break;
-@@ -1741,6 +2130,7 @@ function showEvent(ev) {
+@@ -1741,6 +2142,7 @@ function showEvent(ev) {
      case "hello":
      case "idle":
        setState(ev.state);
@@ -4810,7 +4844,7 @@ index 8dc5287..13e53b2 100644
        if (!ev.state?.retry) { view.retry = null; drawRetry(); }
        if (ev.state?.retry && atWork(ev.state)) retryState(ev.state.retry);
        if (ev.state?.transport_notice && atWork(ev.state)) transportNotice(ev.state.transport_notice);
-@@ -1804,7 +2194,7 @@ function showEvent(ev) {
+@@ -1804,7 +2206,7 @@ function showEvent(ev) {
        endGroup();
        add(el("div", "note", "Shared with the model: " + (ev.text.split("\n")[1] || ev.text.split("\n")[0])));
        break;
@@ -4819,7 +4853,7 @@ index 8dc5287..13e53b2 100644
        if (document.activeElement !== $("title")) setState({ ...view.state, title: ev.title });
        loadOverview().catch(() => {});
        break;
-@@ -1851,7 +2241,11 @@ function showEvent(ev) {
+@@ -1851,7 +2253,11 @@ function showEvent(ev) {
      case "assistant":
        closeBlocks();
        endGroup();
@@ -4832,7 +4866,7 @@ index 8dc5287..13e53b2 100644
        break;
      case "reasoning":
      case "thought":
-@@ -1939,14 +2333,14 @@ function showEvent(ev) {
+@@ -1939,14 +2345,14 @@ function showEvent(ev) {
        add(el("div", "note")).append(filesChip(ev));
        if (!view.replaying) refreshChanged();
        break;
@@ -4849,7 +4883,7 @@ index 8dc5287..13e53b2 100644
        refreshChanged();
        loadOverview().catch(() => {});
        if (ev.done) {
-@@ -1978,8 +2372,21 @@ function showEvent(ev) {
+@@ -1978,8 +2384,21 @@ function showEvent(ev) {
        transportNotice(ev);
        working("thinking");
        break;
@@ -4871,7 +4905,7 @@ index 8dc5287..13e53b2 100644
        if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
        view.callNodes = new Set();
        const cut = ev.status === "interrupted" && view.text && !view.replaying ? view.text.node : null;
-@@ -2004,7 +2411,8 @@ function showEvent(ev) {
+@@ -2004,7 +2423,8 @@ function showEvent(ev) {
        view.workDescription = "";
        const text = good ? "" : ev.summary || ENDINGS[ev.status] || "The turn failed.";
        if (text) {
@@ -4881,7 +4915,7 @@ index 8dc5287..13e53b2 100644
          if (ev.status === "error" && view.asked) {      // as ChatGPT has it: the same message once more
            const again = el("button", "link again", "Try again");
            again.type = "button";
-@@ -2047,13 +2455,13 @@ function ended(id, title, body) {
+@@ -2047,13 +2467,13 @@ function ended(id, title, body) {
      return;
    }
    if (desktop && desktop.notify) {                    // the app's own card (desktop/notice.js), in the page's look
@@ -4897,7 +4931,7 @@ index 8dc5287..13e53b2 100644
      note.onclick = () => {
        window.focus();
        if (desktop && desktop.focus) desktop.focus();
-@@ -2559,7 +2967,9 @@ function commandPalette() {
+@@ -2559,7 +2979,9 @@ function commandPalette() {
        const q = search.value.trim().toLowerCase();
        const matches = (text) => text.toLowerCase().includes(q);
        const projects = view.overview?.projects || [];
@@ -4908,7 +4942,7 @@ index 8dc5287..13e53b2 100644
          .sort((a, b) => (b.updated || 0) - (a.updated || 0));
        const groups = [
          ["Sessions", sessions.filter((s) => found || matches(s.title || "")).slice(0, 40).map((s) => ({
-@@ -2716,9 +3126,90 @@ function initPanelResize() {
+@@ -2716,9 +3138,90 @@ function initPanelResize() {
  }
  
  // ---- state: the header, the composer's bar ------------------------------------------------------------------------
@@ -4999,7 +5033,7 @@ index 8dc5287..13e53b2 100644
    const busy = Boolean(view.state && view.state.busy);
    const stopping = Boolean(busy && view.state && view.state.stopping);
    const typed = Boolean($("input").value.trim() || view.images.length || view.files.length
-@@ -2756,7 +3247,7 @@ function setState(state) {
+@@ -2756,7 +3259,7 @@ function setState(state) {
    queueMicrotask(() => dispatchEvent(new Event("freehand-state")));   // workspace tools follow the current session
    const busy = atWork(state);
    if (!$("title").isContentEditable) {                // being renamed: what the person types stays
@@ -5008,7 +5042,7 @@ index 8dc5287..13e53b2 100644
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
-@@ -2782,7 +3273,7 @@ function drawTitle() {
+@@ -2782,7 +3285,7 @@ function drawTitle() {
    // the open session by its live state: its row is only as fresh as the last overview
    const busy = atWork(st) || rows.some((r) => r.busy && r.id !== view.session);
    const unseen = rows.some((r) => !r.busy && r.id in seen && r.updated > seen[r.id] + 1 && !looking(r.id));
@@ -5017,7 +5051,7 @@ index 8dc5287..13e53b2 100644
  }
  
  // The model and the effort of this session. Before there is one: those a session started here would get, or those
-@@ -2923,12 +3414,12 @@ function paintService() {
+@@ -2923,12 +3426,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
  }
@@ -5032,7 +5066,7 @@ index 8dc5287..13e53b2 100644
    serviceLimits.asking = true;
    try {
      const found = await api("/api/workbench/limits");
-@@ -2939,7 +3430,7 @@ async function drawService(name, fresh = false) {
+@@ -2939,7 +3442,7 @@ async function drawService(name, fresh = false) {
    } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
  }
  
@@ -5041,7 +5075,7 @@ index 8dc5287..13e53b2 100644
    const from = view.state || (view.overview && view.overview.ready ? view.overview : {});
    const chip = $("model");
    // what was chosen while the model works shows as what the next message gets
-@@ -2955,8 +3446,9 @@ function drawModel() {
+@@ -2955,8 +3458,9 @@ function drawModel() {
    view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
    chip.append(icon("down"));
    // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
@@ -5052,7 +5086,7 @@ index 8dc5287..13e53b2 100644
  }
  
  function hint() {
-@@ -2965,7 +3457,7 @@ function hint() {
+@@ -2965,7 +3469,7 @@ function hint() {
    const left = stopping ? "Stopping…"
      : busy ? (view.state && view.state.steer ? `Enter steers · ${MOD}Enter queues · Esc stops`
        : `Enter sends for the next step · ${MOD}Enter queues · Esc stops`)
@@ -5061,7 +5095,7 @@ index 8dc5287..13e53b2 100644
        : `Enter sends · ${MOD}Enter queues · Shift+Enter new line`;
    $("hint").replaceChildren(el("span", "", left));
  }
-@@ -2973,7 +3465,7 @@ function hint() {
+@@ -2973,7 +3477,7 @@ function hint() {
  // ---- the sidebar --------------------------------------------------------------------------------------------------
  // Projects past the first few dozen, and the sessions of a project past its first few dozen, are asked for when the
  // person asks to see them ("Show more"): the list is complete, and what is polled stays small.
@@ -5070,7 +5104,7 @@ index 8dc5287..13e53b2 100644
    const req = (loadOverview.req = (loadOverview.req || 0) + 1);
    const where = cwd === undefined ? view.cwd : cwd;
    const query = new URLSearchParams();
-@@ -2997,10 +3489,15 @@ async function loadOverview(cwd, current = () => true) {
+@@ -2997,10 +3501,15 @@ async function loadOverview(cwd, current = () => true) {
    const moved = view.cwd !== data.cwd;
    view.cwd = data.cwd;
    if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
@@ -5088,7 +5122,7 @@ index 8dc5287..13e53b2 100644
    $("about").textContent = "";                        // the version is in Settings, About
    drawSessions();
    return data;
-@@ -3434,17 +3931,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
+@@ -3434,17 +3943,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
    name === "archived" && on && !undone ? ["Undo", () => flagSession(id, name, false, true)] : null);
  });
  
@@ -5134,7 +5168,7 @@ index 8dc5287..13e53b2 100644
    if (!sure) return;
    view.deleting = id;                                 // its "deleted" event is this tab's own doing
    await api(`/api/sessions/${id}/delete`, {});
-@@ -3463,20 +3984,38 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
+@@ -3463,20 +3996,38 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
  
  // *still*: the same page drawn again in place (after Settings changed), not a new session arriving: it does not write
  // itself again
@@ -5142,7 +5176,7 @@ index 8dc5287..13e53b2 100644
 +// matching Hebrew lines in the Hebrew interface. The outlines keep the same look offline on every platform.
 +const WELCOME_TAGLINES = {
 +  en: ["welcome-tagline.svg", "Give your AI agents a free hand. Keep the final say."],
-+  he: ["welcome-tagline-he.svg", "תנו לסוכני ה-AI שלכם יד חופשית. המילה האחרונה נשארת אצלכם."],
++  he: ["welcome-tagline-he.svg", "תנו לסוכני ה־AI שלכם יד חופשית. המילה האחרונה היא שלכם."],
 +};
 +function showWelcomeTagline(img) {
 +  const [src, alt] = document.documentElement.lang === "he" ? WELCOME_TAGLINES.he : WELCOME_TAGLINES.en;
@@ -5176,7 +5210,7 @@ index 8dc5287..13e53b2 100644
      // the services as Models offers them, each with its brand; one opens Models on adding it
      const setup = el("div", "setup");
      setup.append(el("p", "setup-lede", "Pick the service you have an account with to start."));
-@@ -3500,14 +4039,14 @@ function welcome(still = false) {
+@@ -3500,14 +4051,14 @@ function welcome(still = false) {
        tile.addEventListener("click", () => connect(tab));
        tiles.append(tile);
      }
@@ -5194,7 +5228,7 @@ index 8dc5287..13e53b2 100644
    title.append(lettering);
    box.append(title);
    if (!still) window.freehandWelcomeMotion?.(box);
-@@ -3619,8 +4158,11 @@ function pickProject(anchor) {
+@@ -3619,8 +4170,11 @@ function pickProject(anchor) {
  // ---- sessions -----------------------------------------------------------------------------------------------------
  let sessionLoad = 0;
  let sessionReady = null;
@@ -5206,7 +5240,7 @@ index 8dc5287..13e53b2 100644
    sessionLoad += 1;                                  // even two loads of the same session can finish out of order
    clearTimeout(view.assetTimer);
    view.assetTimer = null;
-@@ -3733,10 +4275,22 @@ function clearSession(loading = false) {
+@@ -3733,10 +4287,22 @@ function clearSession(loading = false) {
  
  // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
  // stay where they are, instead of the input showing the new session's empty draft
@@ -5230,7 +5264,7 @@ index 8dc5287..13e53b2 100644
    const current = () => load === sessionLoad;
    let data;
    try {
-@@ -3747,10 +4301,18 @@ async function openSession(id, carry = false) {
+@@ -3747,10 +4313,18 @@ async function openSession(id, carry = false) {
      throw err;
    }
    if (!current()) return false;
@@ -5249,7 +5283,7 @@ index 8dc5287..13e53b2 100644
      closeDrawer();
      if (carry) {
        const from = draftKey();
-@@ -3848,46 +4410,55 @@ function watchServer(id, stream) {
+@@ -3848,46 +4422,55 @@ function watchServer(id, stream) {
    setTimeout(check, 1000);
  }
  
@@ -5316,7 +5350,7 @@ index 8dc5287..13e53b2 100644
      }
    }
    return true;
-@@ -4398,28 +4969,58 @@ async function send(mode = "steer") {
+@@ -4398,28 +4981,58 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -5379,7 +5413,7 @@ index 8dc5287..13e53b2 100644
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -4446,7 +5047,7 @@ async function send(mode = "steer") {
+@@ -4446,7 +5059,7 @@ async function send(mode = "steer") {
    view.sending = true;
    view.sentAt = Date.now();
    const images = view.images, files = view.files;
@@ -5388,7 +5422,7 @@ index 8dc5287..13e53b2 100644
    input.value = "";
    view.images = [];
    view.files = [];
-@@ -4456,7 +5057,8 @@ async function send(mode = "steer") {
+@@ -4456,7 +5069,8 @@ async function send(mode = "steer") {
      if (!(await ensureSession())) { giveBack(); return; }
      log.querySelector(".welcome")?.remove();
      view.sentPics = images.length ? images.map((i) => i.url) : null;
@@ -5398,7 +5432,7 @@ index 8dc5287..13e53b2 100644
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -4472,14 +5074,14 @@ async function send(mode = "steer") {
+@@ -4472,14 +5086,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -5415,7 +5449,7 @@ index 8dc5287..13e53b2 100644
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      view.sending = false;
-@@ -4514,8 +5116,7 @@ const COMMANDS = [
+@@ -4514,8 +5128,7 @@ const COMMANDS = [
    ["/undo", "put the files back as they were before your last message", () => undo()],
    ["/rewind", "go back to before one of your messages", () => pickRewind()],
    ["/context", "look inside the model's context", () => showContext()],
@@ -5425,7 +5459,7 @@ index 8dc5287..13e53b2 100644
    ["/export", "save this session as a web page",
     () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
    ["/copy", "copy the model's last reply", () => copyLast()],
-@@ -4535,6 +5136,7 @@ const COMMANDS = [
+@@ -4535,6 +5148,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -5433,7 +5467,7 @@ index 8dc5287..13e53b2 100644
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -4581,11 +5183,19 @@ async function suggest() {
+@@ -4581,11 +5195,19 @@ async function suggest() {
    const before = input.value.slice(0, input.selectionStart);
    if (/^\/[\w-]*$/.test(before)) {
      const word = before.toLowerCase();
@@ -5455,7 +5489,7 @@ index 8dc5287..13e53b2 100644
        if (item.message) {                             // a command that is a message: written out, for its words
          const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
          setInput(`${item.key} ${rest}`, item.key.length + 1);
-@@ -4640,7 +5250,9 @@ function help() {
+@@ -4640,7 +5262,9 @@ function help() {
                    ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
                    ["@", "mention a file"], ["!command", "run in your own shell and share it"],
                    ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
@@ -5466,7 +5500,7 @@ index 8dc5287..13e53b2 100644
      for (const [key, detail] of rows) {
        const row = el("button");
        row.type = "button";
-@@ -5097,7 +5709,9 @@ function pickModelAndEffort() {
+@@ -5097,7 +5721,9 @@ function pickModelAndEffort() {
        if (!current()) return;
        // Every overview item is a real connection (Settings' "Your connections" lists them all, the legacy
        // "current" profile included); only the active one is already the default list above.
@@ -5477,7 +5511,7 @@ index 8dc5287..13e53b2 100644
        if (!others.length) return;                     // one connection: the panel is exactly as before
        mainName = (overview.items || []).find((item) => item.id === overview.active)?.name || mainName;
        groupOrder = others;
-@@ -5207,57 +5821,93 @@ function setChanges(data) {
+@@ -5207,57 +5833,93 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -5602,7 +5636,7 @@ index 8dc5287..13e53b2 100644
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -5266,12 +5916,16 @@ function drawChanges(preserve = true) {
+@@ -5266,12 +5928,16 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
@@ -5625,7 +5659,7 @@ index 8dc5287..13e53b2 100644
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -5289,9 +5943,9 @@ function drawChanges(preserve = true) {
+@@ -5289,9 +5955,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -5637,7 +5671,7 @@ index 8dc5287..13e53b2 100644
          tools.append(back);
        }
        n.append(tools);
-@@ -5319,7 +5973,7 @@ function drawChanges(preserve = true) {
+@@ -5319,7 +5985,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -5646,7 +5680,7 @@ index 8dc5287..13e53b2 100644
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -5344,9 +5998,15 @@ function drawChanges(preserve = true) {
+@@ -5344,9 +6010,15 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
@@ -5664,7 +5698,7 @@ index 8dc5287..13e53b2 100644
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -5374,7 +6034,10 @@ function drawChanges(preserve = true) {
+@@ -5374,7 +6046,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -5675,7 +5709,7 @@ index 8dc5287..13e53b2 100644
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -5384,13 +6047,13 @@ const undo = guard(async () => {
+@@ -5384,13 +6059,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -5692,7 +5726,7 @@ index 8dc5287..13e53b2 100644
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -5697,24 +6360,28 @@ const showContext = guard(async () => {
+@@ -5697,24 +6372,28 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
@@ -5727,7 +5761,7 @@ index 8dc5287..13e53b2 100644
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -5987,6 +6654,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -5987,6 +6666,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -5800,7 +5834,7 @@ index 8dc5287..13e53b2 100644
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -6065,6 +6798,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -6065,6 +6810,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -5813,7 +5847,7 @@ index 8dc5287..13e53b2 100644
        },
        skills() {
          // the person's own skills are listed (and edited) above, by the workbench; a project's come from its folder
-@@ -6083,14 +6822,29 @@ async function openSettings(tab = null, adding = null) {
+@@ -6083,14 +6834,29 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -5846,7 +5880,7 @@ index 8dc5287..13e53b2 100644
          hero.append(mark, words);
          pane.append(hero, el("h3", "", "Where things are"));
          for (const [label, path] of [["Settings", data.paths.config], ["Conversations", data.paths.sessions]]) {
-@@ -6141,6 +6895,7 @@ async function openSettings(tab = null, adding = null) {
+@@ -6141,6 +6907,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -5854,7 +5888,7 @@ index 8dc5287..13e53b2 100644
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -6200,7 +6955,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
+@@ -6200,7 +6967,12 @@ if (desktop) document.documentElement.classList.add("desktop", desktop.platform
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -5868,7 +5902,7 @@ index 8dc5287..13e53b2 100644
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -6440,7 +7200,8 @@ $("title").addEventListener("keydown", (event) => {
+@@ -6440,7 +7212,8 @@ $("title").addEventListener("keydown", (event) => {
  });
  $("title").addEventListener("click", () => {
    const title = $("title");
@@ -5878,7 +5912,7 @@ index 8dc5287..13e53b2 100644
    title.contentEditable = "true";
    title.focus();
    document.getSelection().selectAllChildren(title);
-@@ -6449,9 +7210,8 @@ $("title").addEventListener("click", () => {
+@@ -6449,9 +7222,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -5890,7 +5924,7 @@ index 8dc5287..13e53b2 100644
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -6472,12 +7232,28 @@ $("title").addEventListener("click", () => {
+@@ -6472,12 +7244,28 @@ $("title").addEventListener("click", () => {
  // there (ensureSession), and the conversation it opens is left open; what is typed meanwhile stays in the input.
  // Before, the message went to the project before, and the page went back to the new one's start, empty.
  let folderLoad = 0;
@@ -5920,7 +5954,7 @@ index 8dc5287..13e53b2 100644
    if (load !== folderLoad) return;                    // another project was chosen since
    if (desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next time
    if (view.session || view.sending) return;           // a message sent meanwhile: its conversation is the page
-@@ -6502,7 +7278,7 @@ const removeProject = guard(async (p) => {
+@@ -6502,7 +7290,7 @@ const removeProject = guard(async (p) => {
    const next = sessionGroups(view.overview).find((other) => other.path !== p.path && !other.missing);
    if (p.path !== view.cwd) await loadOverview();
    else if (next) await openFolder(next.path);
@@ -5929,7 +5963,7 @@ index 8dc5287..13e53b2 100644
    toast("removed from the sidebar; its sessions are kept");
  });
  $("add-project").addEventListener("click", () => addProject());
-@@ -6551,7 +7327,7 @@ document.addEventListener("keydown", (event) => {
+@@ -6551,7 +7339,7 @@ document.addEventListener("keydown", (event) => {
    } else if (mod && (event.key === "/" || event.code === "Slash")) {
      event.preventDefault();
      help();
@@ -5938,7 +5972,7 @@ index 8dc5287..13e53b2 100644
      event.preventDefault();
      $("title").click();
    }
-@@ -6711,6 +7487,7 @@ window.addEventListener("hashchange", () => {
+@@ -6711,6 +7499,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {
@@ -5947,7 +5981,7 @@ index 8dc5287..13e53b2 100644
      if (document.hidden && !working) return;
      if (!document.hidden && ($("sessions").contains(document.activeElement) || document.querySelector(".pop"))) return;
 diff --git a/src/freehand/web/i18n.js b/src/freehand/web/i18n.js
-index 96642a7..4c1c272 100644
+index 96642a7..8f0ad1f 100644
 --- a/src/freehand/web/i18n.js
 +++ b/src/freehand/web/i18n.js
 @@ -34,7 +34,7 @@
@@ -6130,7 +6164,7 @@ index 96642a7..4c1c272 100644
      + "#log details.work > summary,#log .turn > summary,#log .retry-status,#log .transport-warning,"
 -    + "#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
 +    + "#log .dg-verdicts,#log .dg-receipt-title,#log .dg-metrics,#log .dg-receipt-reason,"
-+    + "#log .dg-receipt-more > summary,#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
++    + "#log .dg-receipt-more > summary,#dg-evidence-panel,.dg-ev-dialog,#log .dg-ev-receipt-row,#log .dg-evidence,#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
 +  // text this file wrote itself, in either language (so a node still in Chinese is not taken for new English in Hebrew)
 +  const ours = (value, source) => value === translate(source, "zh") || value === translate(source, "he");
    function update() {
@@ -6188,10 +6222,10 @@ index 96642a7..4c1c272 100644
 +  window.freehandI18n = { zh, patterns, hebrew, translate };
  })();
 diff --git a/src/freehand/web/index.html b/src/freehand/web/index.html
-index 3860cc3..0c5804e 100644
+index 3860cc3..acc624f 100644
 --- a/src/freehand/web/index.html
 +++ b/src/freehand/web/index.html
-@@ -4,13 +4,16 @@
+@@ -4,13 +4,17 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="color-scheme" content="light dark">
@@ -6206,11 +6240,12 @@ index 3860cc3..0c5804e 100644
  <link rel="stylesheet" href="/panels.css">
  <link rel="stylesheet" href="/file-icons.css">
 +<link rel="stylesheet" href="/themes.css">
++<link rel="stylesheet" href="/evidence-drawer.css">
 +<link rel="stylesheet" href="/rtl.css">
  </head>
  <body>
  <script src="/pen.js"></script>
-@@ -21,8 +24,8 @@
+@@ -21,8 +25,8 @@
      <div class="drag"></div>
      <div class="brand">
        <span class="logo">
@@ -6221,7 +6256,7 @@ index 3860cc3..0c5804e 100644
        </span>
        <span class="brand-tools">
          <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
-@@ -114,10 +117,19 @@
+@@ -114,10 +118,19 @@
          <div class="bar">
            <button id="attach" class="icon" type="button" title="Add images or files (or paste, or drop them here)"
                    aria-label="Attach images or files"></button>
@@ -6241,7 +6276,7 @@ index 3860cc3..0c5804e 100644
        </form>
        <div id="hint"></div>
      </div>
-@@ -140,9 +152,11 @@
+@@ -140,9 +153,12 @@
  <script src="/state.js"></script>
  <script src="/app.js"></script>
  <script src="/suggestions.js"></script>
@@ -6250,6 +6285,7 @@ index 3860cc3..0c5804e 100644
  <script src="/workbench.js"></script>
  <script src="/terminal.js"></script>
  <script src="/panels.js"></script>
++<script src="/evidence-drawer.js"></script>
 +<script src="/update-notice.js"></script>
  </body>
  </html>
@@ -7953,7 +7989,7 @@ index 711bd64..9e7d2f3 100644
      with pytest.raises(SystemExit) as exc:
          cli.main(["--version"])
 diff --git a/tests/test_web_composer.py b/tests/test_web_composer.py
-index bdd2e5c..cfd7d3f 100644
+index bdd2e5c..a1dd8a7 100644
 --- a/tests/test_web_composer.py
 +++ b/tests/test_web_composer.py
 @@ -72,6 +72,8 @@ def test_new_conversation_uses_readme_lettering_and_a_large_logo_in_default_dark
@@ -8074,7 +8110,7 @@ index bdd2e5c..cfd7d3f 100644
 +    assert page.eval(f"{img}.alt") == "Give your AI agents a free hand. Keep the final say."
 +    page.eval("freehandLanguage('he')")
 +    page.wait_for(f"{img}.getAttribute('src') === 'welcome-tagline-he.svg' && {img}.complete")
-+    assert page.eval(f"{img}.alt") == "תנו לסוכני ה-AI שלכם יד חופשית. המילה האחרונה נשארת אצלכם."
++    assert page.eval(f"{img}.alt") == "תנו לסוכני ה־AI שלכם יד חופשית. המילה האחרונה היא שלכם."
 +    assert page.eval(f"{img}.naturalWidth") > 0
 +    assert page.eval("document.documentElement.dir") == "rtl"
 +    page.eval("freehandLanguage('en')")
@@ -8083,10 +8119,20 @@ index bdd2e5c..cfd7d3f 100644
 +        svg = page.eval(f"fetch('/{name}').then(r => r.text())")
 +        assert svg.count("<path ") == 1 and 'id="sg"' in svg and "#FF8A2A" in svg and "#3A78FF" in svg
 diff --git a/tests/test_web_e2e.py b/tests/test_web_e2e.py
-index a98cc6c..7842c24 100644
+index a98cc6c..a5a599d 100644
 --- a/tests/test_web_e2e.py
 +++ b/tests/test_web_e2e.py
-@@ -1139,6 +1139,13 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
+@@ -37,6 +37,9 @@ def _find_chrome() -> str | None:
+         shutil.which("google-chrome-stable") or "",
+         shutil.which("chromium") or "",
+         shutil.which("chromium-browser") or "",
++        # Windows runners have Microsoft Edge (Chromium, same DevTools protocol) but no Chrome.
++        *([os.path.join(os.environ.get(v, ""), "Microsoft", "Edge", "Application", "msedge.exe")
++           for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")] if os.name == "nt" else []),
+     ]
+     for path in candidates:
+         if path and os.path.isfile(path) and os.access(path, os.X_OK):
+@@ -1139,6 +1142,13 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
          # half way through it is being written: the mark is a growing stroke, not the finished outline
          chrome_page.wait_for("(() => { const p = document.querySelector('#splash .mark path'); "
                               "return p && p.getAttribute('d').includes('A'); })()", timeout=5)
@@ -8100,7 +8146,7 @@ index a98cc6c..7842c24 100644
          # the flight: at its last frame the logo lies exactly over the sidebar's, which then takes its place
          chrome_page.eval("""(() => {
            const overlay = document.getElementById('splash'), remove = overlay.remove.bind(overlay);
-@@ -1146,17 +1153,27 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
+@@ -1146,17 +1156,27 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
              const img = [...document.querySelectorAll('#side .logo img')].find(i => i.offsetWidth);
              const a = overlay.querySelector('svg').getBoundingClientRect(), b = img.getBoundingClientRect();
              window.landed = [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height];

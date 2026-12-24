@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 ADADP AI LTD
+# SPDX-License-Identifier: MIT
+<#
+.SYNOPSIS
+  Upgrade check: silently installs the previous published release (its Setup file has the earlier name), then silently
+  installs the newly built Freehand-DG-Windows-<version>-x64-Setup.exe over it, and checks that the upgraded app is the
+  new version, stays in the same folder, and runs the packaged evidence commands and Evidence drawer files. Then a
+  silent uninstall.
+#>
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory = $true)] [string] $PreviousInstaller,
+  [Parameter(Mandatory = $true)] [string] $Installer,
+  [Parameter(Mandatory = $true)] [string] $Version
+)
+$ErrorActionPreference = "Stop"
+Set-StrictMode -Version Latest
+$PreviousInstaller = (Resolve-Path $PreviousInstaller).Path
+$Installer = (Resolve-Path $Installer).Path
+$name = "Freehand (Unofficial Windows)"
+
+function WaitProcess([string] $File, [string[]] $Arguments, [int] $Seconds, [hashtable] $Environment = @{}) {
+  $info = New-Object System.Diagnostics.ProcessStartInfo $File
+  foreach ($a in $Arguments) { [void]$info.ArgumentList.Add($a) }
+  $info.UseShellExecute = $false
+  foreach ($k in $Environment.Keys) { $info.Environment[$k] = $Environment[$k] }
+  $p = [System.Diagnostics.Process]::Start($info)
+  if (-not $p.WaitForExit($Seconds * 1000)) { $p.Kill($true); throw "$File timed out after $Seconds s" }
+  return $p.ExitCode
+}
+
+function InstalledDir() {
+  $app = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $app) { throw "The app was not installed under %LOCALAPPDATA%\Programs" }
+  return $app.DirectoryName
+}
+
+Write-Host "==> Silent install of the previous release: $PreviousInstaller"
+$code = WaitProcess $PreviousInstaller @("/S", "/currentuser") 300
+if ($code -ne 0) { throw "Previous installer exited with $code" }
+$dir = InstalledDir
+$before = (& (Join-Path $dir "resources\freehand\freehand.exe") --version | Out-String).Trim()
+Write-Host "Installed previous version in ${dir}: $before"
+if ($before -match [regex]::Escape($Version)) { throw "The previous install already reports $Version" }
+
+Write-Host "==> Silent upgrade with the renamed Setup: $Installer"
+if ((Split-Path $Installer -Leaf) -cne "Freehand-DG-Windows-$Version-x64-Setup.exe") { throw "Unexpected Setup file name: $Installer" }
+$code = WaitProcess $Installer @("/S", "/currentuser") 300
+if ($code -ne 0) { throw "Upgrade installer exited with $code" }
+$dir2 = InstalledDir
+if ($dir2 -ne $dir) { throw "The upgrade installed to $dir2 instead of the existing folder $dir" }
+$cli = Join-Path $dir2 "resources\freehand\freehand.exe"
+$after = (& $cli --version | Out-String).Trim()
+Write-Host "After upgrade: $after"
+if ($after -notmatch [regex]::Escape($Version)) { throw "The upgraded app reports '$after', expected $Version" }
+$copies = @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue)
+if ($copies.Count -ne 1) { throw "Expected one installed copy after the upgrade, found $($copies.Count)" }
+
+$fhHome = Join-Path ($(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP })) "fh-upgrade-home"
+New-Item -ItemType Directory -Force -Path $fhHome | Out-Null
+$env:FREEHAND_HOME = $fhHome
+Write-Host "==> Desktop app smoke check after the upgrade (FREEHAND_DESKTOP_SMOKE=1)"
+$code = WaitProcess (Join-Path $dir2 "$name.exe") @() 180 @{ FREEHAND_DESKTOP_SMOKE = "1"; FREEHAND_HOME = $fhHome }
+Write-Host "upgraded app smoke exit code: $code"
+if ($code -ne 0) { throw "The upgraded desktop app's smoke check failed ($code)" }
+Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+Write-Host "==> Packaged Delivery Guard evidence and Evidence drawer (upgrade)"
+$proj = Join-Path $fhHome "evidence-project"
+New-Item -ItemType Directory -Force -Path (Join-Path $proj "tests"), (Join-Path $proj "src") | Out-Null
+[IO.File]::WriteAllText((Join-Path $proj "src/ids.py"), "def fmt(n):" + [char]10 + "    return str(n).zfill(4)" + [char]10)
+[IO.File]::WriteAllText((Join-Path $proj "tests/test_ids.py"), "from ids import fmt" + [char]10 + [char]10 + "def test_ids():" + [char]10 + "    assert fmt(42) == '0042'" + [char]10)
+git -C $proj init -q
+git -C $proj add .
+git -C $proj -c user.name=smoke -c user.email=smoke@example.com commit -q -m "sealed"
+Push-Location $proj
+try {
+  $line = & $cli web --background | Select-Object -First 1
+  if ($LASTEXITCODE) { throw "freehand.exe web --background failed after the upgrade" }
+  $server = $line | ConvertFrom-Json
+  $url = [Uri]$server.url
+  $token = ($server.url -split "token=")[1]
+  $base = "$($url.Scheme)://$($url.Authority)"
+  & uv run --no-project --python 3.12.10 python (Join-Path $PSScriptRoot "check-packaged-evidence.py") $base $token $proj "upgrade"
+  $rc = $LASTEXITCODE
+  try { Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body "{}" -TimeoutSec 20 | Out-Null } catch {}
+  if ($rc) { throw "Packaged evidence checks failed after the upgrade" }
+} finally { Pop-Location }
+
+Write-Host "==> Silent uninstall"
+$uninstaller = Get-ChildItem $dir2 -Filter "Uninstall*.exe" | Select-Object -First 1
+$code = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 300
+Start-Sleep -Seconds 5
+if (Test-Path (Join-Path $dir2 "$name.exe")) { throw "Uninstall left the app behind ($code)" }
+Write-Host "Upgrade test passed."

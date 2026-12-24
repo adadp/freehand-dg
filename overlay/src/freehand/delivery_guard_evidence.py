@@ -4,15 +4,23 @@
 
 Commands (explicitly typed or pasted by the operator, like every Delivery Guard command):
 
-  /adadp-delivery-guard DG/1 evidence=seal       {"requirement": ..., "scope": ..., "exclusions": ..., "files": [...]}
+  /adadp-delivery-guard DG/1 evidence=seal       {"requirement": ..., "scope": ..., "exclusions": ..., "files": [...],
+                                                 "review": "<run of a Delivery Guard review receipt>"}
   /adadp-delivery-guard DG/1 evidence=status     {"seal": "<run>"}            (or {} for the latest seal)
   /adadp-delivery-guard DG/1 evidence=approve    {"seal": "<run>", "decision": "approved" | "rejected", "note": ...}
-  /adadp-delivery-guard DG/1 evidence=checkwash  {"seal": "<run>"}            (or {})
+  /adadp-delivery-guard DG/1 evidence=checkwash  {"seal": "<run>"}            (or {}); local test-integrity checks
+                                                                            (experimental)
   /adadp-delivery-guard DG/1 evidence=offscript  {"seal": "<run>", "path": "relative/record.json"}  (or "record": {...})
-  /adadp-delivery-guard DG/1 evidence=export     {"seal": "<run>", "pull_request": 12}
+  /adadp-delivery-guard DG/1 evidence=export     {"seal": "<run>", "pull_request": 12, "preview": true}
 
 Each command writes an ordinary host receipt (acceptance stays HOLD) with an "evidence" object. Evidence lives in the
 conversation journal only; later commands read it back from there, bound to this conversation.
+
+A seal that names a review receipt ("review") is bound review evidence: it records that receipt's ID, the exact
+review input and the host's review outcome. A seal without one is a standalone state capture: its host outcome is
+CAPTURED, never FINISHED, so it never claims that a model reviewed the content. Either way the host outcome is
+separate from the human decision (pending, approved or rejected). Evidence that could not be read completely is
+recorded as incomplete and never looks clean.
 """
 from __future__ import annotations
 
@@ -95,28 +103,73 @@ def _git(cwd: Path, *args: str):
     return done.stdout if done.returncode == 0 else None
 
 
+def _git_ok(cwd: Path, *args: str, allowed=(0,)):
+    """(ok, stdout). ok is False when Git could not run or exited with a status outside allowed."""
+    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    from freehand.runtime import oscompat
+    try:  # oscompat.hidden(): no console window flashes on Windows
+        done = subprocess.run(["git", "--no-optional-locks", "-C", str(cwd), *args], capture_output=True, timeout=20,
+                              env=env, stdin=subprocess.DEVNULL, **oscompat.hidden())
+    except (OSError, subprocess.TimeoutExpired):
+        return False, b""
+    return done.returncode in allowed, done.stdout
+
+
+def _git_stderr(cwd: Path, *args: str):
+    """(git ran, stderr)."""
+    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    from freehand.runtime import oscompat
+    try:  # oscompat.hidden(): no console window flashes on Windows
+        done = subprocess.run(["git", "--no-optional-locks", "-C", str(cwd), *args], capture_output=True, timeout=20,
+                              env=env, stdin=subprocess.DEVNULL, **oscompat.hidden())
+    except (OSError, subprocess.TimeoutExpired):
+        return False, b""
+    return True, done.stderr
+
+
 def repository(cwd) -> dict:
-    """HEAD and a digest of the working tree changes (staged, unstaged and untracked files)."""
+    """HEAD and a digest of the working tree changes (staged, unstaged and untracked files).
+
+    A Git read that fails is recorded in "incomplete"; the digest is then None, so a failed read can never look
+    like an unchanged, clean tree."""
     if cwd is None:
-        return {"available": False, "reason": "no project folder"}
+        return {"available": False, "reason": "no project folder", "incomplete": []}
     cwd = Path(cwd)
-    top = _git(cwd, "rev-parse", "--show-toplevel")
-    if top is None:
-        return {"available": False, "reason": "not a Git repository or Git unavailable"}
+    ok, top = _git_ok(cwd, "rev-parse", "--show-toplevel")
+    if not ok:
+        # "not a repository" is a normal answer; Git that cannot run, or a broken repository, is incomplete.
+        ran, err = _git_stderr(cwd, "rev-parse", "--show-toplevel")
+        if ran and (b"not a git repository" in err.lower()):
+            return {"available": False, "reason": "not a Git repository", "incomplete": []}
+        return {"available": False, "reason": "Git could not read the repository",
+                "incomplete": ["git rev-parse failed"]}
     root = Path(top.decode("utf-8", "surrogateescape").strip())
-    head = _git(root, "rev-parse", "--verify", "-q", "HEAD")
-    head = head.decode().strip().lower() if head else None
-    staged = _git(root, "diff", "--cached", "--no-color", "--no-ext-diff", "--binary") or b""
-    unstaged = _git(root, "diff", "--no-color", "--no-ext-diff", "--binary") or b""
-    untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z") or b""
+    incomplete = []
+    ok, head_raw = _git_ok(root, "rev-parse", "--verify", "-q", "HEAD", allowed=(0, 1))
+    if not ok:
+        incomplete.append("git rev-parse HEAD failed")
+    head = head_raw.decode().strip().lower() if ok and head_raw.strip() else None
+    reads = {}
+    for key, args in (("staged", ("diff", "--cached", "--no-color", "--no-ext-diff", "--binary")),
+                      ("unstaged", ("diff", "--no-color", "--no-ext-diff", "--binary")),
+                      ("untracked", ("ls-files", "--others", "--exclude-standard", "-z"))):
+        ok, out = _git_ok(root, *args)
+        if not ok:
+            incomplete.append("git " + args[0] + " failed")
+        reads[key] = out if ok else b""
+    staged, unstaged, untracked = reads["staged"], reads["unstaged"], reads["untracked"]
     parts = [b"staged\0", staged, b"\0unstaged\0", unstaged, b"\0untracked\0"]
     for name in sorted(n for n in untracked.split(b"\0") if n):
         path = root / name.decode("utf-8", "surrogateescape")
-        digest = sha256(path.read_bytes()) if path.is_file() and not path.is_symlink() else "not-a-regular-file"
+        try:
+            digest = sha256(path.read_bytes()) if path.is_file() and not path.is_symlink() else "not-a-regular-file"
+        except OSError:
+            digest = "unreadable"
+            incomplete.append("untracked file could not be read")
         parts += [name, b"\0", digest.encode(), b"\0"]
     return {"available": True, "root": root, "head": head if head and COMMIT.fullmatch(head) else None,
-            "changes_sha256": sha256(b"".join(parts)),
-            "dirty": bool(staged or unstaged or untracked.strip(b"\0"))}
+            "changes_sha256": None if incomplete else sha256(b"".join(parts)),
+            "dirty": bool(staged or unstaged or untracked.strip(b"\0")), "incomplete": incomplete}
 
 
 def project_root(cwd):
@@ -199,6 +252,55 @@ def evidence_receipts(directory) -> list:
     return out
 
 
+def host_receipts(directory) -> list:
+    """Every Delivery Guard host receipt in this conversation, in journal order."""
+    directory = Path(directory)
+    path = directory / "log" / "journal.jsonl"
+    try:
+        with path.open("rb") as f:
+            raw = f.read(MAX_JOURNAL + 1)
+    except FileNotFoundError:
+        return []
+    if len(raw) > MAX_JOURNAL:
+        raise EvidenceHold("History exceeds the bounded read limit.")
+    out = []
+    for line in raw.splitlines():
+        try:
+            event = json.loads(line)
+        except (ValueError, UnicodeError):
+            continue
+        if not isinstance(event, dict) or event.get("kind") != "delivery_guard_receipt" \
+                or event.get("source") != "freehand-host":
+            continue
+        receipt = event.get("receipt")
+        if isinstance(receipt, dict) and receipt.get("session") == directory.name:
+            out.append(receipt)
+    return out
+
+
+REVIEW_MODES = ("review", "bound", "advice")
+
+
+def find_review(directory, run):
+    """The named Delivery Guard review receipt, with the exact review input the host recorded."""
+    if type(run) is not str or not RUN.fullmatch(run):
+        raise EvidenceHold("review must be the run ID of a Delivery Guard review receipt in this conversation.")
+    for r in host_receipts(directory):
+        if r.get("run") != run:
+            continue
+        if isinstance(r.get("evidence"), dict) or r.get("mode") not in REVIEW_MODES:
+            raise EvidenceHold("That receipt is not a Delivery Guard review receipt. Seal without review for a "
+                               "state capture.")
+        review = r.get("review")
+        if not isinstance(review, dict) or type(review.get("input")) is not str:
+            raise EvidenceHold("That review receipt does not record its review input, so the seal cannot bind the "
+                               "exact review inputs.")
+        if sha256(review["input"].encode("utf-8")) != review.get("input_sha256"):
+            raise EvidenceHold("That review receipt's recorded input does not match its fingerprint.")
+        return r, review
+    raise EvidenceHold("No Delivery Guard receipt with that run ID in this conversation.")
+
+
 def find_seal(history, run) -> dict:
     seals = [r for r in history if r["evidence"].get("action") == "seal" and r.get("outcome") == "FINISHED"]
     if run is None:
@@ -234,15 +336,23 @@ def staleness(seal_ev: dict, cwd, requirement=None) -> dict:
     elif repo["available"]:
         if sealed.get("commit") != repo.get("head"):
             reasons.append("Git HEAD changed")
-        if sealed.get("changes_sha256") != repo.get("changes_sha256"):
+        if repo.get("changes_sha256") is not None and sealed.get("changes_sha256") != repo.get("changes_sha256"):
             reasons.append("Working tree changes differ from the sealed state")
+    incomplete = list(repo.get("incomplete") or [])
+    if sealed.get("incomplete"):
+        incomplete.append("The seal itself was recorded with incomplete Git state")
+    if repo["available"] and repo.get("changes_sha256") is None and not incomplete:
+        incomplete.append("Working tree state unavailable")
     now = current_file_hashes(root, sealed.get("files", []))
     changed = [a["path"] for a, b in zip(sealed.get("files", []), now) if a["sha256"] != b["sha256"]]
     if changed:
         reasons.append("Reviewed files changed or are missing: " + ", ".join(changed))
+    if any(b["sha256"] is None for b in now):
+        incomplete.append("A reviewed file is missing or unreadable now")
     if requirement is not None and sha256(requirement.encode("utf-8")) != seal_ev["fingerprints"]["requirement"]:
         reasons.append("Requirement differs from the sealed requirement")
-    return {"stale": bool(reasons), "reasons": reasons,
+    return {"stale": bool(reasons), "reasons": reasons, "incomplete": bool(incomplete),
+            "incomplete_reasons": sorted(set(incomplete)),
             "current": {"commit": repo.get("head"),
                         "changes_sha256": repo.get("changes_sha256") if repo["available"] else None, "files": now}}
 
@@ -333,9 +443,36 @@ def _empty_tests(path, lines, findings):
             findings.append({"path": path, "kind": "empty", "detail": "test without assertions", "line": n + 1})
 
 
-def checkwash(diff: str, sources: dict) -> dict:
-    """Flag test-integrity smells in changed test files (diff) and in their current content."""
+LITERAL = re.compile('(?<![\\w.])[-+]?(?:0[xX][0-9a-fA-F]+|\\d+(?:\\.\\d+)?)|\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"')
+
+
+def _shape(line: str) -> str:
+    """An assertion line with its literal values blanked, so two lines that differ only in expected values match."""
+    return re.sub(r"\s+", " ", LITERAL.sub("<lit>", line.strip()))
+
+
+def _expected_value_changes(path, removed, added, findings):
+    """Flag an assertion whose structure stayed the same while a literal (expected) value changed."""
+    removed_asserts = [l for l in removed if ASSERT_LINE.search(l)]
+    added_asserts = [l for l in added if ASSERT_LINE.search(l)]
+    used = set()
+    for old in removed_asserts:
+        for i, new in enumerate(added_asserts):
+            if i in used or new.strip() == old.strip() or _shape(new) != _shape(old):
+                continue
+            used.add(i)
+            findings.append({"path": path, "kind": "expected_value_changed",
+                             "detail": ("assertion literal changed: " + old.strip()[:90] + " -> " + new.strip()[:90])})
+            break
+
+
+def checkwash(diff: str, sources: dict, *, incomplete=()) -> dict:
+    """Local test-integrity checks (experimental): flag smells in changed test files (diff) and their current content.
+
+    Results: NO_FINDINGS, FINDINGS, NOT_RUN (nothing to check) or INCOMPLETE (an input could not be read). Only
+    NO_FINDINGS means the checks ran over complete input, and even then zero findings does not prove tests are correct."""
     findings = []
+    incomplete = list(incomplete)
     for path, removed, added in parse_diff(diff):
         for line in added:
             for pattern, what in SKIP_PATTERNS:
@@ -357,6 +494,7 @@ def checkwash(diff: str, sources: dict) -> dict:
         if removed_asserts and added_asserts and after < before:
             findings.append({"path": path, "kind": "weakened",
                              "detail": "strongest assertion strength " + str(before) + " -> " + str(after)})
+        _expected_value_changes(path, removed, added, findings)
     for path, text in sorted(sources.items()):
         if not is_test_file(path):
             continue
@@ -377,19 +515,57 @@ def checkwash(diff: str, sources: dict) -> dict:
         if key not in seen:
             seen.add(key)
             unique.append(f)
-    return {"tool": "checkwash-local/1", "deterministic": True, "inference": False,
-            "result": "PASS" if not unique else "SMELLS_FOUND", "findings": unique[:200],
-            "finding_count": len(unique), "input_sha256": sha256(canonical([diff, sorted(sources.items())]))}
+    checked_files = sorted({p for p, _, _ in parse_diff(diff)} | {p for p in sources if is_test_file(p)})
+    if incomplete:
+        result = "INCOMPLETE"
+    elif not checked_files:
+        result = "NOT_RUN"
+    else:
+        result = "FINDINGS" if unique else "NO_FINDINGS"
+    return {"tool": "local-test-integrity/1", "label": "local test-integrity checks (experimental)",
+            "deterministic": True, "inference": False, "experimental": True,
+            "note": "Zero findings does not prove tests are correct. The real CheckWash integration is not yet evaluated.",
+            "result": result, "findings": unique[:200], "finding_count": len(unique),
+            "checked_files": checked_files, "incomplete_reasons": sorted(set(incomplete)),
+            "input_sha256": sha256(canonical([diff, sorted(sources.items())]))}
 
 
-def working_diff(cwd) -> str:
+def _deleted_in_diff(diff: str, name: str) -> bool:
+    block = re.search(r"^diff --git a/" + re.escape(name) + r" b/" + re.escape(name) + r"$([\s\S]*?)(?=^diff --git |\Z)",
+                      diff, re.M)
+    return bool(block and re.search(r"^\+\+\+ /dev/null$", block.group(1), re.M))
+
+
+def working_diff(cwd):
+    """(diff text, incomplete reasons). A failed Git diff is reported, never returned as an empty diff."""
     repo = repository(cwd)
     if not repo["available"]:
-        return ""
+        return "", list(repo.get("incomplete") or [])
     root = repo["root"]
-    staged = _git(root, "diff", "--cached", "--no-color", "--no-ext-diff") or b""
-    unstaged = _git(root, "diff", "--no-color", "--no-ext-diff") or b""
-    return (staged + b"\n" + unstaged).decode("utf-8", "replace")
+    incomplete = list(repo.get("incomplete") or [])
+    parts = []
+    for args in (("diff", "--cached", "--no-color", "--no-ext-diff"), ("diff", "--no-color", "--no-ext-diff")):
+        ok, out = _git_ok(root, *args)
+        if not ok:
+            incomplete.append("git diff failed")
+        parts.append(out if ok else b"")
+    # Untracked test files are new content; include them as additions so new tests are checked too.
+    ok, untracked = _git_ok(root, "ls-files", "--others", "--exclude-standard", "-z")
+    if not ok:
+        incomplete.append("git ls-files failed")
+    extra = []
+    for name in sorted(n for n in (untracked if ok else b"").split(b"\0") if n):
+        rel = name.decode("utf-8", "surrogateescape")
+        if not is_test_file(rel):
+            continue
+        try:
+            text = (root / rel).read_text("utf-8")
+        except (OSError, UnicodeError):
+            incomplete.append("untracked test file could not be read: " + rel)
+            continue
+        extra.append("diff --git a/" + rel + " b/" + rel + "\n--- /dev/null\n+++ b/" + rel + "\n"
+                     + "".join("+" + l + "\n" for l in text.splitlines()))
+    return (b"\n".join(parts)).decode("utf-8", "replace") + "\n" + "".join(extra), incomplete
 
 
 # ---- OffScript: independent acceptance evidence ---------------------------------------------------------------------
@@ -462,6 +638,14 @@ def _fingerprints(requirement, scope, exclusions, reviewed) -> dict:
     return fp
 
 
+def _keys(body: str) -> set:
+    try:
+        value = json.loads(body)
+    except (ValueError, RecursionError):
+        return set()
+    return set(value) if isinstance(value, dict) else set()
+
+
 def _approval_state(history, seal_run) -> dict:
     approval = latest_for(history, seal_run, "approve")
     if approval is None:
@@ -475,8 +659,24 @@ def run(action: str, body: str, *, directory, cwd):
     """Run one evidence action. Returns (outcome, reason, evidence). Policy refusals raise EvidenceHold."""
     history = evidence_receipts(directory)
     if action == "seal":
-        v = parse_body(body, {"requirement", "scope", "exclusions", "files"}, {"requirement"})
-        requirement = text_field(v["requirement"], "requirement", allow_empty=False)
+        v = parse_body(body, {"requirement", "scope", "exclusions", "files", "review"},
+                       set() if "review" in _keys(body) else {"requirement"})
+        bound = None
+        if "review" in v:
+            receipt, review = find_review(directory, v["review"])
+            bound = {"receipt_id": receipt["run"], "mode": receipt.get("mode"),
+                     "host_review_outcome": receipt.get("outcome"),
+                     "review_input": review["input"], "review_input_sha256": review["input_sha256"],
+                     "review_requirement": review.get("requirement", review["input"]),
+                     "review_requirement_sha256": sha256(review.get("requirement", review["input"]).encode("utf-8")),
+                     "model_reviewed": receipt.get("outcome") == "FINISHED"
+                     and int(receipt.get("calls_dispatched") or 0) > 0}
+        if "requirement" in v:
+            requirement = text_field(v["requirement"], "requirement", allow_empty=False)
+        elif bound is not None:
+            requirement = bound["review_requirement"]
+        else:
+            raise EvidenceHold("Missing evidence field: requirement.")
         scope = text_field(v.get("scope", ""), "scope")
         exclusions = text_field(v.get("exclusions", ""), "exclusions")
         root, repo = project_root(cwd)
@@ -486,30 +686,91 @@ def run(action: str, body: str, *, directory, cwd):
                     "files": file_hashes(root, v.get("files", []))}
         if not repo["available"]:
             reviewed["git_reason"] = repo["reason"]
-        ev = {"schema": SCHEMA, "action": "seal", "requirement": requirement, "scope": scope,
+        if repo.get("incomplete"):
+            reviewed["incomplete"] = list(repo["incomplete"])
+        if bound is not None:
+            kind = "bound_review"
+            host_outcome = bound["host_review_outcome"] or "UNKNOWN"
+        else:
+            kind = "state_capture"
+            host_outcome = "CAPTURED"
+        ev = {"schema": SCHEMA, "action": "seal", "kind": kind, "requirement": requirement, "scope": scope,
               "exclusions": exclusions, "reviewed": reviewed,
               "fingerprints": _fingerprints(requirement, scope, exclusions, reviewed),
-              "host_outcome": "FINISHED", "human_approval": {"state": "pending", "by": None},
-              "stale": {"stale": False, "reasons": []}, "inference": False}
-        return "FINISHED", "Evidence sealed. Host outcome and human approval are recorded separately.", ev
+              "host_outcome": host_outcome, "human_approval": {"state": "pending", "by": None},
+              "stale": {"stale": False, "reasons": []}, "inference": False,
+              "incomplete": {"incomplete": bool(reviewed.get("incomplete")),
+                             "reasons": list(reviewed.get("incomplete") or [])}}
+        if bound is not None:
+            ev["review"] = bound
+            ev["fingerprints"]["review_input"] = bound["review_input_sha256"]
+            reason = ("Review evidence sealed and bound to Delivery Guard review receipt " + bound["receipt_id"]
+                      + " (host review outcome " + str(host_outcome) + "). Host outcome and human decision are "
+                      "recorded separately.")
+        else:
+            reason = ("State captured (no Delivery Guard review receipt bound). This records the project state now; "
+                      "it does not claim that a model reviewed this content. Host outcome and human decision are "
+                      "recorded separately.")
+        if reviewed.get("incomplete"):
+            reason += " Evidence incomplete: " + "; ".join(reviewed["incomplete"]) + "."
+        return "FINISHED", reason, ev
 
     if action not in ACTIONS:
         raise EvidenceHold("Unknown evidence action.")
     allowed = {"status": {"seal", "requirement"}, "approve": {"seal", "decision", "note"},
                "checkwash": {"seal"}, "offscript": {"seal", "path", "record"},
-               "export": {"seal", "pull_request"}}[action]
+               "export": {"seal", "pull_request", "preview"}}[action]
     required = {"approve": {"decision"}}.get(action, set())
     v = parse_body(body.strip() or "{}", allowed, required)
     seal = find_seal(history, v.get("seal"))
     seal_ev, seal_run = seal["evidence"], seal["run"]
     requirement = text_field(v["requirement"], "requirement") if action == "status" and "requirement" in v else None
     stale = staleness(seal_ev, cwd, requirement)
-    base = {"schema": SCHEMA, "action": action, "seal": seal_run,
+    kind = seal_ev.get("kind") or ("state_capture" if seal_ev.get("host_outcome") == "CAPTURED" else "bound_review")
+    base = {"schema": SCHEMA, "action": action, "seal": seal_run, "kind": kind,
+            "requirement": seal_ev.get("requirement", ""), "scope": seal_ev.get("scope", ""),
+            "exclusions": seal_ev.get("exclusions", ""),
             "fingerprints": dict(seal_ev["fingerprints"]), "reviewed": seal_ev["reviewed"],
             "host_outcome": seal_ev["host_outcome"], "human_approval": _approval_state(history, seal_run),
             "stale": stale, "inference": False}
+    if isinstance(seal_ev.get("review"), dict):
+        base["review"] = seal_ev["review"]
+
+    def incomplete_now(extra=()):
+        reasons = list(stale.get("incomplete_reasons") or []) + list(extra)
+        base["incomplete"] = {"incomplete": bool(reasons), "reasons": sorted(set(reasons))}
+        return bool(reasons)
+
+    def check_state():
+        """Latest local test-integrity result for this seal, marked stale if the working tree moved since."""
+        check = latest_for(history, seal_run, "checkwash")
+        if check is None:
+            return None
+        cw = dict(check["checkwash"])
+        repo_now = repository(cwd)
+        cw["stale"] = bool(stale["stale"]) or cw.get("commit") != repo_now.get("head") \
+            or cw.get("changes_sha256") != (repo_now.get("changes_sha256") if repo_now["available"] else None) \
+            or bool(repo_now.get("incomplete"))
+        return cw
 
     if action == "status":
+        bad = incomplete_now()
+        cw = check_state()
+        if cw is not None:
+            base["checkwash"] = cw
+        off = latest_for(history, seal_run, "offscript")
+        if off is not None:
+            base["offscript"] = off["offscript"]
+        base["seals"] = [{"run": r["run"], "kind": r["evidence"].get("kind", "state_capture"),
+                         "host_outcome": r["evidence"].get("host_outcome")}
+                        for r in history if r["evidence"].get("action") == "seal" and r.get("outcome") == "FINISHED"][-20:]
+        base["reviews"] = [{"run": r["run"], "mode": r.get("mode"), "outcome": r.get("outcome")}
+                           for r in host_receipts(directory)
+                           if r.get("mode") in REVIEW_MODES and not isinstance(r.get("evidence"), dict)
+                           and isinstance(r.get("review"), dict)][-20:]
+        if bad:
+            return "FINISHED", ("Evidence incomplete: " + "; ".join(base["incomplete"]["reasons"])
+                                + ". An incomplete check is not a clean result."), base
         return "FINISHED", ("Evidence is stale: " + "; ".join(stale["reasons"]) + "." if stale["stale"]
                             else "Evidence matches the current project state."), base
 
@@ -519,31 +780,54 @@ def run(action: str, body: str, *, directory, cwd):
             raise EvidenceHold("decision must be approved or rejected.")
         note = text_field(v.get("note", ""), "note", limit=4000)
         if decision == "approved" and stale["stale"]:
+            incomplete_now()
             return "HOLD", ("Approval refused: the sealed evidence is stale (" + "; ".join(stale["reasons"])
                             + "). Seal the current state again before approving."), base
+        if decision == "approved" and incomplete_now():
+            return "HOLD", ("Approval refused: the evidence is incomplete ("
+                            + "; ".join(base["incomplete"]["reasons"]) + ")."), base
+        incomplete_now()
         base["human_approval"] = {"state": decision, "by": "operator", "note": note,
                                   "stale_at_decision": stale["stale"]}
         return "FINISHED", "Human decision recorded: " + decision + ". The host outcome is unchanged.", base
 
     if action == "checkwash":
-        diff = working_diff(cwd)
+        diff, incomplete = working_diff(cwd)
         root, repo = project_root(cwd)
+        incomplete = list(incomplete) + list(repo.get("incomplete") or [])
         sources = {}
         names = [i["path"] for i in seal_ev["reviewed"].get("files", [])] + [p for p, _, _ in parse_diff(diff)]
         for name in names:
-            if name in sources or not is_test_file(name) or root is None:
+            if name in sources or not is_test_file(name):
+                continue
+            if root is None:
+                incomplete.append("no project folder to read " + name)
                 continue
             try:
-                sources[name] = safe_relative(root, name).read_text("utf-8", "replace")
-            except (EvidenceHold, OSError):
-                pass
-        result = checkwash(diff, sources)
+                sources[name] = safe_relative(root, name).read_text("utf-8")
+            except EvidenceHold:
+                # A test file deleted by the change is covered by the diff; anything else is unverified.
+                if _deleted_in_diff(diff, name):
+                    continue
+                incomplete.append("test file missing or unreadable: " + name)
+            except (OSError, UnicodeError):
+                incomplete.append("test file unreadable or not UTF-8: " + name)
+        result = checkwash(diff, sources, incomplete=incomplete)
         result["commit"] = repo.get("head")
         result["changes_sha256"] = repo.get("changes_sha256") if repo["available"] else None
+        result["stale"] = False
         base["checkwash"] = result
+        incomplete_now(result["incomplete_reasons"])
         n = result["finding_count"]
-        return "FINISHED", ("CheckWash found " + str(n) + " test-integrity smell(s) to review." if n
-                            else "CheckWash found no test-integrity smells."), base
+        if result["result"] == "INCOMPLETE":
+            return "FINISHED", ("Local test-integrity checks (experimental) incomplete: "
+                                + "; ".join(result["incomplete_reasons"]) + ". Not a clean result."), base
+        if result["result"] == "NOT_RUN":
+            return "FINISHED", ("Local test-integrity checks (experimental) not run: no test files in the sealed "
+                                "files or the working-tree changes. Not a clean result."), base
+        return "FINISHED", ("Local test-integrity checks (experimental) found " + str(n) + " finding(s) to review."
+                            if n else "Local test-integrity checks (experimental) found no findings. Zero findings "
+                            "does not prove tests are correct."), base
 
     if action == "offscript":
         if ("path" in v) == ("record" in v):
@@ -574,29 +858,46 @@ def run(action: str, body: str, *, directory, cwd):
             reasons.append("OffScript record is bound to another commit than the seal")
         elif current and record["commit"] != current:
             reasons.append("OffScript record is bound to another commit than the current HEAD")
-        base["offscript"] = {**record, "stale": bool(reasons), "stale_reasons": reasons, "bound_commit": sealed_commit}
-        return "FINISHED", ("OffScript acceptance evidence recorded: " + record["result"]
-                            + (" (stale)." if reasons else ".")), base
+        incomplete_now()
+        base["offscript"] = {**record, "stale": bool(reasons), "stale_reasons": reasons, "bound_commit": sealed_commit,
+                             "provenance": "operator_supplied",
+                             "note": "Optional operator-supplied record; provenance is not independently verified."}
+        return "FINISHED", ("Operator-supplied OffScript record attached: " + record["result"]
+                            + (" (stale)" if reasons else "")
+                            + ". Provenance is not independently verified."), base
 
-    # export
+    # export: local PR-ready report
     pr = v.get("pull_request")
     if pr is not None and (type(pr) is not int or not 0 < pr < 10_000_000):
         raise EvidenceHold("pull_request must be a positive number.")
+    preview = v.get("preview", False)
+    if type(preview) is not bool:
+        raise EvidenceHold("preview must be true or false.")
     approval = base["human_approval"]
-    check = latest_for(history, seal_run, "checkwash")
+    check = check_state()
     off = latest_for(history, seal_run, "offscript")
     commit = seal_ev["reviewed"].get("commit")
-    current_head = repository(cwd).get("head")
-    lines = ["# Delivery Guard verification summary", "",
-             "- Commit: " + ("`" + commit + "`" if commit else "not available (no Git repository)")]
+    repo_now = repository(cwd)
+    current_head = repo_now.get("head")
+    incomplete_now()
+    bound = base.get("review")
+    lines = ["# Delivery Guard local PR-ready report", "",
+             "- Commit: " + ('`' + commit + '`' if commit else "not available (no Git repository)")]
     if pr is not None:
-        lines.append("- Pull request: #" + str(pr))
-    lines += ["- Seal run: `" + seal_run + "`", "", "## Fingerprints (SHA-256)", "", "| Item | SHA-256 |",
+        lines.append("- Pull request label: #" + str(pr) + " (a label only; nothing is written to GitHub)")
+    lines += ["- Seal run: " + '`' + seal_run + '`',
+              "- Evidence kind: **" + ("bound review evidence" if base["kind"] == "bound_review"
+                                     else "standalone state capture (no review receipt bound)") + "**"]
+    if bound:
+        lines += ["- Bound review receipt: " + '`' + md(bound.get("receipt_id")) + '`' + " (host review outcome **"
+                  + md(bound.get("host_review_outcome")) + "**)",
+                  "- Review input SHA-256: " + '`' + md(bound.get("review_input_sha256")) + '`']
+    lines += ["", "## Fingerprints (SHA-256)", "", "| Item | SHA-256 |",
               "| --- | --- |"]
     for key in ("seal", "requirement", "reviewed_content", "scope", "exclusions"):
-        lines.append("| " + key.replace("_", " ") + " | `" + seal_ev["fingerprints"][key] + "` |")
+        lines.append("| " + key.replace("_", " ") + " | " + '`' + seal_ev["fingerprints"][key] + '`' + " |")
     for item in seal_ev["reviewed"].get("files", []):
-        lines.append("| file `" + md(item["path"]) + "` | `" + item["sha256"] + "` |")
+        lines.append("| file " + '`' + md(item["path"]) + '`' + " | " + '`' + item["sha256"] + '`' + " |")
     lines += ["", "## Requirement", "", "> " + md(seal_ev["requirement"])]
     if seal_ev.get("scope"):
         lines += ["", "**Scope:** " + md(seal_ev["scope"])]
@@ -604,43 +905,53 @@ def run(action: str, body: str, *, directory, cwd):
         lines += ["", "**Exclusions:** " + md(seal_ev["exclusions"])]
     approval_changed = approval["state"] != "pending" and stale["stale"] and not approval.get("stale_at_decision")
     lines += ["", "## Outcome", "",
-              "- Host outcome (automated): **" + md(seal_ev["host_outcome"]) + "**",
-              "- Human approval: **" + md(approval["state"]) + "**"
+              "- Host outcome: **" + md(seal_ev["host_outcome"]) + "**"
+              + (" (state capture, not a completed review)" if seal_ev["host_outcome"] == "CAPTURED" else ""),
+              "- Human decision: **" + md(approval["state"]) + "**"
               + (" (note: " + md(approval.get("note", "")) + ")" if approval.get("note") else "")
               + (" (recorded before the evidence became stale)" if approval_changed else ""),
               "- Evidence stale: **" + ("yes" if stale["stale"] else "no") + "**"
-              + (" (" + md("; ".join(stale["reasons"])) + ")" if stale["stale"] else "")]
+              + (" (" + md("; ".join(stale["reasons"])) + ")" if stale["stale"] else ""),
+              "- Evidence incomplete: **" + ("yes" if base["incomplete"]["incomplete"] else "no") + "**"
+              + (" (" + md("; ".join(base["incomplete"]["reasons"])) + ")" if base["incomplete"]["incomplete"] else "")]
     if check:
-        cw = check["checkwash"]
-        same = not stale["stale"] and cw.get("commit") == current_head
-        lines += ["", "## CheckWash test-integrity check (local, deterministic)", "",
-                  "- Result: **" + cw["result"] + "**, " + str(cw["finding_count"]) + " finding(s)"
-                  + ("" if same else " (recorded on another state; re-run before relying on it)")]
-        for f in cw["findings"][:50]:
-            lines.append("  - `" + md(f["path"]) + "`: " + md(f["kind"]) + ", " + md(f["detail"]))
+        lines += ["", "## Local test-integrity checks (experimental)", "",
+                  "- Result: **" + md(check["result"]) + "**, " + str(check["finding_count"]) + " finding(s)"
+                  + (" (recorded on another state; re-run before relying on it)" if check["stale"] else "")]
+        for reason in check.get("incomplete_reasons") or []:
+            lines.append("  - incomplete: " + md(reason))
+        for f in check["findings"][:50]:
+            lines.append("  - " + '`' + md(f["path"]) + '`' + ": " + md(f["kind"]) + ", " + md(f["detail"]))
+        lines.append("- Zero findings does not prove tests are correct.")
     if off:
         o = off["offscript"]
         o_stale = o["stale"] or stale["stale"] or bool(current_head and o["commit"] != current_head)
-        lines += ["", "## OffScript independent acceptance evidence", "",
-                  "- Result: **" + o["result"] + "**, bound to commit `" + o["commit"] + "`"
+        lines += ["", "## OffScript record (optional, operator-supplied)", "",
+                  "- Result: **" + o["result"] + "**, bound to commit " + '`' + o["commit"] + '`'
                   + (" (stale)" if o_stale else ""),
-                  "- Record SHA-256: `" + o["record_sha256"] + "`"]
+                  "- Record SHA-256: " + '`' + o["record_sha256"] + '`',
+                  "- Optional operator-supplied record; provenance is not independently verified."]
         if o.get("artifact_sha256"):
-            lines.append("- Artifact SHA-256: `" + o["artifact_sha256"] + "`")
+            lines.append("- Artifact SHA-256: " + '`' + o["artifact_sha256"] + '`')
         if o.get("summary"):
             lines.append("- Summary: " + md(o["summary"]))
     lines += ["", "---", "",
               "Host outcomes are automated results, not acceptance. Acceptance is a human decision. "
-              "Generated locally by Delivery Guard; secrets and local paths are removed.", ""]
+              "Generated locally by Delivery Guard; nothing is uploaded. Redaction of secrets and local paths is "
+              "best-effort: preview this report and check it before sharing.", ""]
     content = "\n".join(lines)
+    name = "delivery-guard-" + (commit or "nocommit")[:12] + "-" + seal_run[:8] + ".md"
+    base["export"] = {"file": EXPORT_DIR + "/" + name, "sha256": sha256(content.encode("utf-8")),
+                      "commit": commit, "pull_request": pr, "preview": preview,
+                      "label": "local PR-ready report", "local_only": True, "redaction": "best-effort",
+                      "target": "pull_request_label" if pr is not None else "local_fallback", "markdown": content}
+    if preview:
+        return "FINISHED", ("Local PR-ready report preview (nothing written yet). Check it for sensitive content "
+                            "before sharing; redaction is best-effort."), base
     folder = Path(directory) / EXPORT_DIR
     folder.mkdir(parents=True, exist_ok=True)
-    name = "delivery-guard-" + (commit or "nocommit")[:12] + "-" + seal_run[:8] + ".md"
     (folder / name).write_text(content, encoding="utf-8", newline="\n")
-    base["export"] = {"file": EXPORT_DIR + "/" + name, "sha256": sha256(content.encode("utf-8")),
-                      "commit": commit, "pull_request": pr,
-                      "target": "pull_request" if pr is not None else "local_fallback", "markdown": content}
-    return "FINISHED", ("Sanitized Markdown summary written to the conversation folder"
+    return "FINISHED", ("Local PR-ready report written to the conversation folder"
                         + (", bound to commit " + commit[:12] if commit else "")
-                        + (" for pull request #" + str(pr) + "." if pr is not None
-                           else " (local commit-pinned fallback).")), base
+                        + (", labeled for pull request #" + str(pr) if pr is not None else "")
+                        + ". Local only; nothing was uploaded. Redaction is best-effort."), base

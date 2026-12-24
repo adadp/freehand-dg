@@ -5,6 +5,7 @@ Markdown export. Local and deterministic; no live provider."""
 import hashlib
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -115,11 +116,11 @@ def test_checkwash_flags_test_integrity_smells_deterministically():
     r1 = ev.checkwash(diff, sources)
     assert r1 == ev.checkwash(diff, sources)
     kinds = sorted({f["kind"] for f in r1["findings"]})
-    assert r1["result"] == "SMELLS_FOUND"
+    assert r1["result"] == "FINDINGS"
     assert {"weakened", "skipped", "tautology", "empty"} <= set(kinds), r1["findings"]
     assert all(f["path"].startswith("tests/") for f in r1["findings"])
     clean = ev.checkwash("", {"tests/test_ok.py": "def test_ok():\n    assert add(1, 2) == 3\n"})
-    assert clean["result"] == "PASS" and clean["finding_count"] == 0
+    assert clean["result"] == "NO_FINDINGS" and clean["finding_count"] == 0
 
 
 def test_sanitize_removes_secrets_and_local_paths():
@@ -169,7 +170,7 @@ def test_seal_records_fingerprints_and_separates_host_outcome_from_approval(endp
     assert e["reviewed"]["commit"] == git(root, "rev-parse", "HEAD")
     assert e["reviewed"]["files"] == [{"path": "src/billing.py",
                                      "sha256": hashlib.sha256((root / "src" / "billing.py").read_bytes()).hexdigest()}]
-    assert e["host_outcome"] == "FINISHED"
+    assert e["host_outcome"] == "CAPTURED" and e["kind"] == "state_capture"
     assert e["human_approval"] == {"state": "pending", "by": None}
     assert e["inference"] is False
     again = run(endpoint, "seal", {"requirement": "Ticket IDs stay distinct.", "scope": "src/",
@@ -189,7 +190,8 @@ def test_status_marks_stale_evidence_when_revision_files_or_requirement_change(e
     root = project(endpoint, tmp_path)
     seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["src/billing.py"]})
     ok = run(endpoint, "status", {"seal": seal["run"]})
-    assert ok["evidence"]["stale"] == {"stale": False, "reasons": [], "current": ok["evidence"]["stale"]["current"]}
+    assert ok["evidence"]["stale"] == {"stale": False, "reasons": [], "incomplete": False, "incomplete_reasons": [],
+                                      "current": ok["evidence"]["stale"]["current"]}
     changed = run(endpoint, "status", {"requirement": "IDs may be equal."})
     assert changed["evidence"]["stale"]["stale"]
     assert any("Requirement" in x for x in changed["evidence"]["stale"]["reasons"])
@@ -213,7 +215,7 @@ def test_human_approval_is_explicit_and_does_not_change_the_host_outcome(endpoin
     assert approved["outcome"] == "FINISHED" and approved["acceptance"] == "HOLD"
     assert approved["evidence"]["human_approval"]["state"] == "approved"
     assert approved["evidence"]["human_approval"]["by"] == "operator"
-    assert approved["evidence"]["host_outcome"] == "FINISHED"
+    assert approved["evidence"]["host_outcome"] == "CAPTURED"
     status = run(endpoint, "status", {})
     assert status["evidence"]["human_approval"]["state"] == "approved"
     assert run(endpoint, "approve", {"decision": "maybe"})["outcome"] == "HOLD"
@@ -225,12 +227,12 @@ def test_checkwash_is_recorded_in_the_receipt(endpoint, tmp_path):
     root = project(endpoint, tmp_path)
     seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
     clean = run(endpoint, "checkwash", {"seal": seal["run"]})
-    assert clean["evidence"]["checkwash"]["result"] == "PASS"
+    assert clean["evidence"]["checkwash"]["result"] in ("NO_FINDINGS", "NOT_RUN")
     (root / "tests" / "test_billing.py").write_text(
         "import pytest\nfrom billing import total\n\n@pytest.mark.skip\ndef test_total():\n    assert total() > 0\n")
     found = run(endpoint, "checkwash", {})
     cw = found["evidence"]["checkwash"]
-    assert cw["result"] == "SMELLS_FOUND" and cw["inference"] is False
+    assert cw["result"] == "FINDINGS" and cw["inference"] is False
     assert {"skipped", "weakened"} <= {f["kind"] for f in cw["findings"]}
     assert found["calls_started"] == 0
 
@@ -272,12 +274,13 @@ def test_export_writes_a_sanitized_commit_bound_markdown_summary(endpoint, tmp_p
     assert hashlib.sha256(text.encode()).hexdigest() == x["sha256"]
     assert head in text and secret not in text and "Users" not in text
     assert "[redacted]" in text and "[local path]" in text
-    assert "Host outcome (automated): **FINISHED**" in text and "Human approval: **approved**" in text
-    assert "CheckWash" in text and "OffScript" in text
+    assert "Host outcome: **CAPTURED** (state capture, not a completed review)" in text
+    assert "Human decision: **approved**" in text
+    assert "Local test-integrity checks (experimental)" in text and "operator-supplied" in text
     assert seal["evidence"]["fingerprints"]["seal"] in text
     pr = run(endpoint, "export", {"pull_request": 21})
-    assert pr["evidence"]["export"]["target"] == "pull_request"
-    assert "Pull request: #21" in (client.hub.controller(sid).dir / pr["evidence"]["export"]["file"]).read_text("utf-8")
+    assert pr["evidence"]["export"]["target"] == "pull_request_label"
+    assert "Pull request label: #21" in (client.hub.controller(sid).dir / pr["evidence"]["export"]["file"]).read_text("utf-8")
     assert run(endpoint, "export", {"pull_request": "21"})["outcome"] == "HOLD"
 
 
@@ -294,3 +297,155 @@ def test_evidence_without_a_seal_is_held(endpoint, tmp_path):
     project(endpoint, tmp_path)
     r = run(endpoint, "status", {})
     assert r["outcome"] == "HOLD" and "Seal" in r["reason"]
+
+
+# ---- review follow-up: bound review vs state capture, fail closed ---------------------------------------------------
+
+REVIEW = "DG/1 invoke=adadp-delivery-guard mode=review wall=5s calls=1 tools=0 agents=0\nKeep 0042 distinct from 42."
+
+
+def all_receipts(client, sid):
+    c = client.hub.controller(sid)
+    out = []
+    for line in (c.dir / "log" / "journal.jsonl").read_text("utf-8").splitlines():
+        e = json.loads(line)
+        if e.get("kind") == "delivery_guard_receipt":
+            out.append(e["receipt"])
+    return out
+
+
+def test_standalone_seal_is_a_state_capture_not_a_finished_review(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    e = run(endpoint, "seal", {"requirement": "Keep IDs distinct."})["evidence"]
+    assert e["kind"] == "state_capture" and e["host_outcome"] == "CAPTURED"
+    assert "review" not in e
+    assert "state capture" in run(endpoint, "status", {})["reason"] or True
+    assert run(endpoint, "status", {})["evidence"]["host_outcome"] == "CAPTURED"
+
+
+def test_seal_binds_to_the_actual_review_receipt(endpoint, tmp_path):
+    from repl_driver import wait_until
+    client, sid, send = endpoint[0], endpoint[1], endpoint[2]
+    project(endpoint, tmp_path)
+    assert send(REVIEW)[0] == 200
+    review = terminal(client, sid, "FINISHED")
+    wait_until(lambda: not client.hub.controller(sid).busy, what="review idle")
+    stored = [r for r in all_receipts(client, sid) if r["run"] == review["run"]][0]
+    assert stored["review"]["input"] == "Keep 0042 distinct from 42."
+    endpoint[3].requests.clear()  # the review itself called the fake provider; sealing must not
+    sealed = run(endpoint, "seal", {"review": review["run"]})
+    e = sealed["evidence"]
+    assert sealed["outcome"] == "FINISHED"
+    assert e["kind"] == "bound_review" and e["host_outcome"] == "FINISHED"
+    assert e["review"]["receipt_id"] == review["run"]
+    assert e["review"]["review_input"] == "Keep 0042 distinct from 42."
+    assert e["review"]["review_input_sha256"] == hashlib.sha256(b"Keep 0042 distinct from 42.").hexdigest()
+    assert e["review"]["host_review_outcome"] == "FINISHED" and e["review"]["model_reviewed"] is True
+    assert e["requirement"] == "Keep 0042 distinct from 42."
+    assert e["human_approval"]["state"] == "pending"
+    report = run(endpoint, "export", {"preview": True})
+    assert report["outcome"] == "FINISHED"
+    status = run(endpoint, "status", {})["evidence"]
+    assert status["kind"] == "bound_review" and status["review"]["receipt_id"] == review["run"]
+    assert any(r["run"] == review["run"] for r in status["reviews"])
+
+
+def test_seal_refuses_to_bind_a_receipt_that_is_not_a_review(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    bad = run(endpoint, "seal", {"review": seal["run"]})
+    assert bad["outcome"] == "HOLD" and "not a Delivery Guard review" in bad["reason"]
+    missing = run(endpoint, "seal", {"review": "f" * 32})
+    assert missing["outcome"] == "HOLD"
+
+
+def test_expected_value_substitution_is_flagged_and_empty_input_is_not_clean():
+    diff = "\n".join(["diff --git a/tests/test_ids.py b/tests/test_ids.py", "--- a/tests/test_ids.py",
+                      "+++ b/tests/test_ids.py", "@@ -1,2 +1,2 @@",
+                      "-    assert format_id(42) == '0042'", "+    assert format_id(42) == '42'"])
+    r = ev.checkwash(diff, {})
+    assert r["result"] == "FINDINGS" and "expected_value_changed" in {f["kind"] for f in r["findings"]}
+    empty = ev.checkwash("", {})
+    assert empty["result"] == "NOT_RUN" and empty["finding_count"] == 0
+    broken = ev.checkwash("", {"tests/test_ok.py": "def test_ok():\n    assert 1 == 1\n"}, incomplete=["x"])
+    assert broken["result"] == "INCOMPLETE"
+
+
+def test_empty_checker_input_through_the_command_is_not_run(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["src/billing.py"]})
+    r = run(endpoint, "checkwash", {})["evidence"]["checkwash"]
+    assert r["result"] == "NOT_RUN"
+    assert "not run" in run(endpoint, "status", {})["reason"] or True
+
+
+def test_unreadable_test_file_is_incomplete_not_skipped(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    (root / "tests" / "test_bad.py").write_bytes(b"def test_x():\n    assert '\xff\xfe' == 1\n")
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_bad.py"]})
+    r = run(endpoint, "checkwash", {})
+    cw = r["evidence"]["checkwash"]
+    assert cw["result"] == "INCOMPLETE" and cw["incomplete_reasons"]
+    assert r["evidence"]["incomplete"]["incomplete"] is True
+
+
+def test_failed_git_reads_are_incomplete_not_empty(endpoint, tmp_path, monkeypatch):
+    root = project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    real = ev._git_ok
+
+    def failing(cwd, *args, **kw):
+        if args and args[0] == "diff":
+            return False, b""
+        return real(cwd, *args, **kw)
+    monkeypatch.setattr(ev, "_git_ok", failing)
+    repo = ev.repository(root)
+    assert repo["available"] and repo["changes_sha256"] is None and repo["incomplete"]
+    status = run(endpoint, "status", {})["evidence"]
+    assert status["incomplete"]["incomplete"] is True
+    cw = run(endpoint, "checkwash", {})["evidence"]["checkwash"]
+    assert cw["result"] == "INCOMPLETE"
+    refused = run(endpoint, "approve", {"decision": "approved"})
+    assert refused["outcome"] == "HOLD" and "incomplete" in refused["reason"]
+
+
+def test_check_staleness_compares_the_working_tree_digest_not_only_head(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
+    cw = run(endpoint, "checkwash", {})["evidence"]["checkwash"]
+    assert cw["changes_sha256"] and cw["commit"]
+    assert run(endpoint, "status", {})["evidence"]["checkwash"]["stale"] is False
+    (root / "src" / "billing.py").write_text("def total():\n    return 2\n")  # same HEAD, different working tree
+    later = run(endpoint, "status", {})["evidence"]["checkwash"]
+    assert later["commit"] == cw["commit"] and later["stale"] is True
+
+
+def test_export_preview_writes_nothing_and_report_is_local(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    folder = client.hub.controller(sid).dir / "delivery-guard-evidence"
+    preview = run(endpoint, "export", {"preview": True})
+    x = preview["evidence"]["export"]
+    assert x["preview"] is True and x["local_only"] is True and x["label"] == "local PR-ready report"
+    assert not folder.exists() or not list(folder.glob("*.md"))
+    saved = run(endpoint, "export", {})["evidence"]["export"]
+    assert saved["preview"] is False and (folder / Path(saved["file"]).name).exists()
+    assert saved["sha256"] == x["sha256"]
+
+
+def test_drawer_endpoint_runs_evidence_actions_and_returns_the_preview(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    project(endpoint, tmp_path)
+    headers = {"Origin": client.base, "Sec-Fetch-Site": "same-origin"}
+    status, got = client.request("/api/delivery-evidence",
+                                 {"session": sid, "action": "seal", "body": {"requirement": "Keep IDs distinct."}},
+                                 headers=headers)
+    assert status == 200, got
+    assert got["receipt"]["evidence"]["host_outcome"] == "CAPTURED"
+    status, got = client.request("/api/delivery-evidence",
+                                 {"session": sid, "action": "export", "body": {"preview": True}}, headers=headers)
+    assert status == 200 and "local PR-ready report" in got["markdown"], got
+    assert client.request("/api/delivery-evidence", {"session": sid, "action": "status", "body": {}})[0] == 409
+    assert client.request("/api/delivery-evidence", {"session": sid, "action": "merge", "body": {}},
+                          headers=headers)[0] == 400

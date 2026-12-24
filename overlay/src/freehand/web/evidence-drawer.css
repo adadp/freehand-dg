@@ -1,0 +1,78 @@
+/* SPDX-FileCopyrightText: 2026 ADADP AI LTD */
+/* SPDX-License-Identifier: MIT */
+/* Delivery evidence drawer: sits beside the conversation, uses the active theme's own colours. */
+#app.dg-evidence-open { grid-template-columns: 264px minmax(0, 1fr) minmax(360px, 440px); }
+#app.noside.dg-evidence-open { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); }
+.dg-ev-panel { background: var(--side); color: var(--ink); border-inline-start: 1px solid var(--hair);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.dg-ev-panel[hidden] { display: none; }
+.dg-ev-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px 8px; }
+.dg-ev-head h2 { font-size: 17px; margin: 0; }
+.dg-ev-shield { color: var(--accent); font-size: 18px; }
+.dg-ev-titles { flex: 1; min-width: 0; }
+.dg-ev-close { border: 0; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; padding: 2px 8px; }
+.dg-ev-body { flex: 1; overflow: auto; padding: 8px 18px 20px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.dg-ev-status { margin: 0; padding: 6px 18px 12px; color: var(--muted); font-size: 12px; min-height: 1em; }
+.dg-ev-muted { color: var(--muted); font-size: 12px; }
+.dg-ev-panel h3 { font-size: 13px; margin: 0; }
+.dg-ev-banner { padding: 10px 12px; border-radius: 8px; background: var(--raised); border-inline-start: 3px solid var(--ok); }
+.dg-ev-banner.stale { border-inline-start-color: var(--amber); }
+.dg-ev-banner.incomplete { border-inline-start-color: var(--red); }
+.dg-ev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.dg-ev-metric { border: 1px solid var(--hair); border-radius: 9px; padding: 10px; background: var(--bg); }
+.dg-ev-metric span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.dg-ev-metric small { display: block; margin-top: 2px; }
+.dg-ev-metric strong.ok { color: var(--ok); }
+.dg-ev-metric strong.hold { color: var(--amber); }
+.dg-ev-metric strong.bad { color: var(--red); }
+.dg-ev-box { background: var(--bg); border: 1px solid var(--hair); border-radius: 10px; padding: 13px; display: flex; flex-direction: column; gap: 6px; }
+.dg-ev-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dg-ev-end { justify-content: flex-end; margin-top: 14px; }
+.dg-ev-spacer { flex: 1; }
+.dg-ev-sep { border-top: 1px solid var(--hair); padding-top: 9px; margin-top: 6px; }
+.dg-ev-badge { display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+.dg-ev-badge.neutral { color: var(--muted); }
+.dg-ev-badge.hold { color: var(--amber); }
+.dg-ev-mono { font-family: var(--mono); font-size: 12px; direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.dg-ev-details { border-top: 1px solid var(--hair); padding-top: 8px; margin-top: 4px; }
+.dg-ev-details summary { cursor: pointer; font-size: 12.5px; }
+.dg-ev-details dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 3px 10px; margin: 8px 0 0; font-size: 12px; }
+.dg-ev-details dt { color: var(--muted); }
+.dg-ev-details dd { margin: 0; }
+.dg-ev-findings { margin: 0; padding-inline-start: 18px; font-size: 12px; }
+.dg-ev-panel button, .dg-ev-dialog button { border: 1px solid var(--hair); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 6px 11px; cursor: pointer; font: inherit; }
+.dg-ev-panel button:hover:not(:disabled), .dg-ev-dialog button:hover { border-color: var(--accent); }
+.dg-ev-panel button:disabled { opacity: .45; cursor: not-allowed; }
+.dg-ev-panel button.primary, .dg-ev-dialog button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.dg-ev-panel button.danger, .dg-ev-dialog button.danger { color: var(--red); }
+.dg-ev-footer { border-top: 1px solid var(--hair); padding-top: 12px; margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.dg-ev-form label, .dg-ev-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.dg-ev-form input, .dg-ev-form textarea, .dg-ev-form select, .dg-ev-dialog input, .dg-ev-dialog textarea {
+  font: inherit; color: var(--ink); background: var(--side); border: 1px solid var(--hair); border-radius: 7px; padding: 6px 8px; }
+.dg-ev-form textarea, .dg-ev-dialog textarea { min-height: 56px; resize: vertical; }
+.dg-ev-open { border: 1px solid var(--hair); border-radius: 8px; background: transparent; color: var(--ink); padding: 4px 9px; cursor: pointer; font: inherit; font-size: 12.5px; }
+.dg-ev-open[aria-expanded="true"] { background: var(--raised); }
+.dg-ev-receipt-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+.dg-ev-view { border: 1px solid var(--hair); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 4px 10px; cursor: pointer; font: inherit; font-size: 12.5px; }
+.dg-ev-dialog { max-width: min(640px, 92vw); width: 640px; border: 1px solid var(--hair); border-radius: 14px; background: var(--bg); color: var(--ink); padding: 20px; box-shadow: var(--shadow); }
+.dg-ev-dialog::backdrop { background: rgba(10, 10, 14, .45); }
+.dg-ev-dialog h2 { font-size: 16px; margin: 0 0 6px; }
+.dg-ev-dialog form { display: flex; flex-direction: column; gap: 8px; }
+.dg-ev-preview { max-height: 46vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--side);
+  border: 1px solid var(--hair); border-radius: 8px; padding: 10px; font: 12px/1.5 var(--mono); margin: 0; }
+@media (max-width: 1320px) and (min-width: 761px) {
+  #app.dg-evidence-open, #app.noside.dg-evidence-open { grid-template-columns: minmax(0, 1fr) minmax(340px, 46%); }
+}
+@media (max-width: 760px) {
+  #app.dg-evidence-open, #app.noside.dg-evidence-open { grid-template-columns: minmax(0, 1fr); }
+  .dg-ev-panel { position: fixed; inset-block: 0; inset-inline: auto 0; width: min(440px, 100vw); z-index: 12; box-shadow: var(--shadow); }
+}
+@media (max-width: 1320px) and (min-width: 761px) {
+  /* as with the details drawer: the sidebar gives its place to the evidence panel and opens over the page */
+  #app.dg-evidence-open #side { display: flex; position: fixed; inset-block: 0; inset-inline: 0 auto; width: 280px; z-index: 15;
+                               transform: translateX(-100%); transition: transform .2s; }
+  [dir="rtl"] #app.dg-evidence-open #side { transform: translateX(100%); }
+  #app.dg-evidence-open.nav #side { transform: none; box-shadow: var(--shadow); }
+  #app.dg-evidence-open.nav #scrim { display: block; }
+  #app.dg-evidence-open #menu { display: inline-flex; }
+}

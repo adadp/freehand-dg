@@ -64,6 +64,8 @@ The receipt shows which limits applied and what ran. A finished review can still
 
 [User manual](docs/FREEHAND-MANUAL.md#delivery-guard-030) · [Delivery Guard guide](docs/DELIVERY-GUARD.md)
 
+Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible **Delivery evidence** drawer record what was sealed. A seal that names a review receipt is bound review evidence; a seal without one is a state capture, with host outcome `CAPTURED`. The host outcome stays separate from your decision. Incomplete evidence (a failed Git read or an unreadable test file) is marked incomplete and fails closed. The **local test-integrity checks (experimental)** are advisory: zero findings does not prove tests are correct. OffScript records are optional and operator-supplied; their provenance is not independently verified. **Export...** shows a preview of the local PR-ready report before saving; redaction is best-effort, and nothing is uploaded or written to GitHub.
+
 **Contents** · [Delivery Guard review](#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
 
 ## Install

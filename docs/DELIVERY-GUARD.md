@@ -26,11 +26,15 @@ and deterministically in the conversation, read Git state without changing it, n
 
 - A seal records SHA-256 fingerprints of the requirement, the scope, the exclusions and the reviewed content (Git `HEAD`, a digest of staged, unstaged and
   untracked changes, and the listed project files), plus a combined seal digest over canonical JSON.
-- The host outcome and the human approval are separate fields. Approval changes only through `evidence=approve`, which refuses to approve stale evidence.
+- A seal with `"review": "<run>"` is **bound review evidence**: it records the Delivery Guard review receipt's ID, the exact review input and requirement, and the host review outcome. A seal without it is a **standalone state capture**, whose host outcome is `CAPTURED` (not `FINISHED`), so it never claims that a model reviewed the content.
+- The host outcome and the human decision (`pending`, `approved`, `rejected`) are separate fields. Approval changes only through `evidence=approve`, which refuses to approve stale or incomplete evidence.
+- Evidence **fails closed**: a failed Git command is recorded as incomplete instead of becoming an empty diff, and a missing, unreadable or non-UTF-8 test file is recorded as incomplete instead of being skipped. Incomplete evidence is never shown as clean or passing.
 - Evidence is stale when the commit, the working tree changes, a reviewed file or (when supplied) the requirement differs from the seal.
-- `evidence=export` writes a sanitized Markdown summary bound to the sealed commit into the conversation folder (`delivery-guard-evidence/`), labelled with a
-  pull request number when one is given. Nothing is uploaded or posted.
-- `evidence=checkwash` is a local static check for test-integrity smells. `evidence=offscript` attaches an independent OffScript record by digest and commit.
+- `evidence=export` writes a **local PR-ready report** (Markdown) bound to the sealed commit into the conversation folder (`delivery-guard-evidence/`), labelled with a
+  pull request number when one is given (a label only). With `{"preview": true}` it returns the report without writing it. Preview the report and check it for sensitive content before sharing: redaction is best-effort. Nothing is uploaded, posted or written to GitHub; this is not a GitHub PR Artifacts integration.
+- `evidence=checkwash` runs the **local test-integrity checks (experimental)**: a local static check for test-integrity smells, including changed expected values in assertions. It reports `NO_FINDINGS`, `FINDINGS`, `NOT_RUN` (nothing to check) or `INCOMPLETE`. Zero findings does not prove tests are correct; the real CheckWash integration is not yet evaluated. Its staleness compares the recorded working-tree digest as well as the commit.
+- `evidence=offscript` attaches an optional operator-supplied OffScript record by digest and commit. It is an optional operator-supplied record; provenance is not independently verified. OffScript is not run; an adapter is deferred to win.5.
   No external corpus is bundled, and neither check runs on its own.
+- The **Delivery evidence** drawer (header **Evidence** button, or **View evidence** on a receipt) shows the same evidence beside the conversation and runs the same local actions, including an export preview before saving. The drawer keeps the conversation visible beside it, in English and Hebrew and in all four themes. It shows whether the evidence is current, stale or incomplete, shows the host outcome apart from your decision (pending, approved or rejected), keeps fingerprints and scope under **Fingerprints & scope details**, and offers the advisory checks, **Check current state**, **New seal...**, **Record approval...**, **Reject...** and **Export...**. Ordinary chat and the typed evidence commands work as before; approval is always a human decision.
 
 See the [English manual](FREEHAND-MANUAL.md#delivery-guard-030) and [Hebrew manual](FREEHAND-MANUAL.he.md) for the commands.

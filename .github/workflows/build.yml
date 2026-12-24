@@ -177,6 +177,11 @@ jobs:
           version: "0.13.14"
       - name: Our own script tests
         run: node --test scripts/source-identity.test.js scripts/next-version.test.js scripts/check-whatsnew.test.js
+      - name: Browser for the Delivery Guard browser checks
+        run: |
+          $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if ($edge) { Write-Host "Edge: $edge"; "FREEHAND_CHROME=$edge" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV }
+          else { Write-Host "::warning::Microsoft Edge not found; Delivery Guard browser checks will use Chrome if installed, else skip" }
       - name: Build (patch, tests, PyInstaller, electron-builder --publish never)
         run: >
           ./scripts/Build-FreehandWindows.ps1 -Ref $env:UPSTREAM_TAG -Version $env:VERSION
@@ -186,6 +191,18 @@ jobs:
         run: node scripts/verify-release.js out $env:VERSION
       - name: Smoke test (silent install, CLI, server, app, uninstall)
         run: ./scripts/Test-Installer.ps1 -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe"
+      - name: Upgrade test (previous release, then the renamed Setup over it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download v0.1.6-win.3 -R "$GITHUB_REPOSITORY" -p "Freehand-Unofficial-Windows-0.1.6-win.3-x64-Setup.exe" -D "$RUNNER_TEMP/previous"
+          ls -l "$RUNNER_TEMP/previous"
+      - name: Upgrade test (install previous release, upgrade with the renamed Setup)
+        shell: pwsh
+        run: ./scripts/Test-Upgrade.ps1 -PreviousInstaller "$env:RUNNER_TEMP\previous\Freehand-Unofficial-Windows-0.1.6-win.3-x64-Setup.exe" -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe" -Version $env:VERSION
       - name: Upload the installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
