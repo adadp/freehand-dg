@@ -171,7 +171,7 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 
 ## Screenshots
 
-[![Freehand DG for Windows in Light, Dark, CAB Parchment and Omarchy (Tokyo Night)](docs/assets/freehand-social-preview.jpg)](docs/assets/freehand-social-preview.jpg)
+[![Freehand DG for Windows in Light, Dark, Omarchy (Tokyo Night) and CAB Parchment](docs/assets/freehand-social-preview.jpg)](docs/assets/freehand-social-preview.jpg)
 
 Choose a theme in **Settings → Appearance → Theme**. Select **System** to follow the Windows light or dark setting.
 
