@@ -623,7 +623,25 @@ index 9f04e36..3c5bf83 100644
        detail: "Installation waits until tasks and integrated terminals are finished.",
        buttons: ["Restart and install", "Later"], cancelId: 1 });
      if (answer.response !== 0) return { message: "Update downloaded. Check for updates again when ready to install." };
-@@ -161,7 +177,7 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+@@ -150,11 +166,13 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+       if (platform === "darwin" && found.updateInfo.freehandMacSigned !== true) {
+         return manual(release, "This release is not marked Developer ID signed; automatic installation is disabled.");
+       }
+       const version = release.tag_name.slice(1);
+-      const expected = platform === "darwin"
+-        ? `Freehand-${version}${arch === "arm64" ? "-arm64" : ""}-mac.zip`
+-        : installerNames(version, platform, arch, packageType)[0];
++      // Windows accepts every installer name installerNames lists (the legacy name and the Freehand DG name).
++      const expected = platform === "darwin"
++        ? [`Freehand-${version}${arch === "arm64" ? "-arm64" : ""}-mac.zip`]
++        : installerNames(version, platform, arch, packageType);
+       // MacUpdater otherwise permits an Intel fallback when a broken feed omits the Apple Silicon ZIP.
+-      if (!found.updateInfo.files?.some((file) => file.url === expected && typeof file.sha512 === "string")) {
++      if (!found.updateInfo.files?.some((file) => expected.includes(file.url) && typeof file.sha512 === "string"
++        && (found.updateInfo.path === undefined || found.updateInfo.path === file.url))) {
+         throw new Error("Missing update for this architecture and package");
+       }
+@@ -161,7 +179,7 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
        if (found.isUpdateAvailable === false) {
          return manual(release, "This update cannot be installed automatically on this system.");
        }
@@ -632,7 +650,7 @@ index 9f04e36..3c5bf83 100644
          detail: "Download the update? You will be asked again before restarting to install.",
          buttons: ["Download", "Later"], cancelId: 1 });
        if (answer.response !== 0) return { message: "Update postponed." };
-@@ -183,4 +199,5 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+@@ -183,4 +201,5 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
    };
  }
  
