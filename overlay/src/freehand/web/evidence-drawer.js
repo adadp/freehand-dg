@@ -392,7 +392,7 @@
     });
     fr.append(approve, reject, make("span", "dg-ev-spacer"), button("Export…", "", () => exportPreview(d)));
     foot.append(fr, make("p", "dg-ev-muted", "Approval applies only to the selected seal and is a human decision. Export is local; no GitHub write."),
-      make("p", "dg-ev-muted dg-ev-policy", d.approval_policy || "Approval policy (fail closed): approval is refused while the seal is stale, diverged from its review, or incomplete, and while the latest recorded advisory check (local test-integrity checks) is incomplete, until that check is re-run without being incomplete."));
+      make("p", "dg-ev-muted dg-ev-policy", d.approval_policy || "Approval policy (fail closed): approval is refused while the seal is stale, diverged from its review, or incomplete, and while the latest recorded advisory check (local test-integrity checks) is incomplete, until that check is re-run without being incomplete. An advisory check that was never run does not block approval. Approval is always a human decision."));
     body.append(foot);
   }
 
