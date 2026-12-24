@@ -63,6 +63,62 @@ Write-Host "InstallLocation before the upgrade: $location"
 if ($before -match [regex]::Escape($Version)) { throw "The previous install already reports $Version" }
 if ((NotesText $dir).Contains('"' + $Version + '"')) { throw "The previous install already contains the $Version What's new notes" }
 
+
+# Seed user state BEFORE the upgrade: a composer draft (the durable UI state in %USERPROFILE%\.freehand\workbench.sqlite3)
+# and desktop preferences (%APPDATA%\Freehand (Unofficial Windows)\state.json). Both must survive the upgrade intact.
+$seedHome = Join-Path $env:USERPROFILE ".freehand"
+$userData = Join-Path $env:APPDATA "Freehand (Unofficial Windows)"
+$seedDraftKey = "upgrade-seed-$PreviousVersion"
+$seedDraftText = "Seeded draft before the $PreviousVersion upgrade: keep 0042 distinct from 42."
+$seedScript = @'
+import json, sqlite3, sys
+from pathlib import Path
+home = Path(sys.argv[1]); key, text, mode = sys.argv[2], sys.argv[3], sys.argv[4]
+path = home / "workbench.sqlite3"
+if mode == "seed":
+    home.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE IF NOT EXISTS ui (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    row = db.execute("SELECT value FROM ui WHERE key = 'freehand.drafts'").fetchone()
+    try:
+        drafts = json.loads(row[0]) if row else {}
+    except ValueError:
+        drafts = {}
+    if not isinstance(drafts, dict):
+        drafts = {}
+    drafts[key] = text
+    db.execute("INSERT OR REPLACE INTO ui VALUES ('freehand.drafts', ?)", (json.dumps(drafts, ensure_ascii=False),))
+    db.commit(); db.close()
+    print("seeded")
+else:
+    if not path.exists():
+        print("missing-db"); sys.exit(0)
+    db = sqlite3.connect(path)
+    row = db.execute("SELECT value FROM ui WHERE key = 'freehand.drafts'").fetchone()
+    db.close()
+    drafts = json.loads(row[0]) if row else {}
+    print("preserved" if isinstance(drafts, dict) and drafts.get(key) == text else "lost")
+'@
+$seedPy = Join-Path ([IO.Path]::GetTempPath()) "fh-upgrade-seed-$PreviousVersion.py"
+[IO.File]::WriteAllText($seedPy, $seedScript)
+function DraftState([string] $Mode) {
+  $out = & uv run --no-project --python 3.12.10 python $seedPy $seedHome $seedDraftKey $seedDraftText $Mode
+  if ($LASTEXITCODE) { throw "Draft seed/check failed ($LASTEXITCODE)" }
+  return ($out | Out-String).Trim()
+}
+Write-Host "==> Seed a draft and a preference before the upgrade"
+if ((DraftState "seed") -ne "seeded") { throw "Could not seed the draft" }
+New-Item -ItemType Directory -Force -Path $userData | Out-Null
+$stateFile = Join-Path $userData "state.json"
+$state = @{}
+if (Test-Path $stateFile) {
+  try { (Get-Content $stateFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $state[$_.Name] = $_.Value } } catch { $state = @{} }
+}
+$state["language"] = "he"
+$state["theme"] = "omarchy"
+[IO.File]::WriteAllText($stateFile, ($state | ConvertTo-Json -Compress))
+Write-Host "Seeded draft '$seedDraftKey' and preferences language=he, theme=omarchy"
+
 Write-Host "==> Silent upgrade with the renamed Setup: $Installer"
 if ((Split-Path $Installer -Leaf) -cne "Freehand-DG-Windows-$Version-x64-Setup.exe") { throw "Unexpected Setup file name: $Installer" }
 $code = WaitProcess $Installer @("/S", "/currentuser") 300
@@ -111,6 +167,15 @@ try {
   try { Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body "{}" -TimeoutSec 20 | Out-Null } catch {}
   if ($rc) { throw "Packaged evidence checks failed after the upgrade" }
 } finally { Pop-Location }
+
+
+Write-Host "==> Seeded draft and preference after the upgrade"
+$draftAfter = DraftState "check"
+if ($draftAfter -ne "preserved") { throw "The seeded draft was not preserved by the upgrade ($draftAfter)" }
+if (-not (Test-Path $stateFile)) { throw "The desktop preferences file is missing after the upgrade" }
+$stateAfter = Get-Content $stateFile -Raw | ConvertFrom-Json
+if ($stateAfter.language -ne "he" -or $stateAfter.theme -ne "omarchy") { throw "The seeded preferences were not preserved by the upgrade" }
+Write-Host "Seeded draft and preferences (language=he, theme=omarchy) preserved by the $PreviousVersion -> $Version upgrade"
 
 Write-Host "==> Silent uninstall"
 $uninstaller = Get-ChildItem $dir2 -Filter "Uninstall*.exe" | Select-Object -First 1

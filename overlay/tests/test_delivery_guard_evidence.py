@@ -470,7 +470,19 @@ def test_drawer_endpoint_runs_evidence_actions_and_returns_the_preview(endpoint,
 
 # ---- second review: review-time binding, advisory completeness, exact preview ---------------------------------------
 
-def review_receipt(endpoint_):
+def captures(client, sid, run):
+    """The background workspace captures of a review run (start/end), as evidence=seal reads them."""
+    folder = client.hub.controller(sid).dir / "delivery-guard-evidence"
+    out = {}
+    for phase, key in (("start", "snapshot"), ("end", "snapshot_end")):
+        f = folder / f"workspace-{run}-{phase}.json"
+        if f.exists():
+            out[key] = json.loads(f.read_text("utf-8"))
+    return out
+
+
+def review_receipt(endpoint_, wait_captures=True):
+    import time
     from repl_driver import wait_until
     client, sid, send = endpoint_[0], endpoint_[1], endpoint_[2]
     assert send(REVIEW)[0] == 200
@@ -479,7 +491,13 @@ def review_receipt(endpoint_):
     endpoint_[3].requests.clear()
     reviews = [r for r in all_receipts(client, sid) if r.get("mode") in ("review", "bound", "advice")
                and not isinstance(r.get("evidence"), dict) and isinstance(r.get("review"), dict)]
-    return reviews[-1]
+    review = reviews[-1]
+    # The workspace captures run in the background, off the deadline path; wait for them, then merge them in.
+    deadline = time.time() + 20
+    while wait_captures and len(captures(client, sid, review["run"])) < 2 and time.time() < deadline:
+        time.sleep(0.05)
+    review = dict(review, review={**review["review"], **captures(client, sid, review["run"])})
+    return review
 
 
 def test_review_a_changed_to_b_then_sealing_old_receipt_is_diverged_not_current(endpoint, tmp_path):
@@ -517,7 +535,9 @@ def test_unchanged_project_binds_review_time_state_and_report_separates_review_a
     status = run(endpoint, "status", {})["evidence"]
     assert status["stale"]["stale"] is False and status["stale"]["diverged_from_review"] is False
     text = preview_markdown(endpoint)
-    assert "## Review-time inputs" in text and "## Seal-time project state" in text
+    assert "## Text actually reviewed (submitted to the model)" in text
+    assert "## Workspace state observed by the host around the review" in text
+    assert "## Seal-time project state" in text
     assert "Review binding: **matches_review**" in text and "Approval policy (fail closed)" in text
     assert run(endpoint, "approve", {"decision": "approved"})["outcome"] == "FINISHED"
 
@@ -534,6 +554,8 @@ def test_review_receipt_without_snapshot_cannot_be_verified(endpoint, tmp_path):
         if isinstance(r, dict) and r.get("run") == review["run"]:
             r["review"].pop("snapshot", None)
             r["review"].pop("snapshot_end", None)
+    for f in (client.hub.controller(sid).dir / "delivery-guard-evidence").glob(f"workspace-{review['run']}-*.json"):
+        f.unlink()  # the background captures are gone too
         lines.append(json.dumps(e))
     path.write_text("\n".join(lines) + "\n", "utf-8")
     sealed = run(endpoint, "seal", {"review": review["run"]})
@@ -733,7 +755,8 @@ def test_drawer_before_first_seal_lists_bindable_reviews(endpoint, chrome_binary
                   " s.value = " + json.dumps(review["run"]) + ";"
                   " document.querySelector('#dg-evidence-panel .dg-ev-form').requestSubmit(); return true; })()")
         page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-review-time'))")
-        assert "Review-time inputs" in page.eval("document.getElementById('dg-evidence-panel').textContent")
+        shown = page.eval("document.getElementById('dg-evidence-panel').textContent")
+        assert "Text actually reviewed" in shown and "Workspace state observed by the host" in shown
     finally:
         page.close()
 
@@ -798,5 +821,157 @@ def test_drawer_save_refuses_changed_report_and_shows_a_fresh_preview(endpoint, 
         files = list(folder.glob("*.md"))
         assert files, page.eval("document.querySelector('.dg-ev-status').textContent")
         assert len(files) == 1 and "Human decision: **rejected**" in files[0].read_text("utf-8")
+    finally:
+        page.close()
+
+
+# ---- third review: deadline isolation, drawer selection identity ----------------------------------------------------
+
+def test_slow_workspace_capture_cannot_delay_timer_arming_or_the_timeout_receipt(endpoint, tmp_path, monkeypatch):
+    import threading
+    import time
+    from freehand import delivery_guard_evidence as evidence
+    from freehand import delivery_guard_web as web
+    from repl_driver import wait_until
+    client, sid, send, provider, entered, release = endpoint
+    project(endpoint, tmp_path)
+    gate = threading.Event()
+    real = evidence.workspace_snapshot
+
+    def stalled(cwd):
+        if threading.current_thread().name.startswith("freehand-dg-workspace-"):
+            gate.wait(60)                   # a review-time workspace scan far longer than the deadline
+        return real(cwd)                    # sealing itself scans later; that is not on the deadline path
+    monkeypatch.setattr(evidence, "workspace_snapshot", stalled)
+    armed = []
+    real_arm = web.Review.arm
+
+    def spy_arm(self):
+        armed.append(time.monotonic())
+        return real_arm(self)
+    monkeypatch.setattr(web.Review, "arm", spy_arm)
+    try:
+        provider.script = provider.script[2:]   # the slow provider answer
+        started = time.monotonic()
+        assert send("DG/1 invoke=adadp-delivery-guard mode=review wall=1s calls=1 tools=0 agents=0\nOnly this.")[0] == 200
+        assert armed and armed[0] - started < 0.8, "timer arming waited for the workspace scan"
+        receipt = terminal(client, sid, "TIMEOUT")
+        elapsed = time.monotonic() - started
+        assert elapsed < 4, f"the visible timeout receipt was delayed by the workspace scan ({elapsed:.1f}s)"
+        assert receipt["cancel"] == "requested"
+        c = client.hub.controller(sid)
+        reviews = [r for r in all_receipts(client, sid) if isinstance(r.get("review"), dict)]
+        run_id = reviews[-1]["run"]
+    finally:
+        release.set()
+        gate_done = False
+    wait_until(lambda: not client.hub.controller(sid).busy, what="review idle")
+    reviews = [r for r in all_receipts(client, sid) if isinstance(r.get("review"), dict)]
+    assert "snapshot" not in reviews[-1]["review"]          # the receipt itself never waits for a capture
+    try:
+        # Sealing while the captures are unfinished: unverified binding, never current.
+        endpoint[3].requests.clear()
+        sealed = run(endpoint, "seal", {"review": run_id})
+        b = sealed["evidence"]["review_binding"]
+        assert b["status"] == "unverified", b
+        assert sealed["evidence"]["incomplete"]["incomplete"] is True
+        refused = run(endpoint, "approve", {"decision": "approved"})
+        assert refused["outcome"] == "HOLD"
+    finally:
+        gate.set()
+
+
+def test_unfinished_end_capture_is_unverified_binding(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    project(endpoint, tmp_path)
+    review = review_receipt(endpoint)
+    end = client.hub.controller(sid).dir / "delivery-guard-evidence" / f"workspace-{review['run']}-end.json"
+    assert end.exists()
+    end.unlink()
+    sealed = run(endpoint, "seal", {"review": review["run"]})
+    b = sealed["evidence"]["review_binding"]
+    assert b["status"] == "unverified" and b["review_end"] is None
+    assert any("end of the review" in x for x in b["incomplete_reasons"])
+
+
+def test_workspace_capture_never_runs_under_the_controller_lock(endpoint, tmp_path, monkeypatch):
+    import threading
+    from freehand import delivery_guard_evidence as evidence
+    project(endpoint, tmp_path)
+    client, sid = endpoint[0], endpoint[1]
+    c = client.hub.controller(sid)
+    seen = []
+    real = evidence.workspace_snapshot
+
+    def check(cwd):
+        owned = getattr(c.lock, "_is_owned", lambda: False)()
+        seen.append((threading.current_thread().name, owned))
+        return real(cwd)
+    monkeypatch.setattr(evidence, "workspace_snapshot", check)
+    review_receipt(endpoint)
+    assert seen, "no background capture ran"
+    assert all(name.startswith("freehand-dg-workspace-") and not owned for name, owned in seen), seen
+
+
+DELAY_STATUS_FOR_SEAL = r"""
+window.dgHoldSeal = null; window.dgHeld = [];
+if (!window.dgOrigFetch2) {
+  window.dgOrigFetch2 = window.fetch;
+  window.fetch = (url, init) => {
+    const p = window.dgOrigFetch2(url, init);
+    let body = null;
+    try { body = init && init.body ? JSON.parse(init.body) : null; } catch (e) { body = null; }
+    if (window.dgHoldSeal && String(url).endsWith('/api/delivery-evidence') && body && body.action === 'status'
+        && body.body && body.body.seal === window.dgHoldSeal) {
+      window.dgHoldSeal = null;
+      return new Promise((resolve) => { window.dgHeld.push(() => resolve(p)); });
+    }
+    return p;
+  };
+}
+true"""
+
+
+def test_drawer_overlapping_status_after_switching_seals_cannot_replace_the_selection(endpoint, chrome_binary, tmp_path):
+    import time
+    project(endpoint, tmp_path)
+    sid = endpoint[1]
+    first = drawer_api(endpoint, sid, "seal", {"requirement": "Seal A requirement."})["receipt"]["run"]
+    second = drawer_api(endpoint, sid, "seal", {"requirement": "Seal B requirement."})["receipt"]["run"]
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        click_view(page, first)
+        page.wait_for("(" + shown_seal_expr() + ") === " + json.dumps(first))
+        page.eval(DELAY_STATUS_FOR_SEAL)
+        # a status refresh for seal A is held back
+        page.eval("window.dgHoldSeal = " + json.dumps(first) + "; true")
+        click_text(page, "↻ Check current state")
+        page.wait_for("window.dgHeld.length === 1")
+        # meanwhile the user selects seal B in the same conversation
+        click_view(page, second)
+        page.wait_for("(" + shown_seal_expr() + ") === " + json.dumps(second))
+        page.eval("window.dgHeld.splice(0).forEach((f) => f()); true")   # A's delayed status arrives now
+        time.sleep(1.5)
+        assert shown_seal(page) == second, "a delayed status for the previously selected seal replaced the selection"
+        assert "Seal B requirement." in panel_text(page) and "Seal A requirement." not in panel_text(page)
+    finally:
+        page.close()
+
+
+def test_drawer_unsealed_older_review_shows_no_seal_and_preselects_that_review(endpoint, chrome_binary, tmp_path):
+    project(endpoint, tmp_path)
+    sid = endpoint[1]
+    older = review_receipt(endpoint)
+    later = drawer_api(endpoint, sid, "seal", {"requirement": "Later unrelated seal."})["receipt"]["run"]
+    page = open_page(endpoint, chrome_binary, sid)
+    try:
+        click_view(page, older["run"])
+        page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-no-seal'))")
+        text = panel_text(page)
+        assert "No seal for this review" in text
+        assert "Later unrelated seal." not in text
+        assert shown_seal(page) is None and later
+        selected = page.eval("document.querySelector('#dg-evidence-panel .dg-ev-form select')?.value")
+        assert selected == older["run"], selected
     finally:
         page.close()

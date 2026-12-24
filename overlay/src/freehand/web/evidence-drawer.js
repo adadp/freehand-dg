@@ -20,7 +20,21 @@
   // Isolation: every request and dialog is tied to the conversation (session) and a generation counter. A response or
   // confirmation that arrives after the conversation changed, or after the drawer moved to another seal, is dropped.
   const state = { open: false, seal: null, data: null, reviews: [], seals: [], reason: "", form: false, busy: false,
-    session: null, generation: 0, dialogs: new Set() };
+    session: null, generation: 0, dialogs: new Set(), noSealReview: null, preselect: null };
+
+  // A selection change (another seal, or a review receipt) inside the same conversation also starts a new generation
+  // and clears what is displayed, so an older status response for the previous selection can never replace it.
+  function newSelection() {
+    state.generation += 1;
+    state.data = null;
+    state.reason = "";
+    state.form = false;
+    state.noSealReview = null;
+    state.preselect = null;
+    status.textContent = "";
+    for (const d of state.dialogs) { try { d.close(); } catch { /* already closed */ } }
+    state.dialogs.clear();
+  }
 
   const panel = make("aside", "dg-ev-panel");
   panel.id = "dg-evidence-panel";
@@ -57,6 +71,8 @@
     state.seals = [];
     state.reason = "";
     state.form = false;
+    state.noSealReview = null;
+    state.preselect = null;
     status.textContent = "";
     for (const d of state.dialogs) { try { d.close(); } catch { /* already closed */ } }
     state.dialogs.clear();
@@ -95,10 +111,17 @@
       const r = got.receipt || {};
       state.reason = r.reason || "";
       status.textContent = r.reason || (r.outcome === "HOLD" ? "Held." : "");
-      if (r.evidence && r.evidence.action === "seal" && r.outcome === "FINISHED") state.seal = r.run;
+      let rt = t;
+      if (r.evidence && r.evidence.action === "seal" && r.outcome === "FINISHED") {
+        state.generation += 1;                  // the new seal becomes the selection
+        state.seal = r.run;
+        state.noSealReview = null;
+        state.preselect = null;
+        rt = { session: state.session, generation: state.generation };
+      }
       if (after) await after(got);
-      if (!current(t)) return null;
-      await refresh(false, t);
+      if (!current(rt)) return null;
+      await refresh(false, rt);
       return got;
     } catch (e) {
       if (current(t)) status.textContent = e.message || String(e);
@@ -117,6 +140,10 @@
 
   async function refresh(redraw = true, t = ticket()) {
     if (!t.session) { state.data = null; if (redraw) draw(); return; }
+    if (state.noSealReview) {                 // an unsealed review: never fall back to the latest unrelated seal
+      await showNoSeal(state.noSealReview, t, redraw);
+      return;
+    }
     try {
       const got = await call("status", state.seal ? { seal: state.seal } : {}, t.session);
       if (!current(t)) return;                // a delayed status for another conversation or generation
@@ -134,6 +161,27 @@
     if (redraw) draw();
   }
 
+  async function showNoSeal(review, t, redraw = true) {
+    try {
+      const got = await call("status", {}, t.session);
+      if (!current(t)) return;
+      takeLists((got.receipt || {}).evidence);
+    } catch { /* the review list is optional */ }
+    if (!current(t)) return;
+    const bound = (state.seals || []).filter((x) => x.review === review);
+    if (bound.length) {                       // a seal for this review appeared meanwhile
+      state.noSealReview = null;
+      state.seal = bound[bound.length - 1].run;
+      await refresh(redraw, ticket());
+      return;
+    }
+    state.data = null;
+    state.form = true;
+    state.preselect = review;
+    state.reason = "No seal for this review";
+    if (redraw) draw();
+  }
+
   // Which seal a receipt's "View evidence" opens: its own seal, the seal a later evidence receipt refers to, or, for a
   // review receipt, the latest seal bound to that review (never simply the latest seal of the conversation).
   async function sealForReceipt(run, t) {
@@ -141,7 +189,7 @@
     const ev = node ? node.querySelector(".dg-evidence") : null;
     if (ev) {
       const ref = ev.querySelector(".dg-evidence-seal bdi");
-      return ref && ref.textContent.trim() ? ref.textContent.trim() : run;
+      return { seal: ref && ref.textContent.trim() ? ref.textContent.trim() : run, review: null };
     }
     let seals = state.seals;
     try {
@@ -152,13 +200,20 @@
       if (e && Array.isArray(e.seals)) seals = e.seals;
     } catch { /* no seal yet */ }
     const bound = seals.filter((x) => x.review === run);
-    return bound.length ? bound[bound.length - 1].run : null;
+    if (bound.length) return { seal: bound[bound.length - 1].run, review: null };
+    if ((state.reviews || []).some((x) => x.run === run)) return { seal: null, review: run };
+    // Not an evidence receipt and not a known review receipt: show the conversation's latest seal as before.
+    return { seal: null, review: null };
   }
 
-  function setOpen(open, seal) {
+  function setOpen(open, seal, review) {
     syncSession();
     state.open = open;
-    if (seal !== undefined) state.seal = seal;
+    if (seal !== undefined || review) {
+      newSelection();
+      state.seal = seal || null;
+      state.noSealReview = review || null;
+    }
     panel.hidden = !open;
     document.getElementById("app").classList.toggle("dg-evidence-open", open);
     headerButton.setAttribute("aria-expanded", String(open));
@@ -173,11 +228,16 @@
     const run = node.dataset.dgRun;
     const row = make("div", "dg-ev-receipt-row");
     row.append(button("View evidence →", "dg-ev-view", async () => {
-      const t = ticket();
-      state.form = false;
-      const seal = await sealForReceipt(run, t);
-      if (!current(t)) return;
-      setOpen(true, seal || null);
+      syncSession();
+      newSelection();                           // this click selects a receipt: older requests become stale now
+      state.seal = null;
+      if (state.open) draw();                   // clear the previously shown seal immediately
+      const t = { session: state.session, generation: state.generation };
+      const target = await sealForReceipt(run, t);
+      if (!current(t) || target === undefined) return;
+      if (target.review) setOpen(true, null, target.review);
+      else if (target.seal) setOpen(true, target.seal);
+      else setOpen(true, null);
     }));
     card.append(row);
   }
@@ -245,8 +305,9 @@
     body.replaceChildren();
     const d = state.data;
     if (state.form || !d) {
+      if (!d && state.noSealReview) body.append(make("p", "dg-ev-no-seal", "No seal for this review"));
       body.append(sealForm());
-      if (!d && state.reason) body.append(make("p", "dg-ev-muted", state.reason));
+      if (!d && state.reason && !state.noSealReview) body.append(make("p", "dg-ev-muted", state.reason));
       return;
     }
     const stale = d.stale || {};
@@ -291,12 +352,18 @@
       b.append(id);
       inputs.append(b);
       const rb = d.review_binding;
+      const txt = make("div", "dg-ev-review-text");
+      txt.append(make("strong", "", "Text actually reviewed"), make("span", "", ": "),
+        make("span", "dg-ev-mono", (d.review.review_input_sha256 || d.fingerprints?.review_input || "").slice(0, 12)),
+        make("span", "", " · "), make("span", "", "the exact review input submitted to the model"));
+      inputs.append(txt);
       const rt = make("div", "dg-ev-review-time");
-      rt.append(make("strong", "", "Review-time inputs"), make("span", "", ": "));
+      rt.append(make("strong", "", "Workspace state observed by the host"), make("span", "", ": "));
       if (rb && rb.review_time) {
         rt.append(make("span", "dg-ev-mono", rb.review_time.commit ? rb.review_time.commit.slice(0, 7) : "no commit"),
-          make("span", "", " · "), make("span", "", "recorded when the review started"));
-      } else rt.append(make("span", "", "no review-time project snapshot"));
+          make("span", "", " · "), make("span", "", "captured in the background around the review; not proof of what the model read"));
+        if (!rb.review_end) rt.append(make("span", "", " · "), make("span", "", "end-of-review capture unavailable: binding unverified"));
+      } else rt.append(make("span", "", "no host-observed workspace state from the review: binding unverified"));
       const st = make("div", "dg-ev-seal-time");
       st.append(make("strong", "", "Seal-time project state"), make("span", "", ": "),
         make("span", "dg-ev-mono", (d.reviewed?.commit || "no commit").slice(0, 7)), make("span", "", " · "),
@@ -452,6 +519,13 @@
         op.value = r.run;
         select.append(op);
       }
+      if (state.preselect && reviews.some((r) => r.run === state.preselect)) select.value = state.preselect;
+      else if (state.preselect) {
+        const op = make("option", "", state.preselect.slice(0, 8));
+        op.value = state.preselect;
+        select.append(op);
+        select.value = state.preselect;
+      }
       l.append(select);
       box.append(l);
     }
@@ -476,6 +550,8 @@
       if (!payload.requirement && !payload.review) { status.textContent = "Enter the requirement."; return; }
       state.form = false;
       state.seal = null;
+      state.noSealReview = null;
+      state.preselect = null;
       act("seal", payload);
     });
     return box;

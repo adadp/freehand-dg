@@ -284,6 +284,44 @@ def workspace_snapshot(cwd) -> dict:
     return snap
 
 
+
+def capture_path(directory, run, phase) -> Path:
+    """Sidecar file of a background workspace capture (phase: start or end) of one review run."""
+    return Path(directory) / EXPORT_DIR / ("workspace-" + str(run) + "-" + phase + ".json")
+
+
+def save_capture(directory, run, phase, snap) -> None:
+    """Record a finished background capture atomically. Never touches the journal or the controller lock."""
+    path = capture_path(directory, run, phase)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + "." + str(os.getpid()) + ".tmp")
+    tmp.write_text(json.dumps(snap, ensure_ascii=False), "utf-8")
+    os.replace(tmp, path)
+
+
+def load_capture(directory, run, phase):
+    try:
+        data = json.loads(capture_path(directory, run, phase).read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def review_captures(directory, receipt: dict, review: dict) -> dict:
+    """The review receipt's review dict with host-observed workspace captures filled in from the background
+    capture sidecars when the receipt itself does not carry them. Missing captures stay missing (unverified)."""
+    out = dict(review)
+    run = receipt.get("run")
+    if not isinstance(run, str) or not RUN.fullmatch(run):
+        return out
+    for key, phase in (("snapshot", "start"), ("snapshot_end", "end")):
+        if not isinstance(out.get(key), dict):
+            got = load_capture(directory, run, phase)
+            if got is not None:
+                out[key] = got
+    return out
+
+
 def snapshot_summary(snap) -> dict:
     """The snapshot without its per-file map (kept small for receipts and reports)."""
     return {k: v for k, v in snap.items() if k != "files"}
@@ -776,6 +814,7 @@ def run(action: str, body: str, *, directory, cwd):
         bound = None
         if "review" in v:
             receipt, review = find_review(directory, v["review"])
+            review = review_captures(directory, receipt, review)
             bound = {"receipt_id": receipt["run"], "mode": receipt.get("mode"),
                      "host_review_outcome": receipt.get("outcome"),
                      "review_input": review["input"], "review_input_sha256": review["input_sha256"],
@@ -806,8 +845,10 @@ def run(action: str, body: str, *, directory, cwd):
             host_outcome = bound["host_review_outcome"] or "UNKNOWN"
             seal_time = workspace_snapshot(cwd)
             review_time = review.get("snapshot")
+            end = review.get("snapshot_end")
             binding = {"review_time_snapshot": isinstance(review_time, dict),
                        "review_time": snapshot_summary(review_time) if isinstance(review_time, dict) else None,
+                       "review_end": snapshot_summary(end) if isinstance(end, dict) else None,
                        "seal_time": {**snapshot_summary(seal_time), "files": reviewed["files"]},
                        "diverged_from_review": False, "reasons": [], "incomplete_reasons": []}
             if not isinstance(review_time, dict):
@@ -817,12 +858,15 @@ def run(action: str, body: str, *, directory, cwd):
                     "what the review covered")
             else:
                 reasons = compare_snapshots(review_time, seal_time, reviewed["files"])
-                end = review.get("snapshot_end")
                 if isinstance(end, dict):
                     for x in compare_snapshots(review_time, end):
                         reasons.append(x.replace("between the review and the seal", "while the review ran"))
                 bad = list(review_time.get("incomplete") or []) + list(seal_time.get("incomplete") or []) \
                     + (list(end.get("incomplete") or []) if isinstance(end, dict) else [])
+                if not isinstance(end, dict):
+                    # The end-of-review capture is unavailable or had not finished: the binding is unverified.
+                    bad.append("the workspace state observed by the host at the end of the review is unavailable or "
+                               "was not finished, so changes while the review ran cannot be ruled out")
                 binding["incomplete_reasons"].extend("Review-time binding: " + x for x in bad)
                 if reasons or bad:
                     binding["diverged_from_review"] = bool(reasons)
@@ -882,7 +926,7 @@ def run(action: str, body: str, *, directory, cwd):
     v = parse_body(body.strip() or "{}", allowed, required)
     def bindable_reviews():
         return [{"run": r["run"], "mode": r.get("mode"), "outcome": r.get("outcome"),
-                 "review_time_snapshot": isinstance(r["review"].get("snapshot"), dict)}
+                 "review_time_snapshot": isinstance(review_captures(directory, r, r["review"]).get("snapshot"), dict)}
                 for r in host_receipts(directory)
                 if r.get("mode") in REVIEW_MODES and not isinstance(r.get("evidence"), dict)
                 and isinstance(r.get("review"), dict)][-20:]
@@ -1104,8 +1148,13 @@ def run(action: str, body: str, *, directory, cwd):
         lines += ["- Bound review receipt: " + '`' + md(bound.get("receipt_id")) + '`' + " (host review outcome **"
                   + md(bound.get("host_review_outcome")) + "**)",
                   "- Review input SHA-256: " + '`' + md(bound.get("review_input_sha256")) + '`']
-        lines += ["", "## Review-time inputs (what the review receipt recorded)", ""]
+        lines += ["", "## Text actually reviewed (submitted to the model)", "",
+                  "- Review input SHA-256: " + '`' + md(bound.get("review_input_sha256")) + '`',
+                  "- This is the exact review input recorded on the review receipt. The workspace state below was "
+                  "observed separately by the host and is not proof of what the model read.",
+                  "", "## Workspace state observed by the host around the review (background capture)", ""]
         rt = (binding or {}).get("review_time")
+        end = (binding or {}).get("review_end")
         if isinstance(rt, dict):
             lines += ["- Review-time commit: " + ('`' + rt["commit"] + '`' if rt.get("commit") else "none"),
                       "- Review-time working tree SHA-256: " + ('`' + rt["changes_sha256"] + '`'
@@ -1114,9 +1163,16 @@ def run(action: str, body: str, *, directory, cwd):
                                                               if rt.get("files_sha256") else "unavailable")
                       + " (" + str(rt.get("files_count", 0)) + " files)"]
         else:
-            lines.append("- No review-time project snapshot was recorded on that review receipt.")
-        lines += ["- Review input SHA-256: " + '`' + md(bound.get("review_input_sha256")) + '`',
-                  "", "## Seal-time project state (captured later, when the evidence was sealed)", "",
+            lines.append("- No host-observed workspace state from the start of the review is available "
+                         "(unavailable or not finished): the review binding is unverified.")
+        if isinstance(end, dict):
+            lines.append("- Workspace state observed at the end of the review: commit "
+                         + ('`' + end["commit"] + '`' if end.get("commit") else "none") + ", project files SHA-256 "
+                         + ('`' + end["files_sha256"] + '`' if end.get("files_sha256") else "unavailable"))
+        else:
+            lines.append("- No host-observed workspace state from the end of the review is available "
+                         "(unavailable or not finished): the review binding is unverified.")
+        lines += ["", "## Seal-time project state (captured later, when the evidence was sealed)", "",
                   "- Seal-time commit: " + ('`' + commit + '`' if commit else "none"),
                   "- Seal-time working tree SHA-256: " + ('`' + seal_ev["reviewed"]["changes_sha256"] + '`'
                                                        if seal_ev["reviewed"].get("changes_sha256") else "unavailable")]

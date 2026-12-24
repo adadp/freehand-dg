@@ -677,21 +677,42 @@ class Review:
         self.local_context = None
         self.local_prior = None
         self.local_result = None
-        self.review_snapshot = None
-        if p.kind in ("REVIEW", "BOUND", "ADVICE"):
-            # Review time: capture the project state before the review runs, so evidence=seal can later tell whether
-            # the project changed between the review and the seal.
-            try:
-                from freehand import delivery_guard_evidence as evidence
-                self.review_snapshot = evidence.workspace_snapshot(c.cwd)
-            except Exception:  # never block a review; the seal then reports the binding as unverified
-                self.review_snapshot = {"incomplete": ["project state could not be captured at review time"]}
+        # Workspace capture never runs here: the constructor runs under the controller lock before the timer is
+        # armed, and a slow workspace scan must not delay the Delivery Guard deadline. See capture().
+        self.capture_started = set()
+        self.captures_enabled = p.kind in ("REVIEW", "BOUND", "ADVICE")
 
     def arm(self):
         delay = max(0, (self.run.deadline - self.run.clock()) / 1_000_000_000)
         self.timer = threading.Timer(delay, self.expire)
         self.timer.daemon = True
         self.timer.start()
+
+    def capture(self, phase):
+        """Observe the workspace state in the background (phase "start" after the timer is armed, "end" after the
+        receipt is visible). The scan runs on its own daemon thread and writes a sidecar file; it never takes the
+        controller lock and never delays arming, cancellation or the receipt. A capture that fails, or has not
+        finished when evidence is sealed, leaves the review binding unverified."""
+        if not self.captures_enabled or phase in self.capture_started:
+            return
+        self.capture_started.add(phase)
+        directory, cwd, run = self.c.dir, self.c.cwd, self.run.id
+
+        def scan():
+            try:
+                from freehand import delivery_guard_evidence as evidence
+                try:
+                    snap = evidence.workspace_snapshot(cwd)
+                except Exception:
+                    snap = {"incomplete": ["project state could not be captured by the host"]}
+                evidence.save_capture(directory, run, phase, snap)
+            except Exception:
+                pass  # no sidecar: the seal reports the binding as unverified
+
+        try:
+            threading.Thread(target=scan, name="freehand-dg-workspace-" + phase, daemon=True).start()
+        except RuntimeError:
+            pass
 
     def expire(self):
         if not self.stop("TIMEOUT"):
@@ -726,13 +747,8 @@ class Review:
                 r["review"] = {"input": self.p.body,
                                "input_sha256": hashlib.sha256(self.p.body.encode("utf-8")).hexdigest(),
                                "requirement": self.p.body}
-                if self.review_snapshot is not None:
-                    r["review"]["snapshot"] = self.review_snapshot
-                    try:
-                        from freehand import delivery_guard_evidence as evidence
-                        r["review"]["snapshot_end"] = evidence.workspace_snapshot(c.cwd)
-                    except Exception:
-                        r["review"]["snapshot_end"] = {"incomplete": ["project state could not be captured"]}
+                # No workspace scan under the controller lock: host-observed workspace state is captured in the
+                # background (capture()) and kept apart from the exact review input recorded above.
             c.stopping = waiting
             self.receipt = r
             if self.timer:
@@ -850,6 +866,7 @@ class Review:
                 failed.update(outcome="ERROR", reason="The reply was not saved.")
             self.event(failed, update=waiting)
             return
+        self.capture("end")  # after the receipt is journaled and, for a timeout, after the visible timeout receipt
         if waiting:
             elapsed = (self.run.clock() - self.run.received_ns) // 1_000_000
             finished = {**r, "local_cleanup": "finished", "cleanup_elapsed_ms": elapsed}
@@ -953,6 +970,7 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding
         c.emit({"type": "dg_state"})
     try:
         review.arm()
+        review.capture("start")
         c.worker.start()
     except (RuntimeError, OSError):
         review.stop("ERROR", "Could not start the review worker.")
