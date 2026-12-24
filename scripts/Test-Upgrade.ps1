@@ -35,6 +35,14 @@ function InstalledDir() {
   return $app.DirectoryName
 }
 
+function NotesText([string] $Dir) {
+  $notes = Join-Path $Dir "resources\app\desktop\windows\whatsnew\releases.json"
+  $asar = Join-Path $Dir "resources\app.asar"
+  if (Test-Path $notes) { return [IO.File]::ReadAllText($notes) }
+  if (Test-Path $asar) { return [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($asar)) }
+  throw "Neither resources\app.asar nor resources\app was found in $Dir"
+}
+
 Write-Host "==> Silent install of the previous release: $PreviousInstaller"
 $code = WaitProcess $PreviousInstaller @("/S", "/currentuser") 300
 if ($code -ne 0) { throw "Previous installer exited with $code" }
@@ -42,6 +50,7 @@ $dir = InstalledDir
 $before = (& (Join-Path $dir "resources\freehand\freehand.exe") --version | Out-String).Trim()
 Write-Host "Installed previous version in ${dir}: $before"
 if ($before -match [regex]::Escape($Version)) { throw "The previous install already reports $Version" }
+if ((NotesText $dir).Contains('"' + $Version + '"')) { throw "The previous install already contains the $Version What's new notes" }
 
 Write-Host "==> Silent upgrade with the renamed Setup: $Installer"
 if ((Split-Path $Installer -Leaf) -cne "Freehand-DG-Windows-$Version-x64-Setup.exe") { throw "Unexpected Setup file name: $Installer" }
@@ -51,8 +60,10 @@ $dir2 = InstalledDir
 if ($dir2 -ne $dir) { throw "The upgrade installed to $dir2 instead of the existing folder $dir" }
 $cli = Join-Path $dir2 "resources\freehand\freehand.exe"
 $after = (& $cli --version | Out-String).Trim()
-Write-Host "After upgrade: $after"
-if ($after -notmatch [regex]::Escape($Version)) { throw "The upgraded app reports '$after', expected $Version" }
+Write-Host "After upgrade: $after (the command-line tool reports the upstream version)"
+# The port version is in the What's new notes packaged with the desktop app.
+if (-not (NotesText $dir2).Contains('"' + $Version + '"')) { throw "The upgraded app does not contain the $Version What's new notes" }
+Write-Host "Upgraded app contains the $Version What's new notes"
 $copies = @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue)
 if ($copies.Count -ne 1) { throw "Expected one installed copy after the upgrade, found $($copies.Count)" }
 
