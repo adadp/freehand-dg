@@ -86,10 +86,10 @@ def text_field(value, name, *, limit=MAX_TEXT, allow_empty=True) -> str:
 
 def _git(cwd: Path, *args: str):
     env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    try:
+    from freehand.runtime import oscompat
+    try:  # oscompat.hidden(): no console window flashes on Windows
         done = subprocess.run(["git", "--no-optional-locks", "-C", str(cwd), *args], capture_output=True, timeout=20,
-                              env=env, creationflags=flags, stdin=subprocess.DEVNULL)
+                              env=env, stdin=subprocess.DEVNULL, **oscompat.hidden())
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout if done.returncode == 0 else None
