@@ -11,7 +11,22 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
-**Featuring Delivery Guard by ADADP**
+<p align="center">
+  <strong>Featuring Delivery Guard by ADADP</strong><br>
+  <strong>Give your AI agents a free hand. Keep the final say.</strong>
+</p>
+
+<p align="center">
+  Freehand DG gives your AI agents a free hand while helping developers track what was submitted for review, what changed, and what still requires human approval.
+</p>
+
+<p align="center">
+  <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
+  <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
+  <a href="#install">Installation and verification</a> ·
+  <a href="https://freehand.adadp.com/">Website</a> ·
+  <a href="https://github.com/adadp/freehand-dg/issues">Report an issue</a>
+</p>
 
 Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 without WSL. Use the desktop app, browser or CLI. The interface supports English and right-to-left Hebrew.
 
@@ -22,8 +37,6 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 w
 > You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.3.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
 >
 > Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
-
-[Download for Windows x64](https://github.com/adadp/freehand-dg/releases/latest) · [Installation and verification](#install) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
 ## Get a second opinion on a diff without giving the reviewer a shell
 
@@ -49,7 +62,36 @@ The receipt shows which limits applied and what ran. A finished review can still
 
 [User manual](docs/FREEHAND-MANUAL.md#delivery-guard-030) · [Delivery Guard guide](docs/DELIVERY-GUARD.md)
 
-**Contents** · [Delivery Guard review](#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+**Contents** · [Delivery Guard review](#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell) · [Screenshots](#screenshots) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
+
+## Screenshots
+
+These examples show an earlier Windows build. The current icon, name and controls may differ.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Earlier Windows build, main screen in the Dark theme"></a><br>
+      <sub>Dark</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Earlier Windows build, main screen in the Light theme"></a><br>
+      <sub>Light</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Earlier Windows build, main screen in the CAB Parchment theme"></a><br>
+      <sub>CAB Parchment</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Earlier Windows build, main screen in the Omarchy (Tokyo Night) theme"></a><br>
+      <sub>Omarchy (Tokyo Night)</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>The main screen in the four themes (Settings → Appearance → Theme; <b>System</b> follows Windows, light or dark). Click a picture for the full size.</sub></p>
 
 ## Install
 
@@ -153,35 +195,6 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
   - The CI smoke test watches two ordinary starts of the installed app and fails if any console window appears.
 - **The model picker no longer lists the same models twice.** Upstream shows each saved connection as a group. A legacy "OpenAI" connection with no API key falls back to the ChatGPT sign-in, so it listed the same models as the "ChatGPT" connection. A connection that reaches the same service with the same credentials and models as the default one is no longer shown as a group.
 - **Dropdown lists in Settings are readable in dark and light themes.** The options get the theme's opaque colours. Windows painted the open list white, behind the dark theme's light text.
-
-## Screenshots
-
-These examples show an earlier Windows build. The current icon, name and controls may differ.
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Earlier Windows build, main screen in the Dark theme"></a><br>
-      <sub>Dark</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Earlier Windows build, main screen in the Light theme"></a><br>
-      <sub>Light</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Earlier Windows build, main screen in the CAB Parchment theme"></a><br>
-      <sub>CAB Parchment</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Earlier Windows build, main screen in the Omarchy (Tokyo Night) theme"></a><br>
-      <sub>Omarchy (Tokyo Night)</sub>
-    </td>
-  </tr>
-</table>
-
-<p align="center"><sub>The main screen in the four themes (Settings → Appearance → Theme; <b>System</b> follows Windows, light or dark). Click a picture for the full size.</sub></p>
 
 ## Updates
 
