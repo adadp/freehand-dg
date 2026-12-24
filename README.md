@@ -26,6 +26,7 @@
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
   <a href="#install">Installation and verification</a> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="https://freehand.adadp.com/">Website</a> ·
   <a href="https://github.com/adadp/freehand-dg/issues">Report an issue</a>
@@ -179,6 +180,17 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
   - The CI smoke test watches two ordinary starts of the installed app and fails if any console window appears.
 - **The model picker no longer lists the same models twice.** Upstream shows each saved connection as a group. A legacy "OpenAI" connection with no API key falls back to the ChatGPT sign-in, so it listed the same models as the "ChatGPT" connection. A connection that reaches the same service with the same credentials and models as the default one is no longer shown as a group.
 - **Dropdown lists in Settings are readable in dark and light themes.** The options get the theme's opaque colours. Windows painted the open list white, behind the dark theme's light text.
+
+## Architecture
+
+Regular chat can use tools and project context. Delivery Guard Review runs with the text and limits you specify, plus fixed host instructions. A finished review leaves acceptance on hold. You can seal the evidence locally and check that it still matches the target before deciding whether to approve.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/freehand-architecture-en-dark.png">
+  <img src="docs/assets/freehand-architecture-en-light.png" alt="Freehand DG architecture showing regular chat, optional review, the host receipt, local evidence checks and the final human decision." width="100%">
+</picture>
+
+Full-size diagram · [Light](docs/assets/freehand-architecture-en-light.png) · [Dark](docs/assets/freehand-architecture-en-dark.png)
 
 ## Screenshots
 
