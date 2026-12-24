@@ -25,6 +25,7 @@
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
   <a href="#install">Installation and verification</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="https://freehand.adadp.com/">Website</a> ·
   <a href="https://github.com/adadp/freehand-dg/issues">Report an issue</a>
 </p>
@@ -170,32 +171,39 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 
 ## Screenshots
 
-These examples show an earlier Windows build. The current icon, name and controls may differ.
+[![Freehand DG for Windows in Light, Dark, CAB Parchment and Omarchy (Tokyo Night)](docs/assets/freehand-social-preview.jpg)](docs/assets/freehand-social-preview.jpg)
+
+Choose a theme in **Settings → Appearance → Theme**. Select **System** to follow the Windows light or dark setting.
+
+<details>
+<summary>View individual screenshots</summary>
+
+Select a screenshot to open it at full size.
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Earlier Windows build, main screen in the Dark theme"></a><br>
+      <a href="docs/assets/freehand-dark.png"><img src="docs/assets/freehand-dark.png" alt="Freehand DG new conversation with Delivery Guard in the Dark theme"></a><br>
       <sub>Dark</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Earlier Windows build, main screen in the Light theme"></a><br>
+      <a href="docs/assets/freehand-light.png"><img src="docs/assets/freehand-light.png" alt="Freehand DG new conversation with Delivery Guard in the Light theme"></a><br>
       <sub>Light</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Earlier Windows build, main screen in the CAB Parchment theme"></a><br>
+      <a href="docs/assets/freehand-cab-parchment.png"><img src="docs/assets/freehand-cab-parchment.png" alt="Freehand DG new conversation with Delivery Guard in the CAB Parchment theme"></a><br>
       <sub>CAB Parchment</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Earlier Windows build, main screen in the Omarchy (Tokyo Night) theme"></a><br>
+      <a href="docs/assets/freehand-omarchy.png"><img src="docs/assets/freehand-omarchy.png" alt="Freehand DG new conversation with Delivery Guard in the Omarchy (Tokyo Night) theme"></a><br>
       <sub>Omarchy (Tokyo Night)</sub>
     </td>
   </tr>
 </table>
 
-<p align="center"><sub>The main screen in the four themes (Settings → Appearance → Theme; <b>System</b> follows Windows, light or dark). Click a picture for the full size.</sub></p>
+</details>
 
 ## Updates
 
