@@ -15,7 +15,7 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 w
 
 > **Before installing**
 >
-> You need Git for Windows and Git Bash. The 0.1.6-win.2 installer is **unsigned**. Check the [release record](docs/releases/0.1.6-win.2.md) and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
+> You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.2.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
 >
 > Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 

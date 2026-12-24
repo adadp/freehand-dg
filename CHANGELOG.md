@@ -2,6 +2,17 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.6-win.3] - 2026-12-24
+
+Based on Microsoft FreeHand v0.1.6.
+
+- Setup now shows the Freehand DG Ribbon artwork: the welcome and finish pages use a Freehand DG sidebar, the other wizard pages use a Freehand DG header, and the Setup and uninstaller programs carry the Ribbon icon. Wizard titles, pages and the installed display name say Freehand DG.
+- The application identifier, install location, profile folders, executable name, uninstaller file name, Setup file name and update feed are unchanged, so an existing installation upgrades in place and keeps its data and shortcuts.
+- Delivery Guard Review accepts a saved, refreshable ChatGPT sign-in in its offline preview, matching Settings. An explicit Send renews an expired or missing access token; if renewal fails, the review stops with HOLD and asks you to retry or sign in again.
+- A review keeps the connection and account shown in its preview. Signing out, switching accounts or changing the connection settings between preview and Send stops with HOLD instead of falling back to another credential.
+- ChatGPT sign-in changes and token renewals from ordinary chat and from Delivery Guard are serialized, so a renewal never restores a signed-out account or spends the same refresh token twice.
+- The Windows installer remains unsigned until Microsoft Azure Artifact Signing is validated and verified.
+
 ## [0.1.6-win.2] - 2026-12-22
 
 Based on Microsoft FreeHand v0.1.6. Freehand DG is the independently maintained Windows edition.

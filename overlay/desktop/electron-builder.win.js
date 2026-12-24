@@ -65,6 +65,13 @@ module.exports = {
     license: "windows/NOTICE-UNOFFICIAL.txt",
     shortcutName: SHORTCUT_NAME,
     uninstallDisplayName: DISPLAY_NAME,
+    // Freehand DG Ribbon artwork on the Setup and uninstall wizard pages (assisted installer):
+    // sidebar 164x314 and header 150x57, 24-bit uncompressed BMPs. The wizard icons already come from win.icon
+    // (build/freehand-dg.ico); nsis.uninstallerIcon is deliberately not set, because it would also move the
+    // Installed apps DisplayIcon from the app executable to a separate uninstallerIcon.ico.
+    installerSidebar: "build/installerSidebar.bmp",
+    uninstallerSidebar: "build/installerSidebar.bmp",
+    installerHeader: "build/installerHeader.bmp",
     deleteAppDataOnUninstall: false,
   },
 };
