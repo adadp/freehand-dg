@@ -443,3 +443,47 @@ test("an offered update whose newer metadata fails validation can no longer be d
   await a.updates.download();
   assert.equal(engine.downloads, 0);                        // nothing is downloaded from the unchecked metadata
 });
+
+// Since 0.1.6-win.3 latest.yml may name either installer: the legacy Freehand-Unofficial-Windows name this release still
+// publishes, or the Freehand-DG-Windows name. Any other file name is rejected.
+test("latest.yml is accepted with the legacy or the Freehand DG installer name, and rejected with any other", () => {
+  const { validMetadata } = require("../desktop/windows/updater");
+  const version = "0.1.6-win.3";
+  const legacy = `Freehand-Unofficial-Windows-${version}-x64-Setup.exe`;
+  const dg = `Freehand-DG-Windows-${version}-x64-Setup.exe`;
+  const allowed = installerNames(version, "win32", "x64", "");
+  assert.deepEqual(allowed, [legacy, dg]);
+  const hash = Buffer.alloc(64).toString("base64");
+  const info = (url, extra = {}) => ({ version, files: [{ url, sha512: hash, size: 123 }], ...extra });
+  for (const name of [legacy, dg]) {
+    assert.equal(validMetadata(info(name), version, allowed), true, name);
+    assert.equal(validMetadata(info(name, { path: name }), version, allowed), true, name);
+  }
+  assert.equal(validMetadata(info(dg, { path: legacy }), version, allowed), false, "path must name the same file as url");
+  for (const bad of ["Freehand-DG-Windows-0.1.6-win.2-x64-Setup.exe", "Freehand-Unofficial-Windows-0.1.6-win.4-x64-Setup.exe",
+    "Freehand-Windows-0.1.6-win.3-x64-Setup.exe", "Freehand-DG-Windows-0.1.6-win.3-x64-Setup.exe.blockmap",
+    "freehand-dg-windows-0.1.6-win.3-x64-setup.exe", `https://example.com/${dg}`, "../" + dg]) {
+    assert.equal(validMetadata(info(bad), version, allowed), false, bad);
+  }
+  assert.equal(validMetadata({ version, files: [info(legacy).files[0], info(dg).files[0]] }, version, allowed), false);
+});
+
+test("an update check offers a release whose latest.yml or assets use the Freehand DG installer name", async () => {
+  const version = "0.1.5-win.3";
+  const dg = `Freehand-DG-Windows-${version}-x64-Setup.exe`;
+  const dgRelease = { ...release, assets: [{ name: dg, browser_download_url: `${RELEASES}/download/v${version}/${dg}` }] };
+  const engineFor = (url) => {
+    const engine = fakeEngine();
+    engine.checkForUpdates = async () => ({ isUpdateAvailable: true,
+      updateInfo: { version, path: url, files: [{ url, sha512: Buffer.alloc(64).toString("base64"), size: 150000000 }] } });
+    return engine;
+  };
+  const offered = setup({ saved: { autoDownload: false }, engine: engineFor(dg), found: [dgRelease] });
+  const view = await offered.updates.check({ interactive: true });
+  assert.equal(view.phase, "available");
+  assert.equal(view.download, `${RELEASES}/download/v${version}/${dg}`);
+  for (const bad of ["Freehand-Windows-0.1.5-win.3-x64-Setup.exe", "Freehand-DG-Windows-0.1.5-win.2-x64-Setup.exe"]) {
+    const rejected = setup({ saved: { autoDownload: false }, engine: engineFor(bad), found: [release] });
+    assert.equal((await rejected.updates.check({ interactive: true })).phase, "error", bad);
+  }
+});

@@ -20,7 +20,7 @@ const release = (version, changes = {}) => ({ tag_name: `v${version}`, draft: fa
 test("the official build keeps Microsoft's releases", () => {
   const official = require("../desktop/updates");
   assert.equal(official.REPO, "microsoft/FreeHand");
-  assert.equal(official.installerNames("0.2.0", "win32", "x64").length, 1);   // only the unofficial build runs here
+  assert.equal(official.installerNames("0.2.0", "win32", "x64").length, 2);   // only the unofficial build runs here
 });
 
 test("the Windows build reads only its own repository", async () => {
@@ -50,7 +50,8 @@ test("-win.<n> versions order rebuilds and upstream versions", () => {
 
 test("the Windows installer is the in-place update for win32 x64", () => {
   const { installerNames, installerURL } = windowsUpdates();
-  assert.deepEqual(installerNames("0.1.3-win.2", "win32", "x64"), ["Freehand-Unofficial-Windows-0.1.3-win.2-x64-Setup.exe"]);
+  assert.deepEqual(installerNames("0.1.3-win.2", "win32", "x64"), ["Freehand-Unofficial-Windows-0.1.3-win.2-x64-Setup.exe",
+    "Freehand-DG-Windows-0.1.3-win.2-x64-Setup.exe"]);
   assert.deepEqual(installerNames("0.1.3-win.2", "win32", "arm64"), []);
   assert.ok(installerURL(release("0.1.3-win.2"), "win32", "x64").startsWith(
     "https://github.com/adadp/freehand-dg/releases/download/v0.1.3-win.2/"));
@@ -116,4 +117,44 @@ test("every child process the desktop app starts is hidden on Windows", () => {
   }
   assert.ok(found.some((entry) => entry.file === "main.js"), "the audit must see the server start in main.js");
   for (const { file, call } of found) assert.match(call, /windowsHide:\s*true/, `${file}: ${call.slice(0, 80)}`);
+});
+
+// Since 0.1.6-win.3 both installer names are accepted: the legacy name the release still publishes and the
+// Freehand DG name a later release may publish. The legacy name is listed first.
+test("the Windows installer is accepted under the legacy name and the Freehand DG name", async () => {
+  const { installerNames, installerURL, createUpdates, RELEASES: releasesUrl } = windowsUpdates();
+  const version = "0.1.6-win.3";
+  const legacy = `Freehand-Unofficial-Windows-${version}-x64-Setup.exe`;
+  const dg = `Freehand-DG-Windows-${version}-x64-Setup.exe`;
+  assert.deepEqual(installerNames(version, "win32", "x64", ""), [legacy, dg]);
+  const asset = (name, v = version) => ({ name, browser_download_url: `${releasesUrl}/download/v${v}/${name}` });
+  const rel = (assets) => ({ tag_name: `v${version}`, draft: false, prerelease: false, assets });
+  assert.equal(installerURL(rel([asset(legacy)]), "win32", "x64", ""), `${releasesUrl}/download/v${version}/${legacy}`);
+  assert.equal(installerURL(rel([asset(dg)]), "win32", "x64", ""), `${releasesUrl}/download/v${version}/${dg}`);
+  assert.equal(installerURL(rel([asset(dg), asset(legacy)]), "win32", "x64", ""), `${releasesUrl}/download/v${version}/${legacy}`);
+  for (const bad of ["Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe", "Freehand-Windows-0.1.6-win.3-x64-Setup.exe",
+    "freehand-dg-windows-0.1.6-win.3-x64-Setup.exe", "Freehand-DG-Windows-0.1.6-win.3-arm64-Setup.exe",
+    "Freehand-DG-Windows-0.1.6-win.3-x64-Setup.exe.blockmap"]) {
+    assert.equal(installerURL(rel([asset(bad)]), "win32", "x64", ""), null, bad);
+  }
+  assert.equal(installerURL(rel([{ name: dg, browser_download_url: `https://example.com/${dg}` }]), "win32", "x64", ""), null);
+
+  // the older Help -> Check for Updates flow accepts either name in latest.yml and rejects any other
+  const run = async (url) => {
+    const calls = [], answers = [0, 0], opened = [];
+    const engine = { on() {}, setFeedURL() {},
+      checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version, files: [{ url, sha512: "x" }] } }),
+      downloadUpdate: async () => calls.push("download"), quitAndInstall: () => calls.push("quit") };
+    const check = createUpdates({ currentVersion: "0.1.6-win.2", channel: "preview", platform: "win32", arch: "x64",
+      packageType: "", macSigned: false, getUpdater: () => engine,
+      showDialog: async () => ({ response: answers.shift() ?? 1 }), openExternal: async (u) => opened.push(u),
+      callService: async (route) => (route === "/api/ping" ? { busy: false } : {}), saveDrafts: async () => {},
+      prepareInstall: async () => {}, recoverService: async () => {}, releases: async () => [rel([asset(legacy), asset(dg)])] });
+    return { result: await check(), calls };
+  };
+  for (const name of [legacy, dg]) assert.deepEqual((await run(name)).calls, ["download", "quit"], name);
+  for (const bad of ["Freehand-DG-Windows-0.1.6-win.2-x64-Setup.exe", "Freehand-0.1.6-win.3-x64-Setup.exe",
+    `https://example.com/${dg}`]) {
+    assert.deepEqual((await run(bad)).calls, [], bad);
+  }
 });

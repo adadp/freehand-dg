@@ -143,6 +143,34 @@
  },
  "releases": [
   {
+   "version": "0.1.6-win.3",
+   "date": "2026-12-24",
+   "base": "0.1.6",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "fixed",
+     "en": "Delivery Guard Review accepts a saved, refreshable ChatGPT sign-in in its offline preview, matching Settings. An explicit Send renews an expired access token; if renewal fails, the review stops and asks you to retry or sign in again.",
+     "he": "תצוגת ה־Review של Delivery Guard, שפועלת ללא רשת, מקבלת כניסה שמורה ל־ChatGPT שניתן לרענן, בהתאם להגדרות. לחיצה מפורשת על שליחה מחדשת אסימון גישה שפג תוקפו; אם החידוש נכשל, הבדיקה נעצרת ומבקשת לנסות שוב או להתחבר מחדש."
+    },
+    {
+     "kind": "fixed",
+     "en": "A review keeps the connection and account shown in its preview. Signing out, switching accounts or changing connection settings between preview and Send stops the review instead of using another credential.",
+     "he": "בדיקה שומרת על החיבור ועל החשבון שהוצגו בתצוגה המקדימה. התנתקות, החלפת חשבון או שינוי הגדרות החיבור בין התצוגה המקדימה לשליחה עוצרים את הבדיקה, במקום להשתמש בפרטי התחברות אחרים."
+    },
+    {
+     "kind": "changed",
+     "en": "Setup shows the Freehand DG Ribbon artwork on its welcome, finish and header areas, and the Setup and uninstaller programs carry the Ribbon icon. A fresh per-user install now defaults to %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. The installation identity, shortcuts and Setup file name are unchanged, and an upgrade keeps the folder of the existing installation.",
+     "he": "אשף ההתקנה מציג את סמל ה־Ribbon של Freehand DG במסכי הפתיחה והסיום ובכותרת, וקבצי ההתקנה וההסרה נושאים את סמל ה־Ribbon. התקנה חדשה למשתמש הנוכחי מוצעת כברירת מחדל בתיקייה %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. זהות ההתקנה, קיצורי הדרך ושם קובץ ההתקנה נשמרים, ושדרוג שומר על התיקייה של ההתקנה הקיימת."
+    },
+    {
+     "kind": "changed",
+     "en": "The Windows installer remains unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the release source and SHA-256 before running Setup.",
+     "he": "מתקין Windows נשאר לא חתום עד ש־Microsoft Azure Artifact Signing יאומת וייבדק. בדקו את מקור הגרסה ואת ערך ה־SHA-256 לפני הפעלת המתקין."
+    }
+   ]
+  },
+  {
    "version": "0.1.6-win.2",
    "date": "2026-12-22",
    "base": "0.1.6",

@@ -30,6 +30,10 @@ $app = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "
 if (-not $app) { throw "The app was not installed under %LOCALAPPDATA%\Programs" }
 $dir = $app.DirectoryName
 Write-Host "Installed in $dir"
+# A fresh per-user install defaults to %LOCALAPPDATA%\Programs\Adadp\Freehand-DG (since 0.1.6-win.3).
+$expected = Join-Path $env:LOCALAPPDATA "Programs\Adadp\Freehand-DG"
+if ($dir -ne $expected) { throw "Fresh install went to $dir, expected $expected" }
+Write-Host "Fresh install default folder: $dir"
 foreach ($f in @("LICENSE.txt", "NOTICE-UNOFFICIAL.txt", "THIRD_PARTY_NOTICES.txt", "LICENSES.chromium.html",
                   "resources\app-update.yml", "resources\freehand\freehand.exe", "resources\app.asar")) {
   if (-not (Test-Path (Join-Path $dir $f))) { throw "Missing installed file: $f" }

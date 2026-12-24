@@ -15,7 +15,7 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 w
 
 > **Before installing**
 >
-> You need Git for Windows and Git Bash. The 0.1.6-win.2 installer is **unsigned**. Check the [release record](docs/releases/0.1.6-win.2.md) and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
+> You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.2.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
 >
 > Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
@@ -66,7 +66,7 @@ Before upgrading, finish active work, quit the app and back up your data. Keep y
    ```
 
    If it prints `False` or reports an error, stop. Compare the installer digest with the one on the release page before running Setup.
-4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
+4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
 5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
 Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.

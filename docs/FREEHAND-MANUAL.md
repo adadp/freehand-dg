@@ -1,6 +1,6 @@
 # Freehand DG: overview and manual
 
-This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.2. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
+This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.3. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
 
 ## Contents
 
@@ -119,7 +119,7 @@ Upstream FreeHand supports macOS and Linux, and now also has native Windows supp
 1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
 2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
-4. **Run the installer after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
+4. **Run the installer after verification.** The installer is unsigned, which can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
 5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
 
 ### Set up Git for Windows (required)
@@ -333,6 +333,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.7 | 15 Dec 2026 | The repository moved to **adadp/freehand-windows** (links, About and the update address now point there; installed copies keep updating). The **What's new** window after an update is now the same full window as **Help → What's new**, with every release on the left. Every scrollbar in the app and its windows is now the thin, subtle one of the Settings navigation. No other changes |
 | 0.1.5-win.8 | 15 Dec 2026 | Slim, arrow-free scrollbars throughout the app. In **What's new**, the details scrollbar sits at the window edge and the release list has more space beside its scrollbar. Windows contrast themes keep their native scrollbars. |
 | 0.1.6-win.1 | 20 Dec 2026 | Based on FreeHand v0.1.6. Adds Delivery Guard 0.3.0, Windows context menus and opt-in Anthropic cache refresh. Fixes Windows folder actions and discovery of named or pinned conversations. |
+| 0.1.6-win.3 | 24 Dec 2026 | Freehand DG Ribbon artwork on the Setup welcome, finish and header pages and on the Setup and uninstaller programs. Delivery Guard Review accepts a saved, refreshable ChatGPT sign-in in its offline preview and renews an expired access token on an explicit Send. A review keeps the previewed connection and account; signing out or changing the connection before Send stops it instead of using another credential. Installation identity, folders, shortcuts and the Setup file name are unchanged. |
 | 0.1.6-win.2 | 22 Dec 2026 | Freehand DG branding, Ribbon icon, Delivery Guard preview and selected Git diff review, improved file selection and checkpoint Changes, named draft conversations, and optional Git for Windows setup. |
 
 ### Where data and secrets live

@@ -11,6 +11,9 @@ const { createHash } = require("node:crypto");
 // uninstaller, preserve shortcut opt-outs on assisted upgrades, and perform
 // ownership-aware uninstall cleanup only after successful file removal.
 const edits = [
+  ["assistedInstaller.nsh", "8aa1230e9717b428664d613fcc5c6a060883410b34cb7853b517fe11b4ee0a76",
+    "    Function instFilesPre\n      ${StrContains} $0 \"${APP_FILENAME}\" $INSTDIR\n      ${If} $0 == \"\"\n        StrCpy $INSTDIR \"$INSTDIR\\${APP_FILENAME}\"\n      ${endIf}\n    FunctionEnd",
+    "    Function instFilesPre\n      ${StrContains} $0 \"${APP_FILENAME}\" $INSTDIR\n      ${If} $0 == \"\"\n        # A fresh install defaults to ...\\Adadp\\Freehand-DG (installer-dg.nsh customInit); keep that folder as chosen.\n        Push $1\n        Push $2\n        StrLen $1 \"\\Adadp\\Freehand-DG\"\n        StrCpy $2 \"$INSTDIR\" \"\" -$1\n        ${If} $2 != \"\\Adadp\\Freehand-DG\"\n          StrCpy $INSTDIR \"$INSTDIR\\${APP_FILENAME}\"\n        ${endIf}\n        Pop $2\n        Pop $1\n      ${endIf}\n    FunctionEnd", "079106345b399dcfc181350ae95d0a9ad46ec1923eeadd51044034839af87701"],
   ["installSection.nsh", "74c4dbb4163cdd90ca4850b75d304e916235c882d6af7b5cdad63bffbc977072",
     "!insertmacro setLinkVars", "!insertmacro setLinkVars\n!insertmacro DGShortcutPreflight", "81284849bc8561334c1bbbeb4fca895606be0a404b1863acc176b993dd108657"],
   ["include/installUtil.nsh", "97bd546b5cd2aaf16b77bc9e2be8a18962dd74ab5c4d23b35b163ca89bf4dd2a",

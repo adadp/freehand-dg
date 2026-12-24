@@ -70,3 +70,40 @@
   !insertmacro DGRemoveOwned "$newDesktopLink"
   !insertmacro DGRemoveOwned "$newStartMenuLink"
 !macroend
+# Fresh per-user installs default to <per-user Programs>\Adadp\Freehand-DG instead of
+# <per-user Programs>\Freehand (Unofficial Windows). Runs in .onInit after initMultiUser, which sets $INSTDIR to the
+# registry InstallLocation of an existing installation (upgrade or reinstall) or, only when none is recorded, to the
+# stock default. The default is replaced only when no per-user or per-machine installation is recorded under the app id
+# and $INSTDIR is still exactly the stock per-user default, so upgrades keep their existing folder and a /D= path or a
+# per-machine choice is left alone.
+!macro customInit
+  Push $R6
+  Push $R7
+  Push $R8
+  Push $R9
+  ${If} $installMode == "CurrentUser"
+    ReadRegStr $R7 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ReadRegStr $R8 HKCU "${UNINSTALL_REGISTRY_KEY}" UninstallString
+    ReadRegStr $R9 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ${If} $R7 == ""
+    ${AndIf} $R8 == ""
+    ${AndIf} $R9 == ""
+      ReadRegStr $R9 HKLM "${UNINSTALL_REGISTRY_KEY}" UninstallString
+      ${If} $R9 == ""
+        StrLen $R6 "${APP_FILENAME}"
+        IntOp $R6 $R6 + 1
+        StrCpy $R7 "$INSTDIR" "" -$R6
+        ${If} $R7 == "\${APP_FILENAME}"
+          StrLen $R7 "$INSTDIR"
+          IntOp $R7 $R7 - $R6
+          StrCpy $R8 "$INSTDIR" $R7
+          StrCpy $INSTDIR "$R8\Adadp\Freehand-DG"
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+  Pop $R9
+  Pop $R8
+  Pop $R7
+  Pop $R6
+!macroend
