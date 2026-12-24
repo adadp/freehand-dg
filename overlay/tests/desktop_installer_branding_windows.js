@@ -47,7 +47,7 @@ test("branding keeps the installation, shortcut and update identity of earlier r
   assert.equal(config.productName, "Freehand DG");
   assert.equal(config.extraMetadata.productName, "Freehand (Unofficial Windows)", "userData folder");
   assert.equal(config.win.executableName, "Freehand (Unofficial Windows)");
-  assert.equal(config.win.artifactName, "Freehand-Unofficial-Windows-${version}-x64-Setup.${ext}");
+  assert.equal(config.win.artifactName, "Freehand-DG-Windows-${version}-x64-Setup.${ext}");
   assert.equal(config.win.detectUpdateChannel, false);
   assert.equal(config.nsis.shortcutName, "Freehand DG");
   assert.equal(config.nsis.uninstallDisplayName, "Freehand DG");

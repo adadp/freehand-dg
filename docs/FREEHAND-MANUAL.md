@@ -1,6 +1,6 @@
 # Freehand DG: overview and manual
 
-This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.3. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
+This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.4. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
 
 ## Contents
 
@@ -117,8 +117,8 @@ Upstream FreeHand supports macOS and Linux, and now also has native Windows supp
 ### Install
 
 1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
-2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
-3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
+2. **Download** `Freehand-DG-Windows-<version>-x64-Setup.exe` (releases before 0.1.6-win.4 used `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`) and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
+3. **Check the download:** run `Get-FileHash .\Freehand-*-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
 4. **Run the installer after verification.** The installer is unsigned, which can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
 5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
 
@@ -312,6 +312,22 @@ Review this design for failure modes.
 
 **Read the receipt.** `FINISHED` means the host completed the step; Verify can report a mismatch, and even an exact match isn't release approval. `HOLD` means a prerequisite is missing or the host refused the step. Check the first line, remove attachments, and use the same order, batch and digest for Verify. If a personal skill has the same name, neither copy runs; resolve the name conflict before retrying. `TIMEOUT` or `CANCELLED`: wait for local cleanup before sending again; the host cannot confirm when the provider stopped. `BUDGET_STOP`: check an already saved result where allowed rather than retrying a blocked batch. `INCOMPLETE` or `ERROR`: review the receipt; a saved, interrupted reservation is not reset on reopen. Don't retry unchanged work or start a new order just to reset a limit.
 
+**Verifiable delivery evidence (optional, since 0.1.6-win.4).** These local commands record what was asked, what was reviewed and who decided. They never call a model or the network, and nothing is recorded unless you send the command. Each one writes a host receipt whose **Evidence** section shows the fingerprints; acceptance stays HOLD.
+
+```text
+/adadp-delivery-guard DG/1 evidence=seal
+{"requirement":"Ticket IDs stay distinct.","scope":"src/","exclusions":"docs/","files":["src/billing.py"]}
+```
+
+- `evidence=seal` records SHA-256 fingerprints of the requirement, the scope and the exclusions, and of the reviewed content: the Git commit (`HEAD`), a digest of the staged, unstaged and untracked changes, and the listed project files. The receipt shows the host outcome apart from the human approval, which starts as `pending`.
+- `evidence=status` compares the latest seal (or `{"seal":"<run>"}`) with the project now and marks the evidence **stale** if the commit, the working tree changes or a reviewed file changed. Add `{"requirement":"..."}` to check that the requirement is still the sealed one.
+- `evidence=approve` with `{"decision":"approved"}` or `{"decision":"rejected"}` records your decision separately from the host outcome. Approving stale evidence is refused; seal the current state again first.
+- `evidence=checkwash` runs a local, deterministic test-integrity check on the changed test files and on the sealed test files: skipped or disabled tests, always-true or tautological assertions, removed assertions, weakened expectations and tests without assertions. It reports findings for review; it does not change files.
+- `evidence=offscript` attaches an independent OffScript acceptance record, either `{"path":"offscript-record.json"}` inside the project or `{"record":{...}}`. The record needs `commit` (a full commit ID) and `result` (`PASS` or `FAIL`); it may add `tool`, `summary` and `artifact_sha256`. The receipt stores the record's SHA-256 and marks it stale if it is bound to another commit.
+- `evidence=export` writes a sanitized Markdown summary bound to the sealed commit into the conversation folder, under `delivery-guard-evidence/`. Add `{"pull_request":12}` to label it for a pull request; without it, the file is the local commit-pinned fallback. Tokens, secrets and local absolute paths are removed. Nothing is uploaded.
+
+Evidence stays in the conversation where it was sealed. A fingerprint proves that content did not change; it is not an approval.
+
 ### Versions and release history
 
 A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For example, `0.1.3-win.3` is the third Windows build of FreeHand v0.1.3.
@@ -333,6 +349,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.5-win.7 | 15 Dec 2026 | The repository moved to **adadp/freehand-windows** (links, About and the update address now point there; installed copies keep updating). The **What's new** window after an update is now the same full window as **Help → What's new**, with every release on the left. Every scrollbar in the app and its windows is now the thin, subtle one of the Settings navigation. No other changes |
 | 0.1.5-win.8 | 15 Dec 2026 | Slim, arrow-free scrollbars throughout the app. In **What's new**, the details scrollbar sits at the window edge and the release list has more space beside its scrollbar. Windows contrast themes keep their native scrollbars. |
 | 0.1.6-win.1 | 20 Dec 2026 | Based on FreeHand v0.1.6. Adds Delivery Guard 0.3.0, Windows context menus and opt-in Anthropic cache refresh. Fixes Windows folder actions and discovery of named or pinned conversations. |
+| 0.1.6-win.4 | 24 Dec 2026 | The welcome page shows the two-line tagline "Give your AI agents a free hand." / "Keep the final say.", with matching Hebrew lettering in Hebrew. The Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`; the updater still accepts the earlier name. Delivery Guard adds optional, local evidence commands: SHA-256 receipt fingerprints, separate host outcome and human approval, stale evidence marking, a sanitized commit-bound Markdown export, a deterministic CheckWash test-integrity check and OffScript acceptance records. |
 | 0.1.6-win.3 | 24 Dec 2026 | Freehand DG Ribbon artwork on the Setup welcome, finish and header pages and on the Setup and uninstaller programs. Delivery Guard Review accepts a saved, refreshable ChatGPT sign-in in its offline preview and renews an expired access token on an explicit Send. A review keeps the previewed connection and account; signing out or changing the connection before Send stops it instead of using another credential. Installation identity, folders, shortcuts and the Setup file name are unchanged. |
 | 0.1.6-win.2 | 22 Dec 2026 | Freehand DG branding, Ribbon icon, Delivery Guard preview and selected Git diff review, improved file selection and checkpoint Changes, named draft conversations, and optional Git for Windows setup. |
 

@@ -68,14 +68,14 @@ The receipt shows which limits applied and what ran. A finished review can still
 
 ## Install
 
-Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. The Setup filename still uses the original name for updater compatibility.
+Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. Since 0.1.6-win.4 the Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`. The updater accepts both this name and the earlier `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`, so installed copies update in place.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
-2. **Download the installer.** Get `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
+2. **Download the installer.** Get `Freehand-DG-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
 3. **Verify the download.** Put both files in a new folder and open PowerShell there. Run this check and confirm that it prints `True`.
 
    ```powershell
-   $files = @(Get-ChildItem -File -Filter 'Freehand-Unofficial-Windows-*-x64-Setup.exe')
+   $files = @(Get-ChildItem -File -Filter 'Freehand-*-Windows-*-x64-Setup.exe')
    if ($files.Count -ne 1) { throw 'Expected one installer' }
    $exe = $files[0]
    $lines = @(Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop |
@@ -253,7 +253,7 @@ Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, an
 git clone https://github.com/adadp/freehand-dg.git
 cd freehand-dg
 powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.6 -InstallMissing
-# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-Unofficial-Windows-0.1.6-win.0-x64-Setup.exe
+# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe
 ```
 
 Options:

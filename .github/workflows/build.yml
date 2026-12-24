@@ -185,7 +185,7 @@ jobs:
       - name: Verify the release files
         run: node scripts/verify-release.js out $env:VERSION
       - name: Smoke test (silent install, CLI, server, app, uninstall)
-        run: ./scripts/Test-Installer.ps1 -Installer "out\Freehand-Unofficial-Windows-$env:VERSION-x64-Setup.exe"
+        run: ./scripts/Test-Installer.ps1 -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe"
       - name: Upload the installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

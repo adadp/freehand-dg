@@ -143,6 +143,29 @@
  },
  "releases": [
   {
+   "version": "0.1.6-win.4",
+   "date": "2026-12-24",
+   "base": "0.1.6",
+   "baseIsNew": false,
+   "items": [
+    {
+     "kind": "changed",
+     "en": "The welcome page shows the two-line tagline \"Give your AI agents a free hand.\" / \"Keep the final say.\" In Hebrew it shows the matching Hebrew lettering.",
+     "he": "דף הפתיחה מציג את הסיסמה בשתי שורות: \"Give your AI agents a free hand.\" / \"Keep the final say.\" בעברית מוצג הכיתוב \"תנו לסוכני ה-AI שלכם יד חופשית.\" / \"המילה האחרונה נשארת אצלכם.\""
+    },
+    {
+     "kind": "changed",
+     "en": "The Windows Setup file is now Freehand-DG-Windows-<version>-x64-Setup.exe. The updater still accepts the earlier file name, so installed copies update in place.",
+     "he": "שם קובץ ההתקנה של Windows הוא כעת Freehand-DG-Windows-<version>-x64-Setup.exe. העדכון עדיין מקבל את שם הקובץ הקודם, כך שהתקנות קיימות מתעדכנות במקום."
+    },
+    {
+     "kind": "added",
+     "en": "Delivery Guard adds optional local evidence commands: SHA-256 receipt fingerprints, human approval recorded apart from the host outcome, stale evidence marking, a sanitized commit-bound Markdown export, a deterministic CheckWash test-integrity check and OffScript acceptance records. They never call a model.",
+     "he": "Delivery Guard מוסיף פקודות ראיות מקומיות ואופציונליות: טביעות SHA-256 באישור, אישור אנושי שנרשם בנפרד מתוצאת המארח, סימון ראיות לא עדכניות, ייצוא Markdown מסונן הקשור ל־commit, בדיקת CheckWash דטרמיניסטית לשלמות הבדיקות ורשומות קבלה של OffScript. הן אף פעם לא קוראות למודל."
+    }
+   ]
+  },
+  {
    "version": "0.1.6-win.3",
    "date": "2026-12-24",
    "base": "0.1.6",

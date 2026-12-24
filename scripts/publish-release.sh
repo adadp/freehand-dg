@@ -20,7 +20,7 @@ dir="${1:?usage: publish-release.sh <folder>}"
 : "${VERSION:?}" "${UPSTREAM_TAG:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_SHA:?}"
 repo="$GITHUB_REPOSITORY"
 tag="v$VERSION"
-exe="Freehand-Unofficial-Windows-$VERSION-x64-Setup.exe"
+exe="Freehand-DG-Windows-$VERSION-x64-Setup.exe"
 assets=("$exe" "$exe.blockmap" latest.yml SHA256SUMS.txt)
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 fail() { echo "::error::$*" >&2; exit 1; }

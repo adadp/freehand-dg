@@ -1,0 +1,296 @@
+# SPDX-FileCopyrightText: 2026 ADADP AI LTD
+# SPDX-License-Identifier: MIT
+"""0.1.6-win.4 verifiable-delivery evidence: fingerprints, approval separation, staleness, CheckWash, OffScript,
+Markdown export. Local and deterministic; no live provider."""
+import hashlib
+import json
+import subprocess
+
+import pytest
+
+from freehand import delivery_guard as dg, delivery_guard_evidence as ev
+from test_delivery_guard import endpoint as dg_endpoint, terminal
+
+endpoint = dg_endpoint
+CMD = "/adadp-delivery-guard DG/1 evidence="
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def receipts(client, sid):
+    c = client.hub.controller(sid)
+    out = []
+    path = c.dir / "log" / "journal.jsonl"
+    if not path.exists():
+        return out
+    for line in path.read_text("utf-8").splitlines():
+        e = json.loads(line)
+        if e.get("kind") == "delivery_guard_receipt" and "evidence" in e.get("receipt", {}):
+            out.append(e["receipt"])
+    return out
+
+
+def run(endpoint_, action, body=None):
+    client, sid, send, provider, _, _ = endpoint_
+    before = len(receipts(client, sid))
+    text = CMD + action + ("\n" + json.dumps(body) if body is not None else "")
+    status, got = send(text)
+    assert status == 200, got
+    after = receipts(client, sid)
+    assert len(after) == before + 1
+    assert provider.requests == []
+    return after[-1]
+
+
+def preview(client, sid, text):
+    status, got = client.request("/api/delivery-guard-preview", {"text": text, "session": sid})
+    assert status == 200, got
+    return got
+
+
+# ---- grammar --------------------------------------------------------------------------------------------------------
+
+def test_evidence_grammar_is_explicit_and_existing_commands_are_unchanged():
+    p = dg.parse(CMD + 'seal\n{"requirement":"r"}')
+    assert (p.kind, p.mode) == ("EVIDENCE", "seal")
+    assert dg.parse(CMD + "status").kind == "EVIDENCE"
+    assert dg.parse("DG/1 invoke=adadp-delivery-guard evidence=export").kind == "EVIDENCE"
+    for bad in (CMD + "seal", CMD + "delete", CMD + "SEAL", CMD + "seal extra\n{}",
+                ):
+        assert dg.parse(bad).kind == "HOLD", bad
+    assert dg.parse("/adadp-delivery-guard DG/1 probe").kind == "PROBE"
+    assert dg.parse("/adadp-delivery-guard").kind == "PROBE"
+    assert dg.parse("hello").kind == "NORMAL"
+    assert dg.parse(" /adadp-delivery-guard DG/1 evidence=status").kind != "EVIDENCE"
+    d = dg.admit(dg.parse(CMD + "status"), core="verified", idle=True)
+    assert d.kind == "EVIDENCE"
+    assert dg.admit(dg.parse(CMD + "status"), core=None, idle=True).kind == "HOLD"
+
+
+def test_preview_shows_the_evidence_route_without_writing_anything(endpoint):
+    client, sid, send, *_ = endpoint
+    assert preview(client, sid, CMD + "status")["route"] == "EVIDENCE"
+    assert preview(client, sid, CMD + "nope")["route"] == "HOLD"
+    assert receipts(client, sid) == []
+
+
+def test_evidence_needs_the_direct_composer_and_no_attachments(endpoint):
+    client, sid, send, *_ = endpoint
+    status, got = send(CMD + 'seal\n{"requirement":"r"}', composer=False)
+    assert receipts(client, sid) == [] or receipts(client, sid)[-1]["outcome"] == "HOLD"
+    send(CMD + 'seal\n{"requirement":"r"}', dg_attachments=True)
+    assert receipts(client, sid) == [] or receipts(client, sid)[-1]["outcome"] == "HOLD"
+    assert not any(r["outcome"] == "FINISHED" for r in receipts(client, sid))
+
+
+# ---- pure functions -------------------------------------------------------------------------------------------------
+
+def test_fingerprints_are_deterministic_and_cover_each_part():
+    a = ev._fingerprints("req", "scope", "excl", {"commit": "a" * 40})
+    b = ev._fingerprints("req", "scope", "excl", {"commit": "a" * 40})
+    assert a == b and all(len(v) == 64 for v in a.values())
+    assert a["requirement"] == hashlib.sha256(b"req").hexdigest()
+    assert ev._fingerprints("req2", "scope", "excl", {"commit": "a" * 40})["seal"] != a["seal"]
+    assert ev._fingerprints("req", "scope2", "excl", {"commit": "a" * 40})["seal"] != a["seal"]
+    assert ev._fingerprints("req", "scope", "excl2", {"commit": "a" * 40})["seal"] != a["seal"]
+    assert ev._fingerprints("req", "scope", "excl", {"commit": "b" * 40})["reviewed_content"] != a["reviewed_content"]
+
+
+def test_checkwash_flags_test_integrity_smells_deterministically():
+    diff = "\n".join([
+        "diff --git a/tests/test_billing.py b/tests/test_billing.py",
+        "--- a/tests/test_billing.py", "+++ b/tests/test_billing.py",
+        "@@ -1,3 +1,4 @@",
+        "-    assert total == 105.3",
+        "+    assert total > 0",
+        "+@pytest.mark.skip(reason='later')",
+        "diff --git a/src/app.py b/src/app.py",
+        "--- a/src/app.py", "+++ b/src/app.py",
+        "+@pytest.mark.skip",
+    ])
+    sources = {"tests/test_more.py": "def test_a():\n    assert True\n\ndef test_b():\n    pass\n\n"
+               "def test_c():\n    assert add(1, 2) == 3\n"}
+    r1 = ev.checkwash(diff, sources)
+    assert r1 == ev.checkwash(diff, sources)
+    kinds = sorted({f["kind"] for f in r1["findings"]})
+    assert r1["result"] == "SMELLS_FOUND"
+    assert {"weakened", "skipped", "tautology", "empty"} <= set(kinds), r1["findings"]
+    assert all(f["path"].startswith("tests/") for f in r1["findings"])
+    clean = ev.checkwash("", {"tests/test_ok.py": "def test_ok():\n    assert add(1, 2) == 3\n"})
+    assert clean["result"] == "PASS" and clean["finding_count"] == 0
+
+
+def test_sanitize_removes_secrets_and_local_paths():
+    text = ("token=ghp_" + "a" * 30 + " and key sk-" + "b" * 24 + " in C:\\Users\\sam\\project\\x.py and "
+            "/home/sam/secret.txt <!-- hidden -->")
+    out = ev.sanitize(text)
+    assert "ghp_" not in out and "sk-bbb" not in out and "Users" not in out and "/home/sam" not in out
+    assert "<!--" not in out
+
+
+def test_offscript_record_validation():
+    rec = ev.offscript_record({"commit": "A" * 40, "result": "PASS", "summary": "ok"})
+    assert rec["commit"] == "a" * 40 and len(rec["record_sha256"]) == 64
+    for bad in ({"commit": "abc", "result": "PASS"}, {"commit": "a" * 40, "result": "MAYBE"},
+                {"commit": "a" * 40}, {"commit": "a" * 40, "result": "PASS", "extra": 1}):
+        with pytest.raises(ev.EvidenceHold):
+            ev.offscript_record(bad)
+
+
+# ---- end to end through the composer route --------------------------------------------------------------------------
+
+def project(endpoint_, tmp_path):
+    client, sid = endpoint_[0], endpoint_[1]
+    c = client.hub.controller(sid)
+    root = tmp_path / "project"
+    (root / "tests").mkdir(parents=True)
+    (root / "src").mkdir()
+    (root / "src" / "billing.py").write_text("def total():\n    return 105.3\n")
+    (root / "tests" / "test_billing.py").write_text("from billing import total\n\ndef test_total():\n    assert total() == 105.3\n")
+    git(root, "init", "-q")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "add", ".")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "init")
+    c.cwd = root
+    return root
+
+
+def test_seal_records_fingerprints_and_separates_host_outcome_from_approval(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    r = run(endpoint, "seal", {"requirement": "Ticket IDs stay distinct.", "scope": "src/",
+                               "exclusions": "docs/", "files": ["src/billing.py"]})
+    assert r["outcome"] == "FINISHED" and r["acceptance"] == "HOLD" and r["calls_started"] == 0
+    e = r["evidence"]
+    fp = e["fingerprints"]
+    assert fp["requirement"] == hashlib.sha256(b"Ticket IDs stay distinct.").hexdigest()
+    assert fp["scope"] == hashlib.sha256(b"src/").hexdigest()
+    assert fp["exclusions"] == hashlib.sha256(b"docs/").hexdigest()
+    assert e["reviewed"]["commit"] == git(root, "rev-parse", "HEAD")
+    assert e["reviewed"]["files"] == [{"path": "src/billing.py",
+                                     "sha256": hashlib.sha256((root / "src" / "billing.py").read_bytes()).hexdigest()}]
+    assert e["host_outcome"] == "FINISHED"
+    assert e["human_approval"] == {"state": "pending", "by": None}
+    assert e["inference"] is False
+    again = run(endpoint, "seal", {"requirement": "Ticket IDs stay distinct.", "scope": "src/",
+                                  "exclusions": "docs/", "files": ["src/billing.py"]})
+    assert again["evidence"]["fingerprints"] == fp and again["run"] != r["run"]
+
+
+def test_seal_refuses_paths_outside_the_project_and_bad_bodies(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    for body in ({"requirement": "r", "files": ["../outside.txt"]}, {"requirement": "r", "files": ["/etc/passwd"]},
+                 {"requirement": ""}, {"requirement": "r", "extra": 1}, {"scope": "x"}):
+        r = run(endpoint, "seal", body)
+        assert r["outcome"] == "HOLD", body
+
+
+def test_status_marks_stale_evidence_when_revision_files_or_requirement_change(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["src/billing.py"]})
+    ok = run(endpoint, "status", {"seal": seal["run"]})
+    assert ok["evidence"]["stale"] == {"stale": False, "reasons": [], "current": ok["evidence"]["stale"]["current"]}
+    changed = run(endpoint, "status", {"requirement": "IDs may be equal."})
+    assert changed["evidence"]["stale"]["stale"]
+    assert any("Requirement" in x for x in changed["evidence"]["stale"]["reasons"])
+    (root / "src" / "billing.py").write_text("def total():\n    return 1\n")
+    stale = run(endpoint, "status", {})
+    reasons = "; ".join(stale["evidence"]["stale"]["reasons"])
+    assert stale["evidence"]["stale"]["stale"] and "Reviewed files changed" in reasons
+    assert "Working tree changes differ" in reasons
+    git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", "change")
+    committed = run(endpoint, "status", {})
+    assert any("Git HEAD changed" in x for x in committed["evidence"]["stale"]["reasons"])
+    refused = run(endpoint, "approve", {"decision": "approved"})
+    assert refused["outcome"] == "HOLD" and "stale" in refused["reason"]
+    assert refused["evidence"]["human_approval"]["state"] == "pending"
+
+
+def test_human_approval_is_explicit_and_does_not_change_the_host_outcome(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    approved = run(endpoint, "approve", {"seal": seal["run"], "decision": "approved", "note": "Checked by hand."})
+    assert approved["outcome"] == "FINISHED" and approved["acceptance"] == "HOLD"
+    assert approved["evidence"]["human_approval"]["state"] == "approved"
+    assert approved["evidence"]["human_approval"]["by"] == "operator"
+    assert approved["evidence"]["host_outcome"] == "FINISHED"
+    status = run(endpoint, "status", {})
+    assert status["evidence"]["human_approval"]["state"] == "approved"
+    assert run(endpoint, "approve", {"decision": "maybe"})["outcome"] == "HOLD"
+    missing = run(endpoint, "status", {"seal": "0" * 32})
+    assert missing["outcome"] == "HOLD"
+
+
+def test_checkwash_is_recorded_in_the_receipt(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["tests/test_billing.py"]})
+    clean = run(endpoint, "checkwash", {"seal": seal["run"]})
+    assert clean["evidence"]["checkwash"]["result"] == "PASS"
+    (root / "tests" / "test_billing.py").write_text(
+        "import pytest\nfrom billing import total\n\n@pytest.mark.skip\ndef test_total():\n    assert total() > 0\n")
+    found = run(endpoint, "checkwash", {})
+    cw = found["evidence"]["checkwash"]
+    assert cw["result"] == "SMELLS_FOUND" and cw["inference"] is False
+    assert {"skipped", "weakened"} <= {f["kind"] for f in cw["findings"]}
+    assert found["calls_started"] == 0
+
+
+def test_offscript_record_is_attached_with_commit_binding_and_staleness(endpoint, tmp_path):
+    root = project(endpoint, tmp_path)
+    head = git(root, "rev-parse", "HEAD")
+    seal = run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    attached = run(endpoint, "offscript", {"seal": seal["run"],
+                                          "record": {"commit": head, "result": "PASS", "summary": "Independent"}})
+    o = attached["evidence"]["offscript"]
+    assert o["result"] == "PASS" and o["commit"] == head and o["stale"] is False, o
+    (root / "offscript-record.json").write_text(json.dumps({"commit": head, "result": "FAIL"}))
+    from_file = run(endpoint, "offscript", {"path": "offscript-record.json"})["evidence"]["offscript"]
+    assert from_file["result"] == "FAIL"
+    assert from_file["artifact_sha256"] == hashlib.sha256((root / "offscript-record.json").read_bytes()).hexdigest()
+    # the new untracked record file changes the working tree, so the sealed evidence is stale
+    assert from_file["stale"] is True
+    other = run(endpoint, "offscript", {"record": {"commit": "1" * 40, "result": "FAIL"}})
+    assert other["evidence"]["offscript"]["stale"] is True
+    assert run(endpoint, "offscript", {"path": "../x.json"})["outcome"] == "HOLD"
+    assert run(endpoint, "offscript", {})["outcome"] == "HOLD"
+
+
+def test_export_writes_a_sanitized_commit_bound_markdown_summary(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    root = project(endpoint, tmp_path)
+    head = git(root, "rev-parse", "HEAD")
+    secret = "ghp_" + "Z" * 30
+    seal = run(endpoint, "seal", {"requirement": f"Use {secret} from C:\\Users\\sam\\keys.txt", "scope": "src/"})
+    run(endpoint, "checkwash", {})
+    run(endpoint, "offscript", {"record": {"commit": head, "result": "PASS"}})
+    run(endpoint, "approve", {"decision": "approved"})
+    local = run(endpoint, "export", {})
+    x = local["evidence"]["export"]
+    assert x["target"] == "local_fallback" and x["commit"] == head
+    path = client.hub.controller(sid).dir / x["file"]
+    text = path.read_text("utf-8")
+    assert hashlib.sha256(text.encode()).hexdigest() == x["sha256"]
+    assert head in text and secret not in text and "Users" not in text
+    assert "[redacted]" in text and "[local path]" in text
+    assert "Host outcome (automated): **FINISHED**" in text and "Human approval: **approved**" in text
+    assert "CheckWash" in text and "OffScript" in text
+    assert seal["evidence"]["fingerprints"]["seal"] in text
+    pr = run(endpoint, "export", {"pull_request": 21})
+    assert pr["evidence"]["export"]["target"] == "pull_request"
+    assert "Pull request: #21" in (client.hub.controller(sid).dir / pr["evidence"]["export"]["file"]).read_text("utf-8")
+    assert run(endpoint, "export", {"pull_request": "21"})["outcome"] == "HOLD"
+
+
+def test_export_marks_stale_evidence(endpoint, tmp_path):
+    client, sid = endpoint[0], endpoint[1]
+    root = project(endpoint, tmp_path)
+    run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    (root / "new.txt").write_text("later")
+    x = run(endpoint, "export", {})["evidence"]["export"]
+    assert "Evidence stale: **yes**" in (client.hub.controller(sid).dir / x["file"]).read_text("utf-8")
+
+
+def test_evidence_without_a_seal_is_held(endpoint, tmp_path):
+    project(endpoint, tmp_path)
+    r = run(endpoint, "status", {})
+    assert r["outcome"] == "HOLD" and "Seal" in r["reason"]

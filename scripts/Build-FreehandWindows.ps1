@@ -196,7 +196,7 @@ try {
   } finally { Pop-Location; Remove-Item Env:FREEHAND_WIN_VERSION, Env:FREEHAND_UPSTREAM_TAG, Env:FREEHAND_UPSTREAM_COMMIT -ErrorAction SilentlyContinue }
 
   $built = Join-Path $src "desktop\release-win"
-  $exe = "Freehand-Unofficial-Windows-$Version-x64-Setup.exe"
+  $exe = "Freehand-DG-Windows-$Version-x64-Setup.exe"
   foreach ($name in @($exe, "$exe.blockmap", "latest.yml")) {
     if (-not (Test-Path (Join-Path $built $name))) { throw "electron-builder did not produce $name" }
     Copy-Item (Join-Path $built $name) $OutDir -Force

@@ -433,6 +433,8 @@ def preview(text, *, cfg, cwd, idle=True, attachments=False):
         return {"route": "HOLD", "reason": decision.reason}
     if decision.kind == "PROBE":
         return {"route": "PROBE"}
+    if decision.kind == "EVIDENCE":
+        return {"route": "EVIDENCE", "action": decision.mode}
     if decision.kind == "ADMIT_INLINE":
         return {"route": decision.mode.upper(), "body": decision.body, "limits": asdict(decision.limits)}
     if decision.kind not in ("ADVICE", "ADMIT_REVIEW"):
@@ -582,11 +584,55 @@ def summary(receipt):
         details += " | allocation reached 70%; protect time for verification and handoff"
     if receipt.get("stall"):
         details += " | stall: " + receipt["stall"]
+    ev = receipt.get("evidence")
+    if isinstance(ev, dict) and ev.get("action"):
+        details += " | evidence " + str(ev["action"])
+        fp = ev.get("fingerprints") or {}
+        if fp.get("seal"):
+            details += " | seal " + fp["seal"]
+        if ev.get("seal"):
+            details += " | for seal run " + str(ev["seal"])
+        if isinstance(ev.get("human_approval"), dict):
+            details += " | human approval " + str(ev["human_approval"].get("state"))
+        if isinstance(ev.get("stale"), dict) and ev["action"] != "seal":
+            details += " | stale" if ev["stale"].get("stale") else " | current"
+        if isinstance(ev.get("checkwash"), dict):
+            details += " | CheckWash " + str(ev["checkwash"].get("result"))
+        if isinstance(ev.get("offscript"), dict):
+            details += " | OffScript " + str(ev["offscript"].get("result"))
+        if isinstance(ev.get("export"), dict):
+            details += " | export " + str(ev["export"].get("file"))
     cleanup = f" Local cleanup: {receipt['local_cleanup']}." if "local_cleanup" in receipt else ""
     remote = " Remote usage: unknown." if receipt.get("remote_usage") == "unknown" else ""
     persistence = " Receipt persistence failed; no success accepted." if receipt.get("persistence") == "failed" else ""
     return (f"Delivery Guard host | {status}{details}. {receipt.get('reason', '')}"
             f"{cleanup}{remote}{persistence} Acceptance: HOLD.").replace(".  ", ". ")
+
+
+def evidence_receipt(c, p, *, attachments=False):
+    """Opt-in verifiable-delivery evidence. Local and deterministic: never calls a model or the network."""
+    from freehand import delivery_guard_evidence as evidence
+    if attachments:
+        return local_receipt(c, "HOLD", "Delivery Guard does not accept attachments; your input was preserved.")
+    decision = dg.admit(p, core=dg.load_core(), idle=True,
+                        shadowed=shadowed(c.cwd, c.agent.cfg.get("project_instructions", True) is not False))
+    if decision.kind != "EVIDENCE":
+        return local_receipt(c, "HOLD", decision.reason or "The evidence command was not admitted.",
+                             mode="evidence")
+    try:
+        outcome, reason, ev = evidence.run(p.mode, p.body, directory=c.dir, cwd=c.cwd)
+    except evidence.EvidenceHold as exc:
+        outcome, reason, ev = "HOLD", str(exc), {"schema": evidence.SCHEMA, "action": p.mode}
+    except (OSError, ValueError, TypeError, KeyError, UnicodeError, RecursionError):
+        outcome, reason, ev = "HOLD", "Invalid evidence request or unavailable local evidence.",             {"schema": evidence.SCHEMA, "action": p.mode}
+    if "export" in ev:  # the Markdown itself is the file; the receipt keeps its name and digest
+        ev = {**ev, "export": {k: v for k, v in ev["export"].items() if k != "markdown"}}
+    receipt = dict(protocol="DG/1", version=dg.VERSION, run=uuid.uuid4().hex, session=c.dir.name,
+                   outcome=outcome, reason=reason, acceptance="HOLD", calls_started=0, calls_reserved=0,
+                   calls_dispatched=0, package_sha256=dg.ZIP_SHA256, schema="delivery-guard.receipt/0.3",
+                   tools_started=0, agents_started=0, remote_usage="not_dispatched", mode="evidence",
+                   evidence=ev)
+    write_receipt(c, receipt)
 
 
 def local_receipt(c, outcome, reason="", **fields):
@@ -854,6 +900,8 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding
             raise ControlError("Delivery Guard host | HOLD. The session is busy; your input was not sent.")
         if attachments:
             raise ControlError("Delivery Guard host | HOLD. Attachments are not accepted; your input was preserved.")
+        if p.kind == "EVIDENCE":
+            return evidence_receipt(c, p, attachments=attachments)
         if p.kind in ("HOLD", "INERT", "BOUND") or (p.mode in ("work", "verify") and p.kind != "INLINE"):
             reason = p.reason or ("Direct composer input is required." if p.kind == "INERT" else
                                   "Private candidate scope is not enforced; no work or verification was dispatched.")

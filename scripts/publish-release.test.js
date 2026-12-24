@@ -14,7 +14,7 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = "0.1.5-win.9";
-const EXE = "Freehand-Unofficial-Windows-" + VERSION + "-x64-Setup.exe";
+const EXE = "Freehand-DG-Windows-" + VERSION + "-x64-Setup.exe";
 const skip = process.platform === "win32" ? "bash, jq and python3 are expected on Linux" : false;
 
 // One temporary directory per test (the release files, the fake gh's state and the script's working folder), removed when

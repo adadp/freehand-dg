@@ -45,7 +45,7 @@ function parseMetadata(text) {
 }
 
 function verify(folder, version) {
-  const exe = `Freehand-Unofficial-Windows-${version}-x64-Setup.exe`;
+  const exe = `Freehand-DG-Windows-${version}-x64-Setup.exe`;
   const need = [exe, `${exe}.blockmap`, "latest.yml", "SHA256SUMS.txt"];
   for (const name of need) {
     if (!fs.existsSync(path.join(folder, name)) || !fs.statSync(path.join(folder, name)).size) throw new Error(`Missing ${name}`);

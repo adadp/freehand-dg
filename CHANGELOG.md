@@ -2,6 +2,19 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.1.6-win.4] - 2026-12-24
+
+Based on Microsoft FreeHand v0.1.6.
+
+- The welcome page of a new conversation shows the two-line tagline "Give your AI agents a free hand." / "Keep the final say." in the existing gradient lettering. In Hebrew it shows "תנו לסוכני ה-AI שלכם יד חופשית." / "המילה האחרונה נשארת אצלכם.", and switching the language switches the lettering.
+- The Windows Setup file is now `Freehand-DG-Windows-<version>-x64-Setup.exe`, with the matching `.blockmap`. The updater accepts both this name and the earlier `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`, so installed copies update in place. The application identifier, profile folders, executable and uninstaller names, install folder and Publisher are unchanged.
+- Delivery Guard adds optional, explicitly invoked evidence commands (`/adadp-delivery-guard DG/1 evidence=...`). They are local and deterministic, never call a model, and leave acceptance on HOLD.
+- `evidence=seal` records SHA-256 fingerprints of the requirement, the reviewed revision (Git commit, working tree changes and listed files), the scope and the exclusions. The host outcome and the human approval are recorded separately; `evidence=approve` records your decision, and refuses to approve stale evidence.
+- `evidence=status` and later evidence receipts mark evidence as stale when the commit, the working tree changes, a reviewed file or the requirement differs from what was sealed.
+- `evidence=export` writes a sanitized Markdown verification summary bound to the sealed commit, labelled for a pull request when you give its number, or as a local commit-pinned fallback otherwise. Secrets and local absolute paths are removed, and nothing is uploaded.
+- `evidence=checkwash` runs an optional local deterministic test-integrity check (skipped tests, tautological or always-true assertions, removed or weakened assertions, tests without assertions) and records the findings in the receipt.
+- `evidence=offscript` attaches an independent OffScript acceptance record with its SHA-256, commit binding and pass/fail result, and marks it stale when it belongs to another commit. No external corpus is bundled.
+
 ## [0.1.6-win.3] - 2026-12-24
 
 Based on Microsoft FreeHand v0.1.6.
