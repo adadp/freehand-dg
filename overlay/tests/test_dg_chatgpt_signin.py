@@ -542,7 +542,7 @@ def test_logout_before_commit_recheck_is_seen_and_not_overwritten(isolated_home,
     def paused_commit(lock):
         returned.set()  # the renewal response has returned; the commit has not taken auth.lock yet
         assert release.wait(5.0)
-        return original(lock)
+        original(lock)
 
     monkeypatch.setattr(web, "_acquire_for_commit", paused_commit)
     th, outcome = _run_send(transport(auth_binding=got["auth"]))
@@ -591,3 +591,221 @@ def test_concurrent_review_renewals_refresh_once(isolated_home, clock, auth_serv
     assert [f.get("grant_type") for f in auth_server.forms].count("refresh_token") == 1
     assert len(results) == 2 and all(r == ("access-1", "chatgpt") for r in results), results
     assert auth.Store().has_login()
+
+
+# --- Regression 9: ordinary chat renewals and review renewals share one renewal lock ---
+
+def _hold_refresh_lock(home):
+    home.mkdir(parents=True, exist_ok=True)
+    f = open(home / "auth-refresh.lock", "a")
+    assert auth.fcntl is not None
+    auth.fcntl.flock(f, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+    return f
+
+
+def _pause_first_refresh(monkeypatch):
+    """Hold the first refresh request in flight until released, so a second renewal can overlap it."""
+    entered, release = threading.Event(), threading.Event()
+    original = auth.post_form
+    started = []
+
+    def paused_post(url, fields, timeout=60):
+        if fields.get("grant_type") == "refresh_token":
+            started.append(fields.get("refresh_token"))
+            if len(started) == 1:
+                entered.set()
+                assert release.wait(5.0)
+        return original(url, fields, timeout=timeout)
+
+    monkeypatch.setattr(auth, "post_form", paused_post)
+    return entered, release, started
+
+
+def _refresh_count(auth_server):
+    return [f.get("grant_type") for f in auth_server.forms].count("refresh_token")
+
+
+def test_review_renewal_first_then_ordinary_renewal_refreshes_once(isolated_home, clock, auth_server, monkeypatch):
+    account(isolated_home, remaining=-60)
+    auth_server.rotate_refresh_tokens = True
+    got = preview(CFG)
+    entered, release, started = _pause_first_refresh(monkeypatch)
+    review, ordinary = {}, {}
+
+    def run_review():
+        try:
+            review["result"] = web.send_credentials(transport(auth_binding=got["auth"]))
+        except BaseException as exc:
+            review["exc"] = exc
+
+    def run_ordinary():
+        try:
+            ordinary["result"] = auth.Store().access_token()
+        except BaseException as exc:
+            ordinary["exc"] = exc
+
+    rt = threading.Thread(target=run_review, daemon=True)
+    rt.start()
+    assert entered.wait(5.0)  # the review renewal is in flight, holding auth-refresh.lock
+    ot = threading.Thread(target=run_ordinary, daemon=True)
+    ot.start()
+    time.sleep(0.3)
+    assert len(started) == 1  # ordinary chat waits for the review renewal instead of reusing its refresh token
+    release.set()
+    rt.join(timeout=5.0)
+    ot.join(timeout=5.0)
+    assert not rt.is_alive() and not ot.is_alive()
+    assert _refresh_count(auth_server) == 1
+    assert review.get("result") == ("access-1", "chatgpt"), review
+    assert ordinary.get("result") == "access-1", ordinary
+    assert auth.Store().has_login()
+    assert json.loads((isolated_home / "auth.json").read_text())["accounts"]["user-1"]["refresh_token"] == "refresh-1"
+
+
+def test_ordinary_renewal_first_then_review_renewal_refreshes_once(isolated_home, clock, auth_server, monkeypatch):
+    account(isolated_home, remaining=-60)
+    auth_server.rotate_refresh_tokens = True
+    got = preview(CFG)
+    entered, release, started = _pause_first_refresh(monkeypatch)
+    review, ordinary = {}, {}
+
+    def run_review():
+        try:
+            review["result"] = web.send_credentials(transport(auth_binding=got["auth"]))
+        except BaseException as exc:
+            review["exc"] = exc
+
+    def run_ordinary():
+        try:
+            ordinary["result"] = auth.Store().access_token()
+        except BaseException as exc:
+            ordinary["exc"] = exc
+
+    ot = threading.Thread(target=run_ordinary, daemon=True)
+    ot.start()
+    assert entered.wait(5.0)  # the ordinary renewal is in flight, holding auth-refresh.lock
+    rt = threading.Thread(target=run_review, daemon=True)
+    rt.start()
+    time.sleep(0.3)
+    assert len(started) == 1  # the review waits for the ordinary renewal instead of reusing its refresh token
+    release.set()
+    ot.join(timeout=5.0)
+    rt.join(timeout=5.0)
+    assert not rt.is_alive() and not ot.is_alive()
+    assert _refresh_count(auth_server) == 1
+    assert ordinary.get("result") == "access-1", ordinary
+    assert review.get("result") == ("access-1", "chatgpt"), review
+    assert auth.Store().has_login()
+    assert json.loads((isolated_home / "auth.json").read_text())["accounts"]["user-1"]["refresh_token"] == "refresh-1"
+
+
+def test_ordinary_renewal_does_not_restore_account_signed_out_in_flight(isolated_home, clock, auth_server, monkeypatch):
+    path = account(isolated_home, remaining=-60)
+    auth_server.rotate_refresh_tokens = True
+    entered, release, started = _pause_first_refresh(monkeypatch)
+    ordinary = {}
+
+    def run_ordinary():
+        try:
+            ordinary["result"] = auth.Store().access_token()
+        except BaseException as exc:
+            ordinary["exc"] = exc
+
+    ot = threading.Thread(target=run_ordinary, daemon=True)
+    ot.start()
+    assert entered.wait(5.0)
+    assert auth.logout(auth.Store()) is True  # sign-out does not wait for the renewal's token request
+    release.set()
+    ot.join(timeout=5.0)
+    assert not ot.is_alive()
+    assert isinstance(ordinary.get("exc"), auth.NeedLogin) and "result" not in ordinary
+    assert not auth.Store().has_login()
+    saved = json.loads(path.read_text())["accounts"]["user-1"]
+    assert "access_token" not in saved and "refresh_token" not in saved
+
+
+def test_commit_waits_for_contended_store_lock_and_keeps_rotated_credentials(
+        isolated_home, clock, auth_server, monkeypatch):
+    path = account(isolated_home, remaining=-60)
+    auth_server.rotate_refresh_tokens = True
+    got = preview(CFG)
+    returned, release = threading.Event(), threading.Event()
+    original = web._acquire_for_commit
+
+    def paused_commit(lock):
+        returned.set()  # the renewal response has returned; the commit has not taken auth.lock yet
+        assert release.wait(5.0)
+        original(lock)
+
+    monkeypatch.setattr(web, "_acquire_for_commit", paused_commit)
+    th, outcome = _run_send(transport(auth_binding=got["auth"]))
+    assert returned.wait(5.0)
+    holder = _hold_auth_lock(isolated_home)
+    try:
+        release.set()
+        time.sleep(0.5)
+        assert th.is_alive()  # the commit waits for auth.lock instead of giving up
+    finally:
+        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        holder.close()
+    th.join(timeout=5.0)
+    assert not th.is_alive()
+    assert outcome.get("result") == ("access-1", "chatgpt"), outcome
+    saved = json.loads(path.read_text())["accounts"]["user-1"]
+    assert saved["refresh_token"] == "refresh-1" and saved["access_token"] == "access-1"
+    assert auth.Store().has_login()
+
+
+def test_send_cancelled_while_waiting_for_refresh_lock_never_refreshes(isolated_home, clock, refreshes, auth_server):
+    path = account(isolated_home, remaining=-60)
+    before = snapshot(path)
+    t = transport(left_s=10.0)
+    outcome = {}
+    holder = _hold_refresh_lock(isolated_home)
+    try:
+        def worker():
+            try:
+                web.send_credentials(t)
+            except BaseException as exc:
+                outcome["exc"] = exc
+        th = threading.Thread(target=worker, daemon=True)
+        th.start()
+        time.sleep(0.1)
+        t.cancel()
+        th.join(timeout=3.0)
+        assert not th.is_alive()
+    finally:
+        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        holder.close()
+    assert isinstance(outcome.get("exc"), web.Refused)
+    assert "Cancelled" in str(outcome["exc"])
+    assert not refreshes and not auth_server.forms
+    assert snapshot(path) == before
+
+
+def test_send_deadline_expires_while_waiting_for_refresh_lock_never_refreshes(
+        isolated_home, clock, refreshes, auth_server):
+    path = account(isolated_home, remaining=-60)
+    before = snapshot(path)
+    stops = []
+    t = transport(left_s=0.15, stops=stops)
+    outcome = {}
+    holder = _hold_refresh_lock(isolated_home)
+    try:
+        def worker():
+            try:
+                web.send_credentials(t)
+            except BaseException as exc:
+                outcome["exc"] = exc
+        th = threading.Thread(target=worker, daemon=True)
+        th.start()
+        th.join(timeout=3.0)
+        assert not th.is_alive()
+    finally:
+        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        holder.close()
+    assert isinstance(outcome.get("exc"), web.Refused)
+    assert "Deadline" in str(outcome["exc"])
+    assert any(kind == "TIMEOUT" for kind, _ in stops)
+    assert not refreshes and not auth_server.forms
+    assert snapshot(path) == before

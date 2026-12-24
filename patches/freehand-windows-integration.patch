@@ -1952,7 +1952,7 @@ index f535a76..0c31fc8 100755
                      pass
                  rc = p.wait()
 diff --git a/src/freehand/runtime/auth.py b/src/freehand/runtime/auth.py
-index c77a299..59cf16c 100644
+index c77a299..fb2323d 100644
 --- a/src/freehand/runtime/auth.py
 +++ b/src/freehand/runtime/auth.py
 @@ -27,10 +27,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1993,19 +1993,121 @@ index c77a299..59cf16c 100644
          os.chmod(path, 0o600)
  
      def save(self, data: dict[str, Any]) -> None:
-@@ -215,7 +222,10 @@ class Store:
+@@ -215,7 +222,12 @@ class Store:
  
      @contextlib.contextmanager
      def _locked(self) -> Iterator[None]:
 -        """Serialize refreshes across processes: refresh tokens rotate, and a race invalidates one of them."""
-+        """Serialize refreshes across processes: refresh tokens rotate, and a race invalidates one of them.
++        """Serialize auth.json writers across processes.
 +
-+        Windows port: sign-in, sign-out and Delivery Guard review renewals take the same lock for their short
-+        read-modify-write of auth.json, never while waiting on the network."""
++        Windows port: sign-in, sign-out, API-key saves, ordinary refreshes and Delivery Guard review renewals
++        take this lock only for their short read-modify-write of auth.json, never while waiting on the network.
++        A renewal first takes auth-refresh.lock (see _locked_refresh) and only then this lock, and releases this
++        lock before its token request, so no caller ever waits for auth-refresh.lock while holding auth.lock."""
          self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
          with open(self.root / "auth.lock", "a") as f:
              if fcntl:
-@@ -411,15 +421,18 @@ def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,
+@@ -226,6 +238,24 @@ class Store:
+                 if fcntl:
+                     fcntl.flock(f, fcntl.LOCK_UN)
+ 
++    @contextlib.contextmanager
++    def _locked_refresh(self) -> Iterator[None]:
++        """Serialize OAuth renewals across processes: ordinary refreshes and Delivery Guard review renewals.
++
++        Windows port: this is the outer lock of the renewal lock order. Take it before auth.lock, and never
++        take it while holding auth.lock. It is held across the token request, so two renewals never submit the
++        same rotating refresh token; auth.lock stays free meanwhile, so signing out does not wait for the
++        network."""
++        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
++        with open(self.root / "auth-refresh.lock", "a") as f:
++            if fcntl:
++                fcntl.flock(f, fcntl.LOCK_EX)
++            try:
++                yield
++            finally:
++                if fcntl:
++                    fcntl.flock(f, fcntl.LOCK_UN)
++
+     def access_token(self, force_refresh: bool = False, timeout: float = 60) -> str:
+         """A valid access token for the active account, refreshing it when it is near expiry (or when forced)."""
+         acct = self.active()
+@@ -234,31 +264,59 @@ class Store:
+         if not force_refresh and float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time():
+             return acct["access_token"]
+         seen = acct.get("access_token")
+-        with self._locked():
+-            data = self.load()                       # another process may have refreshed while we waited
+-            acct = data["accounts"].get(data["active"]) if data["active"] else None
+-            if not acct or not acct.get("refresh_token"):
+-                raise NeedLogin("not signed in with ChatGPT; run `freehand login`")
+-            fresh = float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time()
+-            if fresh and (not force_refresh or acct.get("access_token") != seen):
+-                return acct["access_token"]
++        with self._locked_refresh():
++            with self._locked():
++                data = self.load()                   # another renewal (chat or review) may have refreshed meanwhile
++                subject = data["active"]
++                acct = data["accounts"].get(subject) if subject else None
++                if not acct or not acct.get("refresh_token"):
++                    raise NeedLogin("not signed in with ChatGPT; run `freehand login`")
++                fresh = float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time()
++                if fresh and (not force_refresh or acct.get("access_token") != seen):
++                    return acct["access_token"]
++                used_refresh_token = acct["refresh_token"]
++                client_id = acct["client_id"]
++            # auth.lock is released while the token request is in flight; auth-refresh.lock stays held.
+             try:
+                 token = post_form(f"{auth_base()}/api/accounts/oauth/token", {
+-                    "grant_type": "refresh_token", "client_id": acct["client_id"],
+-                    "refresh_token": acct["refresh_token"], "resource": RESOURCE},
++                    "grant_type": "refresh_token", "client_id": client_id,
++                    "refresh_token": used_refresh_token, "resource": RESOURCE},
+                     timeout=timeout)                # no scope: keep the grant
+             except urllib.error.HTTPError as exc:
+                 code = error_code(exc.read().decode("utf-8", "replace"))
+                 if code in TERMINAL_REFRESH_ERRORS:
+-                    _clear_tokens(acct)
+-                    self.save(data)
++                    with self._locked():
++                        current = self._unchanged_session(subject, used_refresh_token)
++                        if current is not None:
++                            data, acct = current
++                            _clear_tokens(acct)
++                            self.save(data)
+                     raise NeedLogin(f"the ChatGPT sign-in is no longer valid ({code}); run `freehand login`") from None
+                 raise AuthError(f"token refresh failed (HTTP {exc.code}, {code or 'no error code'})") from None
+             except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as exc:
+                 raise AuthError(f"token refresh failed ({exc.__class__.__name__})") from None
+-            _apply_token_response(acct, token)
+-            self.save(data)
+-            return acct["access_token"]
++            with self._locked():
++                # Same account and refresh token still signed in? Otherwise the user signed out, switched accounts
++                # or signed in again while the request was in flight: never write the stale result back.
++                current = self._unchanged_session(subject, used_refresh_token)
++                if current is None:
++                    raise NeedLogin("the ChatGPT sign-in changed while it was being renewed; run `freehand login`")
++                data, acct = current
++                _apply_token_response(acct, token)
++                self.save(data)
++                return acct["access_token"]
++
++    def _unchanged_session(self, subject: Any, used_refresh_token: Any) -> tuple[dict[str, Any], dict[str, Any]] | None:
++        """Re-read auth.json and return (data, account) only if *subject* is still active with *used_refresh_token*.
++
++        Call while holding auth.lock, so the check and the following save are one store transaction."""
++        data = self.load()
++        accounts = data.get("accounts")
++        acct = accounts.get(subject) if isinstance(accounts, dict) else None
++        if data.get("active") != subject or not isinstance(acct, dict) \
++                or acct.get("refresh_token") != used_refresh_token:
++            return None
++        return data, acct
+ 
+ 
+ def _clear_tokens(acct: dict[str, Any]) -> None:
+@@ -411,15 +469,18 @@ def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,
      claims = check_id_token(token["id_token"], issued, nonce)
      if reauth and existing.get("subject") and claims["sub"] != existing["subject"]:
          raise AuthError("signed in as a different account; use `freehand login --new-account` to add it")
@@ -2033,7 +2135,7 @@ index c77a299..59cf16c 100644
      return acct, first
  
  
-@@ -444,8 +457,16 @@ def logout(store: Store) -> bool:
+@@ -444,8 +505,16 @@ def logout(store: Store) -> bool:
          except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError, KeyError):
              pass
          time.sleep(1.0 * (attempt + 1))

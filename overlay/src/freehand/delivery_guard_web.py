@@ -163,8 +163,7 @@ def _remaining_seconds(transport):
     return left
 
 
-COMMIT_LOCK_WAIT_S = 10.0        # after an admitted renewal, wait at most this long to commit rotated credentials
-REFRESH_LOCK_NAME = "auth-refresh.lock"  # serializes Delivery Guard renewals; held across the token request
+REFRESH_LOCK_NAME = "auth-refresh.lock"  # serializes renewals (ordinary chat and Delivery Guard); held across the token request
 
 
 class _AuthFileLock:
@@ -219,20 +218,16 @@ def _acquire_before_admission(lock, transport):
 
 
 def _acquire_for_commit(lock):
-    """Wait for the store lock after an admitted renewal, regardless of cancellation, for a bounded time.
+    """Take the store lock after an admitted renewal, waiting as long as it takes, regardless of cancellation.
 
-    Returns whether the lock was taken. Rotated credentials of a still signed-in account are persisted even
-    when the review was cancelled or timed out while the renewal was in flight."""
-    give_up = time.monotonic() + COMMIT_LOCK_WAIT_S
-    while True:
-        try:
-            if lock.try_acquire():
-                return True
-        except OSError:
-            return False
-        if time.monotonic() >= give_up:
-            return False
-        time.sleep(AUTH_LOCK_POLL_S)
+    auth.lock is only ever held for a short local read-modify-write of auth.json, never across network I/O, so
+    this wait is short. Rotated credentials are never abandoned because of a local lock wait. Raises OSError if
+    the lock cannot be used."""
+    if not auth.fcntl:
+        lock.held = True
+        return
+    auth.fcntl.flock(lock.file, auth.fcntl.LOCK_EX)
+    lock.held = True
 
 
 def _load_matching_session(store, active, expected_account, used_refresh_token):
@@ -258,11 +253,12 @@ def _load_matching_session(store, active, expected_account, used_refresh_token):
 def _refresh_chatgpt_token(store, transport, expected_account):
     """Refresh the saved ChatGPT sign-in with bounded, cancellation-aware locking.
 
-    Two locks are used. auth-refresh.lock serializes Delivery Guard renewals and is held across the token
-    request, so two reviews never spend the same rotating refresh token. auth.lock is the store lock shared
-    with sign-in, sign-out, ordinary refreshes and API-key saves; it is held only for the short local
-    read-modify-write of auth.json, never while waiting on the network, so signing out never waits for a
-    token request.
+    Two locks are used, in a strict order shared with ordinary chat renewals (Store.access_token). The outer
+    lock, auth-refresh.lock, serializes every OAuth renewal, ordinary or Delivery Guard, and is held across the
+    token request, so no two renewals ever spend the same rotating refresh token. The inner lock, auth.lock,
+    is the store lock shared with sign-in, sign-out, refreshes and API-key saves; it is held only for the
+    short local read-modify-write of auth.json, never while waiting on the network, so signing out never
+    waits for a token request. auth-refresh.lock is never requested while auth.lock is held.
 
     Before network admission (while waiting for either lock or before auth.post_form starts), cancellation or
     wall-deadline expiry aborts with zero network refresh and zero writes to auth.json. Once an OAuth renewal
@@ -318,24 +314,27 @@ def _refresh_chatgpt_token(store, transport, expected_account):
         except urllib.error.HTTPError as exc:
             code = auth.error_code(exc.read().decode("utf-8", "replace"))
             if code in auth.TERMINAL_REFRESH_ERRORS:
-                if _acquire_for_commit(store_lock):
+                try:
+                    _acquire_for_commit(store_lock)
                     try:
                         fresh, fresh_acct = _load_matching_session(store, active, expected_account,
                                                                    used_refresh_token)
                         if fresh is not None and fresh_acct is not None:
                             auth._clear_tokens(fresh_acct)
                             store.save(fresh)
-                    except Exception:
-                        pass
                     finally:
                         store_lock.release()
+                except Exception:
+                    pass
                 raise Refused("The saved ChatGPT sign-in could not be renewed. " + SIGN_IN_AGAIN) from None
             raise Refused(REFRESH_FAILED) from None
         except Exception:  # network, timeout, malformed response or unreadable store: fail closed, never echo details
             raise Refused(REFRESH_FAILED) from None
         # Commit atomically with the session check: sign-out and sign-in take the same store lock.
-        if not _acquire_for_commit(store_lock):
-            raise Refused(REFRESH_FAILED)
+        try:
+            _acquire_for_commit(store_lock)
+        except OSError:
+            raise Refused(REFRESH_FAILED) from None
         try:
             fresh, fresh_acct = _load_matching_session(store, active, expected_account, used_refresh_token)
             if fresh is None or fresh_acct is None:
