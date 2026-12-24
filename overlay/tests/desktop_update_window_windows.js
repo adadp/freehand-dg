@@ -250,12 +250,12 @@ test("the update window draws every state, with no Close button, and the page's 
   assert.match(read("src", "freehand", "web", "workbench.js"), /desktop\.openUpdates\) \{ desktop\.openUpdates\(\)/);
 });
 
-test("a 0.1.5-win.2 app, with the old flow, still finds 0.1.5-win.3 and its installer", () => {
+test("a 0.1.5-win.2 app, with the old flow, still finds a later release and its installer", () => {
   for (const channel of ["preview", "stable"]) assert.equal(latestRelease([release], "0.1.5-win.2", channel), release);
   assert.equal(installerNames("0.1.5-win.3", "win32", "x64", "")[0], NAME);
   assert.equal(installerURL(release, "win32", "x64", ""), `${RELEASES}/download/v0.1.5-win.3/${NAME}`);
   const builder = read("desktop", "electron-builder.win.js");
-  assert.match(builder, /artifactName: "Freehand-Unofficial-Windows-\$\{version\}-x64-Setup\.\$\{ext\}"/);
+  assert.match(builder, /artifactName: "Freehand-DG-Windows-\$\{version\}-x64-Setup\.\$\{ext\}"/);
   assert.match(builder, /provider: "github"/);
   assert.equal(releaseNotes("x".repeat(5000)).length, 4001);
 });

@@ -5,7 +5,7 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 test("strict single installer metadata and matching checksums", t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),"verify-release-"));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-  const version="0.1.5-win.5", exe="Freehand-Unofficial-Windows-"+version+"-x64-Setup.exe", data=Buffer.from("installer");
+  const version="0.1.5-win.5", exe="Freehand-DG-Windows-"+version+"-x64-Setup.exe", data=Buffer.from("installer");
   const hash=crypto.createHash("sha512").update(data).digest("base64");
   const yaml="version: "+version+"\nfiles:\n  - url: "+exe+"\n    sha512: "+hash+"\n    size: "+data.length+"\npath: "+exe+"\nsha512: "+hash+"\nreleaseDate: '2026-12-12T00:00:00.000Z'\n";
   fs.writeFileSync(path.join(dir,exe),data);

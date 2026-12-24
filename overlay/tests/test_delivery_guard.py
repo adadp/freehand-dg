@@ -539,7 +539,8 @@ def test_guard_command_help_preserves_draft(endpoint, chrome_binary):
         assert page.eval("dialog.getAttribute('aria-labelledby')") == "dg-help-title"
         samples = page.eval("Array.from(dialog.querySelectorAll('pre'), node => [node.dir, node.textContent])")
         assert all(direction == "ltr" for direction, _ in samples)
-        assert [dg.parse(value).kind for _, value in samples] == ["PROBE", "PROBE", "REVIEW", "INLINE", "INLINE"]
+        assert [dg.parse(value).kind for _, value in samples] == ["PROBE", "PROBE", "REVIEW", "INLINE", "INLINE",
+                                                      "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE"]
         assert page.eval("input.value") == raw
         page.eval("window.freehandLanguage('he')")
         page.wait_for("document.getElementById('dg-help-title').textContent.includes('עזרה')")

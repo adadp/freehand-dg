@@ -433,6 +433,8 @@ def preview(text, *, cfg, cwd, idle=True, attachments=False):
         return {"route": "HOLD", "reason": decision.reason}
     if decision.kind == "PROBE":
         return {"route": "PROBE"}
+    if decision.kind == "EVIDENCE":
+        return {"route": "EVIDENCE", "action": decision.mode}
     if decision.kind == "ADMIT_INLINE":
         return {"route": decision.mode.upper(), "body": decision.body, "limits": asdict(decision.limits)}
     if decision.kind not in ("ADVICE", "ADMIT_REVIEW"):
@@ -511,6 +513,7 @@ class ReviewTransport:
         self._check_cancel()
         if not self.state.run.mark_dispatch():
             raise Refused("Transport dispatch was denied by Delivery Guard.")
+        self.state.note_dispatch()
 
     def reply(self, core, text, advice=False):
         token, kind = send_credentials(self)
@@ -582,11 +585,66 @@ def summary(receipt):
         details += " | allocation reached 70%; protect time for verification and handoff"
     if receipt.get("stall"):
         details += " | stall: " + receipt["stall"]
+    ev = receipt.get("evidence")
+    if isinstance(ev, dict) and ev.get("action"):
+        details += " | evidence " + str(ev["action"])
+        fp = ev.get("fingerprints") or {}
+        if fp.get("seal"):
+            details += " | seal " + fp["seal"]
+        if ev.get("seal"):
+            details += " | for seal run " + str(ev["seal"])
+        if ev.get("kind") == "state_capture":
+            details += " | state capture"
+        elif ev.get("kind") == "bound_review":
+            details += " | bound to review " + str((ev.get("review") or {}).get("receipt_id"))
+        if ev.get("host_outcome"):
+            details += " | host outcome " + str(ev["host_outcome"])
+        if isinstance(ev.get("incomplete"), dict) and ev["incomplete"].get("incomplete"):
+            details += " | incomplete"
+        if isinstance(ev.get("human_approval"), dict):
+            details += " | human approval " + str(ev["human_approval"].get("state"))
+        if isinstance(ev.get("stale"), dict) and ev["action"] != "seal":
+            details += " | stale" if ev["stale"].get("stale") else " | current"
+        if isinstance(ev.get("checkwash"), dict):
+            details += " | local test-integrity checks (experimental) " + str(ev["checkwash"].get("result"))
+        if isinstance(ev.get("offscript"), dict):
+            details += " | operator-supplied OffScript record " + str(ev["offscript"].get("result"))
+        if isinstance(ev.get("export"), dict):
+            details += " | local PR-ready report " + ("preview " if ev["export"].get("preview") else "") \
+                + str(ev["export"].get("file"))
     cleanup = f" Local cleanup: {receipt['local_cleanup']}." if "local_cleanup" in receipt else ""
     remote = " Remote usage: unknown." if receipt.get("remote_usage") == "unknown" else ""
     persistence = " Receipt persistence failed; no success accepted." if receipt.get("persistence") == "failed" else ""
     return (f"Delivery Guard host | {status}{details}. {receipt.get('reason', '')}"
             f"{cleanup}{remote}{persistence} Acceptance: HOLD.").replace(".  ", ". ")
+
+
+def evidence_receipt(c, p, *, attachments=False):
+    """Opt-in verifiable-delivery evidence. Local and deterministic: never calls a model or the network."""
+    from freehand import delivery_guard_evidence as evidence
+    if attachments:
+        return (local_receipt(c, "HOLD", "Delivery Guard does not accept attachments; your input was preserved.", mode="evidence"), None)
+    decision = dg.admit(p, core=dg.load_core(), idle=True,
+                        shadowed=shadowed(c.cwd, c.agent.cfg.get("project_instructions", True) is not False))
+    if decision.kind != "EVIDENCE":
+        return (local_receipt(c, "HOLD", decision.reason or "The evidence command was not admitted.",
+                             mode="evidence"), None)
+    try:
+        outcome, reason, ev = evidence.run(p.mode, p.body, directory=c.dir, cwd=c.cwd)
+    except evidence.EvidenceHold as exc:
+        outcome, reason, ev = "HOLD", str(exc), {"schema": evidence.SCHEMA, "action": p.mode}
+    except (OSError, ValueError, TypeError, KeyError, UnicodeError, RecursionError):
+        outcome, reason, ev = "HOLD", "Invalid evidence request or unavailable local evidence.",             {"schema": evidence.SCHEMA, "action": p.mode}
+    markdown = (ev.get("export") or {}).get("markdown") if isinstance(ev.get("export"), dict) else None
+    if "export" in ev:  # the Markdown itself is the file; the receipt keeps its name and digest
+        ev = {**ev, "export": {k: v for k, v in ev["export"].items() if k != "markdown"}}
+    receipt = dict(protocol="DG/1", version=dg.VERSION, run=uuid.uuid4().hex, session=c.dir.name,
+                   outcome=outcome, reason=reason, acceptance="HOLD", calls_started=0, calls_reserved=0,
+                   calls_dispatched=0, package_sha256=dg.ZIP_SHA256, schema="delivery-guard.receipt/0.3",
+                   tools_started=0, agents_started=0, remote_usage="not_dispatched", mode="evidence",
+                   evidence=ev)
+    write_receipt(c, receipt)
+    return receipt, markdown
 
 
 def local_receipt(c, outcome, reason="", **fields):
@@ -596,6 +654,7 @@ def local_receipt(c, outcome, reason="", **fields):
                    tools_started=0, agents_started=0, remote_usage="not_dispatched",
                    calls_reserved=0, calls_dispatched=0, **fields)
     write_receipt(c, receipt)
+    return receipt
 
 
 def write_receipt(c, receipt, answer=""):
@@ -619,12 +678,56 @@ class Review:
         self.local_context = None
         self.local_prior = None
         self.local_result = None
+        # Workspace capture never runs here: the constructor runs under the controller lock before the timer is
+        # armed, and a slow workspace scan must not delay the Delivery Guard deadline. See capture().
+        self.capture_started = set()
+        self.captures_enabled = p.kind in ("REVIEW", "BOUND", "ADVICE")
+        # Capture timing relative to the first dispatch, recorded on the review receipt (see note_dispatch()).
+        self.dispatch_timing = None
 
     def arm(self):
         delay = max(0, (self.run.deadline - self.run.clock()) / 1_000_000_000)
         self.timer = threading.Timer(delay, self.expire)
         self.timer.daemon = True
         self.timer.start()
+
+    def capture(self, phase):
+        """Observe the workspace state in the background (phase "start" after the timer is armed, "end" after the
+        receipt is visible). The scan runs on its own daemon thread and writes a sidecar file; it never takes the
+        controller lock and never delays arming, cancellation or the receipt. A capture that fails, or has not
+        finished when evidence is sealed, leaves the review binding unverified."""
+        if not self.captures_enabled or phase in self.capture_started:
+            return
+        self.capture_started.add(phase)
+        directory, cwd, run = self.c.dir, self.c.cwd, self.run.id
+
+        def scan():
+            try:
+                from freehand import delivery_guard_evidence as evidence
+                try:
+                    snap = evidence.workspace_snapshot(cwd)
+                except Exception:
+                    snap = {"incomplete": ["project state could not be captured by the host"]}
+                evidence.save_capture(directory, run, phase, snap)
+            except Exception:
+                pass  # no sidecar: the seal reports the binding as unverified
+
+        try:
+            threading.Thread(target=scan, name="freehand-dg-workspace-" + phase, daemon=True).start()
+        except RuntimeError:
+            pass
+
+    def note_dispatch(self):
+        """At the first transport dispatch, record whether the start-of-review background capture had already
+        finished. A capture that finishes later is a delayed observation and never verified review-time state.
+        One sidecar existence check; it never waits for the capture."""
+        if self.dispatch_timing is not None or not self.captures_enabled:
+            return
+        try:
+            from freehand import delivery_guard_evidence as evidence
+            self.dispatch_timing = evidence.start_capture_timing(self.c.dir, self.run.id)
+        except Exception:
+            self.dispatch_timing = {"start_capture_complete_before_dispatch": False}
 
     def expire(self):
         if not self.stop("TIMEOUT"):
@@ -654,6 +757,17 @@ class Review:
                      local_cleanup="pending" if waiting else "finished")
             if self.p.kind == "INLINE":
                 r.update(scope=local.SCOPE, remote_usage="not_dispatched")
+            if self.p.kind in ("REVIEW", "BOUND", "ADVICE") and isinstance(self.p.body, str):
+                # Record the exact review input so evidence=seal can bind to this review receipt.
+                r["review"] = {"input": self.p.body,
+                               "input_sha256": hashlib.sha256(self.p.body.encode("utf-8")).hexdigest(),
+                               "requirement": self.p.body}
+                # No workspace scan under the controller lock: host-observed workspace state is captured in the
+                # background (capture()) and kept apart from the exact review input recorded above.
+                timing = dict(self.dispatch_timing) if isinstance(self.dispatch_timing, dict) else \
+                    {"start_capture_complete_before_dispatch": False, "dispatched_monotonic_ns": None}
+                timing["completed_monotonic_ns"] = time.monotonic_ns()
+                r["review"]["capture_timing"] = timing
             c.stopping = waiting
             self.receipt = r
             if self.timer:
@@ -771,6 +885,7 @@ class Review:
                 failed.update(outcome="ERROR", reason="The reply was not saved.")
             self.event(failed, update=waiting)
             return
+        self.capture("end")  # after the receipt is journaled and, for a timeout, after the visible timeout receipt
         if waiting:
             elapsed = (self.run.clock() - self.run.received_ns) // 1_000_000
             finished = {**r, "local_cleanup": "finished", "cleanup_elapsed_ms": elapsed}
@@ -854,6 +969,9 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding
             raise ControlError("Delivery Guard host | HOLD. The session is busy; your input was not sent.")
         if attachments:
             raise ControlError("Delivery Guard host | HOLD. Attachments are not accepted; your input was preserved.")
+        if p.kind == "EVIDENCE":
+            evidence_receipt(c, p, attachments=attachments)
+            return
         if p.kind in ("HOLD", "INERT", "BOUND") or (p.mode in ("work", "verify") and p.kind != "INLINE"):
             reason = p.reason or ("Direct composer input is required." if p.kind == "INERT" else
                                   "Private candidate scope is not enforced; no work or verification was dispatched.")
@@ -871,6 +989,7 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding
         c.emit({"type": "dg_state"})
     try:
         review.arm()
+        review.capture("start")
         c.worker.start()
     except (RuntimeError, OSError):
         review.stop("ERROR", "Could not start the review worker.")

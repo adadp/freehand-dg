@@ -125,6 +125,14 @@ def parse(text: str, *, direct: bool = True) -> Request:
             return invalid()
         return Request("ADVICE", body="\n".join(filter(None, (slash[1], body))), mode="review",
                        limits=Limits(30000, 1, 0, 0), required=BASE)
+    # Opt-in verifiable-delivery evidence (local, deterministic, no inference): evidence=<action> and a JSON body.
+    evidence = re.fullmatch(r"(?:/" + NAME + r" +DG/1|DG/1 +invoke=" + NAME + r") +evidence=([a-z]+)", header)
+    if evidence:
+        if evidence[1] not in ("seal", "status", "approve", "checkwash", "offscript", "export"):
+            return invalid()
+        if evidence[1] == "seal" and not body.strip():
+            return invalid()
+        return Request("EVIDENCE", body=body, mode=evidence[1])
     prefix = re.fullmatch(r"(?:/" + NAME + r" +DG/1|DG/1 +invoke=" + NAME + r") +([!-~ ]+)", header)
     if not prefix:
         return invalid()
@@ -189,6 +197,8 @@ def admit(p: Request, *, core: str | None, idle: bool, shadowed: bool = False,
         return hold("The bundled Delivery Guard could not be verified.")
     if shadowed:
         return hold("A personal or project skill or command has the same name; neither copy ran.")
+    if p.kind == "EVIDENCE":
+        return Decision("EVIDENCE", mode=p.mode, body=p.body)
     if p.kind == "PROBE":
         return Decision("PROBE")
     if not idle:

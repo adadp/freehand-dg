@@ -50,6 +50,32 @@ $fhHome = Join-Path ($(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TE
 New-Item -ItemType Directory -Force -Path $fhHome | Out-Null
 $env:FREEHAND_HOME = $fhHome
 
+# Packaged evidence commands and the Evidence drawer files, on the installed app's own server.
+function TestPackagedEvidence([string] $Cli, [string] $Label) {
+  Write-Host "==> Packaged Delivery Guard evidence and Evidence drawer ($Label)"
+  $proj = Join-Path $fhHome "evidence-project"
+  New-Item -ItemType Directory -Force -Path (Join-Path $proj "tests"), (Join-Path $proj "src") | Out-Null
+  [IO.File]::WriteAllText((Join-Path $proj "src/ids.py"), "def fmt(n):" + [char]10 + "    return str(n).zfill(4)" + [char]10)
+  [IO.File]::WriteAllText((Join-Path $proj "tests/test_ids.py"), "from ids import fmt" + [char]10 + [char]10 + "def test_ids():" + [char]10 + "    assert fmt(42) == '0042'" + [char]10)
+  git -C $proj init -q
+  git -C $proj add .
+  git -C $proj -c user.name=smoke -c user.email=smoke@example.com commit -q -m "sealed"
+  Push-Location $proj
+  try {
+    $line = & $Cli web --background | Select-Object -First 1
+    if ($LASTEXITCODE) { throw "freehand.exe web --background failed" }
+    $server = $line | ConvertFrom-Json
+    $url = [Uri]$server.url
+    $token = ($server.url -split "token=")[1]
+    $base = "$($url.Scheme)://$($url.Authority)"
+    $py = Join-Path $PSScriptRoot "check-packaged-evidence.py"
+    & uv run --no-project --python 3.12.10 python $py $base $token $proj $Label
+    $rc = $LASTEXITCODE
+    try { Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body "{}" -TimeoutSec 20 | Out-Null } catch {}
+    if ($rc) { throw "Packaged evidence checks failed ($Label)" }
+  } finally { Pop-Location }
+}
+
 Write-Host "==> freehand.exe --version"
 & $cli --version
 if ($LASTEXITCODE) { throw "freehand.exe --version failed" }
@@ -78,6 +104,7 @@ Write-Host "==> Desktop app smoke check (FREEHAND_DESKTOP_SMOKE=1)"
 $code = WaitProcess $app.FullName @() 180 @{ FREEHAND_DESKTOP_SMOKE = "1"; FREEHAND_HOME = $fhHome }
 Write-Host "app smoke exit code: $code"
 if ($code -ne 0) { throw "The desktop app's smoke check failed ($code)" }
+TestPackagedEvidence $cli "clean install"
 Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 # Started as a shortcut starts it, the app must not show a console window, neither while it starts a new background

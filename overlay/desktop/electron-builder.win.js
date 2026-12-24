@@ -53,7 +53,7 @@ module.exports = {
     executableName: NAME, // stable executable, upgrade and shortcut target
     target: [{ target: "nsis", arch: ["x64"] }],
     icon: "build/freehand-dg.ico",
-    artifactName: "Freehand-Unofficial-Windows-${version}-x64-Setup.${ext}",
+    artifactName: "Freehand-DG-Windows-${version}-x64-Setup.${ext}",
     // a -win.<n> version must still get latest.yml, the file the app asks for, not win.yml
     detectUpdateChannel: false,
     // no publisherName: the build is unsigned, so electron-updater skips its Authenticode check and relies on the
