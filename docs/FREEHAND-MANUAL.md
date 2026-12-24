@@ -119,7 +119,7 @@ Upstream FreeHand supports macOS and Linux, and now also has native Windows supp
 1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
 2. **Download** `Freehand-Unofficial-Windows-<version>-x64-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-Unofficial-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
-4. **Run the installer after verification.** The installer is unsigned, which can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder.
+4. **Run the installer after verification.** The installer is unsigned, which can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
 5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
 
 ### Set up Git for Windows (required)

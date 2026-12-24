@@ -33,13 +33,16 @@ function releaseNotes(body) {
 const within = (promise, ms, what) => Promise.race([promise,
   new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms))]);
 
+// expected is one installer file name or the list of accepted names (installerNames: the legacy
+// Freehand-Unofficial-Windows-...-Setup.exe and the Freehand-DG-Windows-...-Setup.exe name). Any other name is rejected.
 function validMetadata(info, version, expected) {
+  const allowed = Array.isArray(expected) ? expected : [expected];
   const file = info?.files?.[0];
   const validHash = typeof file?.sha512 === "string" && /^[A-Za-z0-9+/]{86}==$/.test(file.sha512)
     && Buffer.from(file.sha512, "base64").toString("base64") === file.sha512;
-  return info?.version === version && info.files?.length === 1 && file.url === expected &&
+  return info?.version === version && info.files?.length === 1 && allowed.includes(file.url) &&
     Number.isSafeInteger(file.size) && file.size > 0 && validHash &&
-    (info.path === undefined || info.path === expected) &&
+    (info.path === undefined || info.path === file.url) &&
     (info.sha512 === undefined || info.sha512 === file.sha512);
 }
 
@@ -114,7 +117,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
             useMultipleRangeRequest: false });
           const found = await eng.checkForUpdates();
           if (!found || found.updateInfo.version !== version) throw new Error("Missing update metadata");
-          const expected = installerNames(version, "win32", "x64", "")[0];
+          const expected = installerNames(version, "win32", "x64", "");
           if (!validMetadata(found.updateInfo, version, expected)) {
             throw new Error("Missing update for this computer");
           }

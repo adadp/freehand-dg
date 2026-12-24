@@ -160,8 +160,8 @@
     },
     {
      "kind": "changed",
-     "en": "Setup shows the Freehand DG Ribbon artwork on its welcome, finish and header areas, and the Setup and uninstaller programs carry the Ribbon icon. The installation identity, folders, shortcuts and Setup file name are unchanged for upgrades.",
-     "he": "אשף ההתקנה מציג את סמל ה־Ribbon של Freehand DG במסכי הפתיחה והסיום ובכותרת, וקבצי ההתקנה וההסרה נושאים את סמל ה־Ribbon. זהות ההתקנה, התיקיות, קיצורי הדרך ושם קובץ ההתקנה נשמרים לצורך שדרוגים."
+     "en": "Setup shows the Freehand DG Ribbon artwork on its welcome, finish and header areas, and the Setup and uninstaller programs carry the Ribbon icon. A fresh per-user install now defaults to %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. The installation identity, shortcuts and Setup file name are unchanged, and an upgrade keeps the folder of the existing installation.",
+     "he": "אשף ההתקנה מציג את סמל ה־Ribbon של Freehand DG במסכי הפתיחה והסיום ובכותרת, וקבצי ההתקנה וההסרה נושאים את סמל ה־Ribbon. התקנה חדשה למשתמש הנוכחי מוצעת כברירת מחדל בתיקייה %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. זהות ההתקנה, קיצורי הדרך ושם קובץ ההתקנה נשמרים, ושדרוג שומר על התיקייה של ההתקנה הקיימת."
     },
     {
      "kind": "changed",

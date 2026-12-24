@@ -66,3 +66,38 @@ test("Installed apps Publisher and executable CompanyName are ADADP AI LTD; the 
   const upstream = JSON.parse(fs.readFileSync(path.join(desktop, "package.json"), "utf8"));
   assert.equal(upstream.author, "Microsoft Corporation", "upstream package.json is not edited; the build overrides author");
 });
+
+test("a fresh per-user install defaults to %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG", () => {
+  const include = fs.readFileSync(path.join(desktop, "build", "installer-dg.nsh"), "utf8");
+  const init = include.slice(include.indexOf("!macro customInit"));
+  assert.ok(include.includes("!macro customInit"), "customInit sets the fresh default after initMultiUser");
+  assert.match(init, /\$installMode == "CurrentUser"/);
+  // only when no installation is recorded under the app id, per user or per machine
+  assert.match(init, /ReadRegStr \$R7 HKCU "\${INSTALL_REGISTRY_KEY}" InstallLocation/);
+  assert.match(init, /ReadRegStr \$R8 HKCU "\${UNINSTALL_REGISTRY_KEY}" UninstallString/);
+  assert.match(init, /ReadRegStr \$R9 HKLM "\${INSTALL_REGISTRY_KEY}" InstallLocation/);
+  assert.match(init, /ReadRegStr \$R9 HKLM "\${UNINSTALL_REGISTRY_KEY}" UninstallString/);
+  // and only when $INSTDIR is still the stock default ending in \${APP_FILENAME}
+  assert.ok(init.includes("$R7 == " + String.fromCharCode(34) + "\\${APP_FILENAME}"), "suffix check uses the stock default name");
+  assert.match(init, /StrCpy \$INSTDIR "\$R8\\Adadp\\Freehand-DG"/);
+  const hook = require("../desktop/build/shortcut-template.js");
+  const edit = hook.edits.find((e) => e[0] === "assistedInstaller.nsh");
+  assert.ok(edit, "the directory page check keeps the Adadp\\Freehand-DG folder");
+  assert.match(edit[2], /Function instFilesPre/);
+  assert.match(edit[3], /"\\Adadp\\Freehand-DG"/);
+  assert.ok(edit[3].includes("StrCpy $INSTDIR " + String.fromCharCode(34) + "$INSTDIR\\${APP_FILENAME}"), "other folders still get the application sub-folder");
+  assert.equal(config.nsis.perMachine, false);
+  assert.equal(config.nsis.allowToChangeInstallationDirectory, true);
+});
+
+test("an upgrade keeps the folder recorded in InstallLocation", () => {
+  const include = fs.readFileSync(path.join(desktop, "build", "installer-dg.nsh"), "utf8");
+  const init = include.slice(include.indexOf("!macro customInit"));
+  // the default changes only inside the "nothing recorded" branch, so initMultiUser's InstallLocation stays in $INSTDIR
+  const guard = init.indexOf('\$R7 == ""');
+  const change = init.indexOf("Adadp");
+  assert.ok(guard > 0 && change > guard);
+  assert.equal((init.match(/StrCpy \$INSTDIR/g) || []).length, 1);
+  assert.match(include, /ReadRegStr \$R7 SHELL_CONTEXT "\${INSTALL_REGISTRY_KEY}" InstallLocation/);
+  assert.match(include, /cannot change the existing installation directory during upgrade/);
+});

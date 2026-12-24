@@ -581,7 +581,7 @@ index 9f04e36..3c5bf83 100644
  
  async function publishedReleases(channel, request = fetch) {
    if (!["preview", "stable"].includes(channel)) throw new Error("Invalid update channel");
-@@ -22,12 +33,13 @@ function latestRelease(releases, current, channel) {
+@@ -22,12 +33,17 @@ function latestRelease(releases, current, channel) {
    return releases.filter((release) => {
      const version = typeof release.tag_name === "string" ? release.tag_name.slice(1) : "";
      return !release.draft && release.tag_name === `v${version}` && semver.valid(version) === version
@@ -592,11 +592,15 @@ index 9f04e36..3c5bf83 100644
  }
  
  function installerNames(version, platform, arch, packageType) {
-+  if (platform === "win32" && arch === "x64") return [`Freehand-Unofficial-Windows-${version}-x64-Setup.exe`];
++  // The legacy file name stays first: it is the name win.<n> builds publish. Freehand-DG-Windows-...-Setup.exe is
++  // also accepted, so a later release can switch the published name while installed copies still update in place.
++  if (platform === "win32" && arch === "x64") {
++    return [`Freehand-Unofficial-Windows-${version}-x64-Setup.exe`, `Freehand-DG-Windows-${version}-x64-Setup.exe`];
++  }
    if (platform === "darwin" && arch === "arm64") return [`Freehand-${version}-arm64.dmg`];
    if (platform === "darwin" && arch === "x64") return [`Freehand-${version}.dmg`];
    if (platform === "linux" && arch === "x64") {
-@@ -87,19 +99,19 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+@@ -87,19 +103,19 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
  
    async function manual(release, reason) {
      const url = installerURL(release, platform, arch, packageType);
@@ -619,7 +623,7 @@ index 9f04e36..3c5bf83 100644
        detail: "Installation waits until tasks and integrated terminals are finished.",
        buttons: ["Restart and install", "Later"], cancelId: 1 });
      if (answer.response !== 0) return { message: "Update downloaded. Check for updates again when ready to install." };
-@@ -161,7 +173,7 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+@@ -161,7 +177,7 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
        if (found.isUpdateAvailable === false) {
          return manual(release, "This update cannot be installed automatically on this system.");
        }
@@ -628,7 +632,7 @@ index 9f04e36..3c5bf83 100644
          detail: "Download the update? You will be asked again before restarting to install.",
          buttons: ["Download", "Later"], cancelId: 1 });
        if (answer.response !== 0) return { message: "Update postponed." };
-@@ -183,4 +195,5 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
+@@ -183,4 +199,5 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
    };
  }
  
