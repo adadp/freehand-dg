@@ -58,3 +58,11 @@ test("branding keeps the installation, shortcut and update identity of earlier r
   assert.match(include, /\$SMPROGRAMS\\Freehand \(Unofficial Windows\)\.lnk/);
   assert.match(include, /\$DESKTOP\\Freehand \(Unofficial Windows\)\.lnk/);
 });
+
+test("Installed apps Publisher and executable CompanyName are ADADP AI LTD; the copyright text is unchanged", () => {
+  assert.deepEqual(config.extraMetadata.author, { name: "ADADP AI LTD" });
+  assert.equal(config.copyright, "Copyright © 2026 Microsoft Corporation");
+  assert.equal(config.win.publisherName, undefined, "unsigned build: electron-updater relies on the SHA-512 in latest.yml");
+  const upstream = JSON.parse(fs.readFileSync(path.join(desktop, "package.json"), "utf8"));
+  assert.equal(upstream.author, "Microsoft Corporation", "upstream package.json is not edited; the build overrides author");
+});

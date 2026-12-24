@@ -29,7 +29,12 @@ module.exports = {
   // electron-builder writes app-update.yml (resources) and latest.yml (next to the installer) from this
   publish: [{ provider: "github", owner: OWNER, repo: REPO, releaseType: "release" }],
   extraMetadata: { productName: NAME, freehandDisplayName: DISPLAY_NAME, freehandUnofficialWindows: true, freehandUpdateRepo: `${OWNER}/${REPO}`,
-                   freehandUpstream: UPSTREAM, ...(VERSION ? { version: VERSION } : {}) },
+                   freehandUpstream: UPSTREAM,
+                   // Installed apps "Publisher" (uninstall registry) and the CompanyName of the Setup, uninstaller and app
+                   // executables. Upstream's package.json says Microsoft Corporation; this community build is maintained by ADADP.
+                   author: { name: "ADADP AI LTD" }, ...(VERSION ? { version: VERSION } : {}) },
+  // Keep the executable copyright text as it was (it followed upstream's author) instead of deriving it from author above.
+  copyright: "Copyright © 2026 Microsoft Corporation",
   files: [...base.files.filter((name) => name !== "build/icon-mac.png"), "build/freehand-dg.png",
     "build/freehand-dg-tray.png", "windows/about.js", "windows/tray.js", "windows/language.js", "windows/manual.js",
     "windows/manual/**/*", "windows/themes.js", "windows/about/**/*", "windows/shared/**/*",

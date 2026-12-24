@@ -84,6 +84,7 @@ window.freehandHebrew = {
     "Time limit. Use whole seconds (3s) or minutes (1m).": "מגבלת זמן. יש לציין שניות שלמות (3s) או דקות שלמות (1m).",
     "Optional. Lists the controls that must be available. The review stops if a required control is unavailable.": "לא חובה. רשימת הבקרות שחייבות להיות זמינות. הסקירה נעצרת אם בקרה נדרשת אינה זמינה.",
     "Delivery Guard host | HOLD. Add probe or a mode after DG/1. Start at the first character of the first line. Your input was not sent.": "מארח Delivery Guard | HOLD. יש להוסיף probe או מצב אחרי DG/1. יש להתחיל בתו הראשון בשורה הראשונה. הקלט לא נשלח.",
+    "Delivery Guard host | HOLD. The connection sign-in changed since preview. Check the updated preview before sending.": "מארח Delivery Guard | HOLD. פרטי ההתחברות של החיבור השתנו מאז התצוגה המקדימה. בדקו את התצוגה המקדימה המעודכנת לפני השליחה.",
     // desktop shell and English-only strings the Chinese table does not have (unofficial Windows build, 0.1.4-win.2)
     "The request failed.": "הבקשה נכשלה.",
     "Freehand DG's server cannot be reached. Is `freehand web` still running? What you typed is kept.": "לא ניתן להגיע לשרת של Freehand DG. האם `freehand web` עדיין פועל? מה שהקלדתם נשמר.",
