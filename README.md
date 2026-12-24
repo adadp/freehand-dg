@@ -22,6 +22,7 @@
 </p>
 
 <p align="center">
+  <a href="#delivery-guard-demo">Watch the demo</a> ·
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
   <a href="#install">Installation and verification</a> ·
@@ -39,6 +40,14 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 w
 > You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.4.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
 >
 > Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
+
+## Delivery Guard demo
+
+[![Delivery Guard reviews a ticket ID change, flags a duplicate and shows FINISHED with Acceptance: HOLD](docs/assets/delivery-guard-en-v2.webp)](https://freehand.adadp.com/#demo)
+
+[Watch with playback controls](https://freehand.adadp.com/#demo) · 35 seconds · Silent
+
+The review finished. Acceptance is on hold, and the developer decides whether to proceed. The Evidence drawer shows that nothing has been sealed yet.
 
 ## Get a second opinion on a diff without giving the reviewer a shell
 
