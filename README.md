@@ -1,9 +1,13 @@
-# <img src="docs/assets/freehand-dg.svg" width="40" alt=""> Freehand DG for Windows
+<p align="center">
+  <img src="docs/assets/freehand-dg.svg" width="72" alt="Freehand DG">
+</p>
+
+<h1 align="center">Freehand DG<br>for Windows x64</h1>
 
 <p align="center">
   <a href="https://github.com/adadp/freehand-dg/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-dg?style=for-the-badge&label=release&labelColor=0B0B0C&color=2EA043"></a>
-  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
-  <a href="docs/DELIVERY-GUARD.md"><img alt="Delivery Guard" src="https://img.shields.io/badge/Delivery_Guard-ADADP-7C3AED?style=for-the-badge&amp;labelColor=0B0B0C"></a>
+  <a href="#install"><img alt="Platform: Win x64" src="https://img.shields.io/badge/platform-Win_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0B0C"></a><br>
+  <a href="docs/DELIVERY-GUARD.md"><img alt="Delivery Guard" src="https://img.shields.io/badge/Delivery_Guard-ADADP-7C3AED?style=for-the-badge&labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
@@ -15,7 +19,7 @@ Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 w
 
 > **Before installing**
 >
-> You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.2.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
+> You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.3.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
 >
 > Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
