@@ -114,7 +114,7 @@ def test_welcome_artwork_english_hebrew_all_themes(endpoint, chrome_binary):
     import hashlib
     ui = Composer(endpoint, chrome_binary)
     digests = {"en": "c2cf0d2b5c51051cbfa100cbc296a29b1a9768d9232376816df5b749e85474bf",
-               "he": "6a60cbed325799a86e0b5f53e297f8f841da17de2e84163b8ca40774345a40f8"}
+               "he": "19459c0e5daf2299b6a96a5411107c4d6e82df4a698de259ff1eebdd634567c7"}
     try:
         p = ui.page
         p.eval("document.getElementById('settings').click(); true")
@@ -139,10 +139,22 @@ def test_welcome_artwork_english_hebrew_all_themes(endpoint, chrome_binary):
                 assert got["src"].endswith("welcome-tagline-he.svg" if lang == "he" else "welcome-tagline.svg")
                 assert got["theme"] == theme and got["dir"] == ("rtl" if lang == "he" else "ltr")
                 assert got["alt"] and got["width"] > 0
+                if lang == "he":
+                    # The SVG uses outlines, so aria-label and a digest alone cannot prove visual bidi order.
+                    # In this approved artwork, subpath 14 is I; 15 and 16 are A's outline and counter.
+                    import re
+                    import xml.etree.ElementTree as ET
+                    path = ET.fromstring(got["svg"]).find("{http://www.w3.org/2000/svg}path")
+                    glyphs = re.findall(r"M[^M]+?Z", path.get("d"))
+                    assert len(glyphs) == 56
+                    x = lambda glyph: [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", glyph)][::2]
+                    assert max(x(glyphs[15])) < min(x(glyphs[14])), "AI must read left-to-right, not IA"
+                    assert min(x(glyphs[15])) < min(x(glyphs[16])) < max(x(glyphs[16])) < max(x(glyphs[15]))
                 assert hashlib.sha256(got["svg"].replace("\r\n", "\n").encode()).hexdigest() == digests[lang]
                 if os.environ.get("FH_ARTWORK_SCREENSHOTS"):
                     import base64
                     from pathlib import Path
+                    p.eval("new Promise(r=>setTimeout(()=>r(true), 450))")  # let dialog closing motion finish for the visual evidence
                     data = p.call("Page.captureScreenshot", {"format": "png"})
                     (Path(os.environ["FH_ARTWORK_SCREENSHOTS"]) / f"welcome-{theme}-{lang}.png").write_bytes(base64.b64decode(data["data"]))
                 print(f"Approved visible artwork: {theme}/{lang}")
