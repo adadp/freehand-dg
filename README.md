@@ -18,31 +18,36 @@
 </p>
 
 <p align="center">
-  Freehand DG gives your AI agents a free hand while helping developers track what was submitted for review, what changed, and what still requires human approval.
+  See exactly what you submitted for AI review. Know when the code has changed. Approve only when the evidence still matches.
 </p>
 
 <p align="center">
-  <a href="#delivery-guard-demo">Watch the demo</a> ·
-  <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
+  <a href="#delivery-guard-demo">Watch the 35-second demo</a> ·
   <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
-  <a href="#install">Installation and verification</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="https://freehand.adadp.com/">Website</a> ·
-  <a href="https://github.com/adadp/freehand-dg/issues">Report an issue</a>
+  <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
+  <a href="#install">Installation and verification</a>
 </p>
 
-Freehand DG is an independently maintained Windows x64 edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand), with optional Delivery Guard, local review evidence, English and right-to-left Hebrew, and Windows desktop enhancements. Microsoft's [v0.2.0 preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) also provides a native Windows installer; neither edition requires WSL for native use. The upstream Simplified Chinese web catalog is retained; DG-specific Chinese strings, native menus and manuals are not yet fully localized. The latest published DG release is [0.2.0-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.1), based on upstream v0.2.0.
+Freehand DG is an independent Windows edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). **Delivery Guard** lets you send a specific diff for review with no shell or tools, then check whether the code still matches that review before recording a local decision.
+
+Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) and [Freehand DG 0.2.0-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.1) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The app supports English and right-to-left Hebrew. The upstream Simplified Chinese web catalog is retained, with partial coverage of DG features.
 
 **Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-> **Before installing**
->
-> You need Git for Windows and Git Bash. The Windows installer, including 0.2.0-win.1, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.2.0-win.1.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
->
-> **Important for upgrades:** Freehand DG 0.2.0-win.1 uses `%USERPROFILE%\.freehand-dg`, separate from Microsoft FreeHand's `%USERPROFILE%\.freehand`. Upgrading from older DG releases starts a fresh data profile unless the new home already exists. Old conversations, drafts, skills, settings and sign-in data are not moved or deleted. Only your saved desktop language and theme are carried into an absent default DG home; existing new-home settings and explicit override profiles are not overwritten. An empty conversation list does not mean data was lost. Keep your legacy folder and backup. Before upgrading, export HTML conversations and sealed evidence reports separately for reference; there is no automatic import. An explicit `FREEHAND_HOME` overrides the default; do not point the two editions at the same data folder. Older DG and Microsoft FreeHand share the legacy default. Side-by-side installed qualification passed in disposable Windows environments. See the [manual](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
->
-> Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
+> **Before installing** — The Windows installer is **unsigned**. [Verify the checksum and back up your old profile](#install). DG now uses `%USERPROFILE%\.freehand-dg`. Earlier conversations stay in the old folder.
+
+[Billing example](#after-the-review) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
+
+## Architecture
+
+Regular chat can use tools and project context. Delivery Guard Review runs with the text and limits you specify, plus fixed host instructions. A finished review leaves acceptance on hold. You can seal the evidence locally and check that it still matches the target before deciding whether to approve.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/freehand-architecture-en-dark.png">
+  <img src="docs/assets/freehand-architecture-en-light.png" alt="Freehand DG architecture showing regular chat, optional review, the host receipt, local evidence checks and the final human decision." width="100%">
+</picture>
+
+Full-size diagram · [Light](docs/assets/freehand-architecture-en-light.png) · [Dark](docs/assets/freehand-architecture-en-dark.png)
 
 ## Delivery Guard demo
 
@@ -52,9 +57,23 @@ Freehand DG is an independently maintained Windows x64 edition of [Microsoft Fre
 
 The review finished. Acceptance is on hold, and the developer decides whether to proceed. The Evidence drawer shows that nothing has been sealed yet.
 
+## After the review
+
+**Your AI reviewed the code. But is it still the same code?**
+
+The agent adds tax to a bill. The review finishes. Before you seal the evidence, someone removes `+ tax` from `billing.py`.
+
+[![Delivery Guard detects that the code changed after review. Record approval is disabled.](docs/assets/delivery-guard-billing-en.webp)](docs/assets/delivery-guard-billing-en.mp4)
+
+[Watch the billing example on the website](https://freehand.adadp.com/#evidence) · [English MP4](docs/assets/delivery-guard-billing-en.mp4) · 42 seconds · Silent
+
+When you seal the evidence, Delivery Guard compares the project with its state at review time. **Record approval** is disabled and the human decision stays pending. Review the current diff and seal the new receipt before deciding. GitHub branch rules still govern merges.
+
+The demo uses a scripted model reply. Delivery Guard ran the [evidence checks](docs/DELIVERY-GUARD.md#verifiable-delivery-evidence) in an isolated local Git project.
+
 ## Get a second opinion on a diff without giving the reviewer a shell
 
-Delivery Guard is off by default. In an empty desktop chat, open the shield beside **Attach**. **Probe** checks capabilities locally without calling a model. For a text-only review, choose **Review** or paste this entire example into the empty message box. Keep the command on the first line.
+Delivery Guard is off by default. [Install Freehand DG](#install) and configure a supported model connection first. In an empty desktop chat, open the shield beside **Attach**. **Probe** checks capabilities locally without calling a model. For a text-only review, choose **Review** or paste this entire example into the empty message box. Keep the command on the first line.
 
 ```text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
@@ -68,7 +87,7 @@ Ticket IDs are exact strings. Keep Maya and Leo distinct. Does this diff preserv
 
 Before sending, check that the route beside **Send** says **Review**. Read the outgoing text and check the connection and limits. The app checks them again when you send. In Git, **Review selected diff** opens a preview where you can add your requirement and check the selected lines.
 
-- **Review** sends only the supplied text over a supported Responses HTTP connection. This example allows up to one model attempt in 30 seconds, with no tools, subagents, project files or chat history. Provider usage or charges may apply.
+- **Review** sends the submitted text and fixed host instructions over a supported Responses HTTP connection. This example allows up to one model attempt in 30 seconds, with no tools, subagents, project files or chat history. Provider usage or charges may apply.
 - **Regular chat**, Feedback and messages starting with `Review:` or `/review` do not apply these limits. They can allow tools.
 - **Work** and **Verify** perform deterministic checks on text in the message. They cannot run a project.
 
@@ -82,7 +101,13 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 
 ## Install
 
-Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. For a first 0.2.0-based DG upgrade, read the separate-home notice above; the prior profile is intentionally not migrated. Since 0.1.6-win.4 the Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`. Upgrading to 0.1.6-win.4: 0.1.6-win.3 updates automatically to 0.1.6-win.4. 0.1.6-win.2 and earlier cannot update automatically across the Setup file rename: run `Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe` manually (the in-place upgrade keeps the existing install folder and settings), or update to 0.1.6-win.3 first and then let it update automatically.
+**Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
+
+DG 0.2.0-win.1 uses `%USERPROFILE%\.freehand-dg`. Microsoft FreeHand and older DG builds use `%USERPROFILE%\.freehand` by default. An empty conversation list after upgrading is expected. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
+
+If you use 0.1.6-win.2 or earlier, install the latest verified DG build manually after backing up. The installer filename changed in 0.1.6-win.4.
+
+> **Security** — The [0.2.0-win.1 installer](docs/releases/0.2.0-win.1.md) is unsigned. A matching checksum verifies file integrity. It does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
 2. **Download the installer.** Get `Freehand-DG-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
@@ -182,17 +207,6 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
   - The CI smoke test watches two ordinary starts of the installed app and fails if any console window appears.
 - **The model picker no longer lists the same models twice.** Upstream shows each saved connection as a group. A legacy "OpenAI" connection with no API key falls back to the ChatGPT sign-in, so it listed the same models as the "ChatGPT" connection. A connection that reaches the same service with the same credentials and models as the default one is no longer shown as a group.
 - **Dropdown lists in Settings are readable in dark and light themes.** The options get the theme's opaque colours. Windows painted the open list white, behind the dark theme's light text.
-
-## Architecture
-
-Regular chat can use tools and project context. Delivery Guard Review runs with the text and limits you specify, plus fixed host instructions. A finished review leaves acceptance on hold. You can seal the evidence locally and check that it still matches the target before deciding whether to approve.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/freehand-architecture-en-dark.png">
-  <img src="docs/assets/freehand-architecture-en-light.png" alt="Freehand DG architecture showing regular chat, optional review, the host receipt, local evidence checks and the final human decision." width="100%">
-</picture>
-
-Full-size diagram · [Light](docs/assets/freehand-architecture-en-light.png) · [Dark](docs/assets/freehand-architecture-en-dark.png)
 
 ## Screenshots
 

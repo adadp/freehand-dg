@@ -5,7 +5,7 @@ a setting, new service, signing key, or enrollment. The isolated prototype from 
 on its earlier local branch and is not part of this release-track source tree.
 
 For usage, copyable commands, parameters, and recovery, see the [English manual](FREEHAND-MANUAL.md#delivery-guard-030)
-or [Hebrew manual](FREEHAND-MANUAL.he.md). Review is text-only: no tools, child agents, fallback, attachments, inherited
+or [Hebrew manual](FREEHAND-MANUAL.he.md). Review sends the submitted text and fixed host instructions. It has no tools, child agents, fallback, attachments, inherited
 messages, project prompts, or permissions. To resume, include the relevant operator checkpoint in the text. A recommendation
 is not an approval.
 
@@ -19,7 +19,13 @@ Their stall checks and cumulative allocation apply to one order in one conversat
 that conversation. General project Work/Verify, project-wide budgets, and hard token caps remain unsupported. No
 unrestricted fallback is available.
 
-## Verifiable delivery evidence (0.1.6-win.4)
+<a id="verifiable-delivery-evidence-016-win4"></a>
+
+## Verifiable delivery evidence
+
+Introduced in 0.1.6-win.4 and available in [0.2.0-win.1](releases/0.2.0-win.1.md). If a project changes between review and sealing, the Evidence drawer marks the divergence and disables approval. Submit the current change for review and seal the new receipt. This check governs local approval records only. GitHub branch protection controls merges.
+
+[Billing example (42 seconds)](assets/delivery-guard-billing-en.mp4) · [English player](https://freehand.adadp.com/#evidence) · [Hebrew player](https://freehand.adadp.com/he/#evidence)
 
 Optional, explicitly invoked commands: `/adadp-delivery-guard DG/1 evidence=<seal|status|approve|checkwash|offscript|export>` with a JSON body. They run locally
 and deterministically in the conversation, read Git state without changing it, never call a model or the network, and keep `acceptance: HOLD`.
