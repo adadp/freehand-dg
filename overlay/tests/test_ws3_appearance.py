@@ -114,7 +114,7 @@ def test_welcome_artwork_english_hebrew_all_themes(endpoint, chrome_binary):
     import hashlib
     ui = Composer(endpoint, chrome_binary)
     digests = {"en": "c2cf0d2b5c51051cbfa100cbc296a29b1a9768d9232376816df5b749e85474bf",
-               "he": "19459c0e5daf2299b6a96a5411107c4d6e82df4a698de259ff1eebdd634567c7"}
+               "he": "394c062f10aa258f8cd397f6c976179bce01dd8d426daa2dcd78537899c18ca4"}
     try:
         p = ui.page
         p.eval("document.getElementById('settings').click(); true")
@@ -140,16 +140,14 @@ def test_welcome_artwork_english_hebrew_all_themes(endpoint, chrome_binary):
                 assert got["theme"] == theme and got["dir"] == ("rtl" if lang == "he" else "ltr")
                 assert got["alt"] and got["width"] > 0
                 if lang == "he":
-                    # The SVG uses outlines, so aria-label and a digest alone cannot prove visual bidi order.
-                    # In this approved artwork, subpath 14 is I; 15 and 16 are A's outline and counter.
-                    import re
-                    import xml.etree.ElementTree as ET
-                    path = ET.fromstring(got["svg"]).find("{http://www.w3.org/2000/svg}path")
-                    glyphs = re.findall(r"M[^M]+?Z", path.get("d"))
-                    assert len(glyphs) == 56
-                    x = lambda glyph: [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", glyph)][::2]
-                    assert max(x(glyphs[15])) < min(x(glyphs[14])), "AI must read left-to-right, not IA"
-                    assert min(x(glyphs[15])) < min(x(glyphs[16])) < max(x(glyphs[16])) < max(x(glyphs[15]))
+                    # The approved Gveret Levin outlines contain two separately shaped Latin glyphs.
+                    # Inspect the actual rendered positions; an aria-label alone does not prove bidi order.
+                    bounds = p.eval("""(async()=>{const text=await fetch(log.querySelector('.welcome-tagline img').src).then(r=>r.text());
+                      const svg=new DOMParser().parseFromString(text,'image/svg+xml').documentElement;
+                      svg.style.cssText='position:absolute;left:-10000px;visibility:hidden';document.body.append(svg);
+                      const a=svg.querySelector('#latin-A').getBBox(),i=svg.querySelector('#latin-I').getBBox();
+                      const result={a:a.x+a.width,i:i.x,aw:a.width,iw:i.width};svg.remove();return result;})()""")
+                    assert bounds["aw"] > 0 and bounds["iw"] > 0 and bounds["a"] < bounds["i"], "AI must read left-to-right"
                 assert hashlib.sha256(got["svg"].replace("\r\n", "\n").encode()).hexdigest() == digests[lang]
                 if os.environ.get("FH_ARTWORK_SCREENSHOTS"):
                     import base64

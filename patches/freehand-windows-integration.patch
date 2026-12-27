@@ -15,7 +15,7 @@ index 459835c4de1519b61272672972c7fc1df531f27e..d9736468a673e3b54aea8ee44de368ce
 +/desktop/windows/manual/FREEHAND-MANUAL.he.md
 +/desktop/windows/whatsnew/releases.json
 diff --git a/desktop/main.js b/desktop/main.js
-index f296771808dbf9e510bba540d811a7845aad8272..46dca3f815391364268dfa21abd6aed170bb1fab 100644
+index f296771..b90aef2 100644
 --- a/desktop/main.js
 +++ b/desktop/main.js
 @@ -1,17 +1,17 @@
@@ -67,6 +67,15 @@ index f296771808dbf9e510bba540d811a7845aad8272..46dca3f815391364268dfa21abd6aed1
      const timer = setTimeout(() => { run.kill();
        reject(new Error("Local service startup timed out (45 seconds).")); }, 45000);
      run.on("error", (error) => { clearTimeout(timer); reject(error); });
+@@ -108,7 +115,7 @@ function startServer(bin) {
+         const url = new URL(server.url);
+         if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.searchParams.get("token"))
+           throw new Error("The CLI returned an invalid local service address.");
+-        resolve({ url: url.href, stale: server.stale === true });
++        resolve({ url: url.href, stale: server.stale === true, reused: server.reused });
+       } catch {
+         reject(new Error(err.trim() || `freehand web --background exited with status ${code}`));
+       }
 @@ -169,44 +176,53 @@ function buildMenu() {
    const mac = process.platform === "darwin";
    const shortcuts = readState().shortcuts || {};
@@ -305,11 +314,17 @@ index f296771808dbf9e510bba540d811a7845aad8272..46dca3f815391364268dfa21abd6aed1
      if (win) await win.webContents.executeJavaScript(
        "keepDraft(); saveDrafts(); document.body.inert = true; notice('Reconnecting to the local service…'); " +
        "window.freehandStorage?.flush()");
-@@ -440,25 +511,26 @@ async function launchWithRecovery() {
+@@ -436,29 +507,32 @@ async function launchWithRecovery() {
+     serviceBin = findFreehand();
+     if (serviceBin) {
+       try {
++        const appearance = WINDOWS && !SMOKE && !DEVELOPMENT ? profile.freshAppearance(readState()) : null;
+         const server = await startServer(serviceBin);
          address = server.url;
          serviceStale = server.stale;
          await replayRecovery();
 -        createWindow(address + (readState().session || ""));
++        await profile.seedFreshAppearance(appearance, server, callService);
 +        createWindow(address + profile.sessionHash(readState(), freehandHome()));
          keepServer(serviceBin);
 -        if (!DEVELOPMENT && !SMOKE) setTimeout(() => checkUpdates(), 15000);
@@ -342,7 +357,7 @@ index f296771808dbf9e510bba540d811a7845aad8272..46dca3f815391364268dfa21abd6aed1
    }
  }
  ipcMain.handle("file-thumbnail", async (event, file) => {
-@@ -493,6 +565,43 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
+@@ -493,6 +567,43 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
    recovery.ack(recoveryPath(), changes);
  });
  let installedUpdates = null;
@@ -386,7 +401,7 @@ index f296771808dbf9e510bba540d811a7845aad8272..46dca3f815391364268dfa21abd6aed1
  async function checkUpdates() {
    if (DEVELOPMENT) return { message: "Updates are available in installed releases, not development builds." };
    if (!installedUpdates) {
-@@ -507,7 +616,7 @@ async function checkUpdates() {
+@@ -507,7 +618,7 @@ async function checkUpdates() {
        channel: metadata.freehandUpdateChannel, macSigned: metadata.freehandMacSigned === true,
        platform: process.platform, arch: app.runningUnderARM64Translation ? "arm64" : process.arch, packageType,
        getUpdater: () => require("electron-updater").autoUpdater,
@@ -395,7 +410,7 @@ index f296771808dbf9e510bba540d811a7845aad8272..46dca3f815391364268dfa21abd6aed1
        callService, prepareInstall: () => prepareMacInstall(require("electron").autoUpdater),
        recoverService: () => restartService(false), saveDrafts: async () => {
          if (!win || win.isDestroyed()) throw new Error("No window to save");
-@@ -517,10 +626,94 @@ async function checkUpdates() {
+@@ -517,10 +628,94 @@ async function checkUpdates() {
    }
    return installedUpdates();
  }
