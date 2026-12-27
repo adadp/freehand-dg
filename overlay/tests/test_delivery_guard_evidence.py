@@ -333,11 +333,14 @@ def all_receipts(client, sid):
 
 def test_standalone_seal_is_a_state_capture_not_a_finished_review(endpoint, tmp_path):
     project(endpoint, tmp_path)
-    e = run(endpoint, "seal", {"requirement": "Keep IDs distinct."})["evidence"]
+    sealed = run(endpoint, "seal", {"requirement": "Keep IDs distinct."})
+    e = sealed["evidence"]
     assert e["kind"] == "state_capture" and e["host_outcome"] == "CAPTURED"
     assert "review" not in e
-    assert "state capture" in run(endpoint, "status", {})["reason"] or True
-    assert run(endpoint, "status", {})["evidence"]["host_outcome"] == "CAPTURED"
+    assert "State captured (no Delivery Guard review receipt bound)" in sealed["reason"]
+    status = run(endpoint, "status", {})["evidence"]
+    assert status["kind"] == "state_capture" and status["host_outcome"] == "CAPTURED"
+    assert "review" not in status
 
 
 def test_seal_binds_to_the_actual_review_receipt(endpoint, tmp_path):
@@ -388,12 +391,30 @@ def test_expected_value_substitution_is_flagged_and_empty_input_is_not_clean():
     assert broken["result"] == "INCOMPLETE"
 
 
+@pytest.mark.parametrize("assertion, flagged", [
+    ('assert "state capture" in response["reason"] or True', True),
+    ('assert True or value == "0042"', True),
+    ('assert (value == "0042" or True)', True),
+    ('assert value == "0042" or other == "0042"', False),
+    ('assert "or True" in source', False),
+    ('assert (value == "0042" or True) and valid', False),
+])
+def test_always_true_disjunction_is_flagged_in_diff_and_source(assertion, flagged):
+    path = "tests/test_ids.py"
+    diff = "\n".join([f"diff --git a/{path} b/{path}", f"--- a/{path}", f"+++ b/{path}",
+                      "@@ -1 +1 @@", '-    assert value == "0042"', "+    " + assertion])
+    for result in (ev.checkwash(diff, {}), ev.checkwash("", {path: "def test_id():\n    " + assertion})):
+        assert any(f["kind"] == "tautology" for f in result["findings"]) == flagged
+
+
 def test_empty_checker_input_through_the_command_is_not_run(endpoint, tmp_path):
     root = project(endpoint, tmp_path)
     run(endpoint, "seal", {"requirement": "Keep IDs distinct.", "files": ["src/billing.py"]})
-    r = run(endpoint, "checkwash", {})["evidence"]["checkwash"]
-    assert r["result"] == "NOT_RUN"
-    assert "not run" in run(endpoint, "status", {})["reason"] or True
+    checked = run(endpoint, "checkwash", {})
+    assert checked["evidence"]["checkwash"]["result"] == "NOT_RUN"
+    assert "not run" in checked["reason"] and "Not a clean result" in checked["reason"]
+    status = run(endpoint, "status", {})["evidence"]
+    assert status["checkwash"]["result"] == "NOT_RUN"
 
 
 def test_unreadable_test_file_is_incomplete_not_skipped(endpoint, tmp_path):
@@ -679,7 +700,7 @@ def open_page(endpoint_, chrome_binary, sid):
     client = endpoint_[0]
     page = CDPPage(chrome_binary)
     page.navigate(client.base + "/?token=" + client.hub.token + "#" + sid)
-    page.wait_for("Boolean(view.overview && view.session && view.state)")
+    page.wait_for("typeof view !== 'undefined' && Boolean(view.overview && view.session && view.state && !sessionReady)")
     return page
 
 

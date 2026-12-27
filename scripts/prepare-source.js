@@ -240,4 +240,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { fold, prepare, listOverlay, destination, checkRelPath, checkPortableName, applyPatch, treeDigest, failedPaths, PrepError };
+module.exports = { fold, prepare, listOverlay, checkCaseCollisions, destination, checkRelPath, checkPortableName, applyPatch, treeDigest, failedPaths, PrepError };

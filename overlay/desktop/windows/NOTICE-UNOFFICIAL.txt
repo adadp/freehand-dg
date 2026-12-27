@@ -14,16 +14,18 @@ Freehand is Copyright (c) Microsoft Corporation and is licensed under the MIT Li
 (see LICENSE.txt, installed next to this file). The Windows port changes are
 Copyright (c) 2026 ADADP AI LTD and are offered under the same MIT License.
 
-What differs from the official macOS and Linux builds:
+What differs from Microsoft FreeHand, including its official Windows preview:
 - Commands the model runs use Git for Windows' bash.exe, which must be installed
   separately (https://gitforwindows.org/).
 - Updates come from https://github.com/adadp/freehand-dg/releases, never from
   Microsoft's release feeds. Automatic checks and downloads are enabled by default and configurable in Settings. Downloaded updates install on restart or quit when the service is idle.
+- The default data home is %USERPROFILE%\.freehand-dg, separate from Microsoft FreeHand's
+  %USERPROFILE%\.freehand. Existing shared-home data is not moved or deleted.
 - See the release notes for the installer's code-signing status. Windows SmartScreen
   may warn about unsigned installers. Updates are checked against the published SHA-512.
 
-Third-party components bundled with the app (Electron, Python, and Python packages such
-as pywinpty) keep their own licenses. The manual viewer (Help -> Freehand DG Manual) bundles
+Third-party components bundled with the app (Electron, Python, and Python packages)
+keep their own licenses. The manual viewer (Help -> Freehand DG Manual) bundles
 marked, DOMPurify and Mermaid; their licenses are in THIRD_PARTY_MANUAL_VIEWER.txt. Its
 Markdown pipeline follows the viewer of saharben/adadp-kanban-roadmap, Copyright (c) 2026
 ADADP AI LTD.

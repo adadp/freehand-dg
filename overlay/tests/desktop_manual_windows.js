@@ -3,9 +3,10 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 const { spawnSync } = require("node:child_process");
 const { test } = require("node:test");
-const { externalUrl, manualPayload, MANUAL_FILE, MANUAL_DIR } = require("../desktop/windows/manual.js");
+const { externalUrl, manualPayload, MANUAL_FILE, MANUAL_FILE_HE, MANUAL_DIR } = require("../desktop/windows/manual.js");
 const lib = require("../desktop/windows/manual/viewer-lib.js");
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
@@ -86,18 +87,30 @@ test("the viewer works offline: local scripts, a strict policy, no network addre
   assert.doesNotMatch(viewer, /https?:\/\/(?!github\.com)/);
 });
 
-test("the manual renders: sanitized, with every Mermaid block drawn as SVG, offline, in an Electron window", (t) => {
+for (const language of ["en", "he"]) test(`the ${language} manual renders: sanitized, with every Mermaid block drawn as SVG, offline, in an Electron window`, (t) => {
   let electron;
   try { electron = process.env.FREEHAND_TEST_ELECTRON || require(require.resolve("electron", { paths: [path.join(__dirname, "..", "desktop")] })); }
   catch { return t.skip("Electron is not installed"); }
   if (typeof electron !== "string") return t.skip("Electron is not installed");
-  const args = [path.join(__dirname, "helpers", "manual_selftest_main.js")];
+  // Launch a real Electron application directory with a disposable userData path;
+  // the Windows cached Electron binary cannot reliably start a standalone JS file.
+  const root = path.resolve(os.tmpdir());
+  const dir = fs.mkdtempSync(path.join(root, "freehand-dg-manual-"));
+  const helper = path.join(__dirname, "helpers", "manual_selftest_main.js");
+  const profileDir = path.join(dir, "profile");
+  fs.mkdirSync(profileDir);
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "freehand-dg-manual-selftest", version: "0.0.0", main: "index.js", private: true }));
+  fs.writeFileSync(path.join(dir, "index.js"), `require('electron').app.setPath('userData', ${JSON.stringify(profileDir)}); require(${JSON.stringify(helper)});`);
+  const args = [dir, "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run"];
   if (process.platform === "linux") args.unshift("--no-sandbox");
-  const run = spawnSync(electron, args, { encoding: "utf8", timeout: 120000, env: { ...process.env, ELECTRON_ENABLE_LOGGING: "" } });
+  let run;
+  try { run = spawnSync(electron, args, { encoding: "utf8", timeout: 120000, windowsHide: true, env: { ...process.env, ELECTRON_ENABLE_LOGGING: "", MANUAL_LANG: language } }); }
+  finally { if (path.dirname(path.resolve(dir)) === root) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
   const line = (run.stdout || "").split("\n").find((l) => l.startsWith("RESULT "));
-  assert.ok(line, `the viewer did not report: ${run.stderr || run.stdout}`.slice(0, 600));
+  assert.ok(line, `the viewer did not report (exit ${run.status}; ${run.error || "no launch error"}): ${run.stderr || run.stdout}`.slice(0, 600));
   const { info, opened, remote } = JSON.parse(line.slice(7));
-  const diagrams = (manualText.match(/^```mermaid$/gm) || []).length;
+  const expected = language === "he" ? fs.readFileSync(MANUAL_FILE_HE, "utf8") : manualText;
+  const diagrams = (expected.match(/^```mermaid$/gm) || []).length;
   assert.equal(info.svgs, diagrams);
   assert.equal(info.errors, 0);
   assert.ok(info.headings >= 4 && info.tables >= 5 && info.toc >= 10);
@@ -105,7 +118,11 @@ test("the manual renders: sanitized, with every Mermaid block drawn as SVG, offl
   assert.equal(info.anchored, true);
   assert.equal(info.theme, "dark");
   assert.match(info.background, /^rgb\(15, 15, 17\)$/);
-  assert.equal(info.title, "Freehand DG: overview and manual");
-  assert.deepEqual(opened, ["https://github.com/adadp/freehand-dg"]);   // the web link went to the browser
+  assert.equal(info.lang, language);
+  assert.equal(info.dir, language === "he" ? "rtl" : "ltr");
+  assert.equal(info.codeLtr, true);
+  assert.equal(info.title, expected.match(/^# (.+)$/m)[1].trim());
+  assert.match(info.clicked, /^https:\/\/github\.com\/(?:adadp\/freehand-dg|microsoft\/FreeHand)(?:[/#]|$)/i);
+  assert.deepEqual(opened, [info.clicked]);   // the web link went to the browser
   assert.deepEqual(remote, []);                                                  // and nothing was fetched
 });

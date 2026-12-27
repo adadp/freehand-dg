@@ -5,7 +5,7 @@
 ## Layout
 
 - `overlay/`: the files the Windows port adds to FreeHand, at their upstream-relative paths. Edit them like ordinary files. `.gitattributes` marks them `-text`, so git never changes their line endings.
-- `patches/freehand-windows-integration.patch`: the port's edits to upstream's own files (37 files on v0.1.5). It is one patch, applied strictly.
+- `patches/freehand-windows-integration.patch`: the port's edits to upstream's own files (65 upstream files on v0.2.0). It is one patch, applied strictly.
 - `scripts/prepare-source.js`: run on a clean, disposable upstream checkout. It copies the overlay, then runs `git apply --check` and `git apply`, with no `--reject`, `--3way` or whitespace relaxation. Any failure names the patch or file and quotes git. `--tree-digest` prints the prepared tree's git ID.
 
 ### Overlay restrictions
@@ -28,7 +28,7 @@ Preparation needs a clean, disposable upstream checkout: a fresh clone of the up
 The build pipeline stops when preparation fails. `Build-FreehandWindows.ps1` throws on a non-zero exit from `prepare-source.js`, and the workflow stops at that step. The build script also deletes and re-clones its own `FreeHand-<tag>` checkout on every run.
 
 ```sh
-git -c core.autocrlf=false clone --depth 1 --branch v0.1.5 https://github.com/microsoft/FreeHand.git up
+git -c core.autocrlf=false clone --depth 1 --branch v0.2.0 https://github.com/microsoft/FreeHand.git up
 node scripts/prepare-source.js --src up --tree-digest   # overlay/ and the integration patch by default
 node --test scripts/prepare-source.test.js
 ```
@@ -95,4 +95,8 @@ find . -path ./.git -prune -o -type f -print0 | sort -z | xargs -0 sha256sum | s
 
 ### Freehand DG managed Windows shortcuts
 
-The installer keeps the existing app ID, executable, data directories, installer scope, and installation path. The native shortcut integration is tied to the exact three electron-builder 26.18.0 templates; the beforePack hook checks their original/adjusted SHA-256 values and rejects drift or shared linked dependencies. The built-in shortcut writer is disabled. An in-place upgrade preserves absent shortcuts, moves only canonical legacy links targeting the installed executable without extra arguments, and leaves any occupied destination and custom link untouched. Finish launches the executable, not an arbitrary link. Uninstall checks both canonical names after successful file removal. Scope or directory changes are not supported by the migration: use the existing scope and path for upgrades. A downgrade using the old installer requires deliberate collision-safe rollback (backup first, use the new ownership-aware uninstaller, inspect both shortcut names, then install the previous version). Do not assume a previous installer is ownership-aware. Pinned taskbar behavior requires real Explorer acceptance; do not infer it from a link name or bytes alone.
+The installer keeps the existing app ID, executable, desktop preference directory, installer scope, and installation path. Legacy backend data stays intact; 0.2.0 changes the default backend home to `%USERPROFILE%\.freehand-dg` without automatic migration. The native shortcut integration is tied to the exact three electron-builder 26.18.0 templates; the beforePack hook checks their original/adjusted SHA-256 values and rejects drift or shared linked dependencies. The built-in shortcut writer is disabled. An in-place upgrade preserves absent shortcuts, moves only canonical legacy links targeting the installed executable without extra arguments, and leaves any occupied destination and custom link untouched. Finish launches the executable, not an arbitrary link. Uninstall checks both canonical names after successful file removal. Scope or directory changes are not supported by the migration: use the existing scope and path for upgrades. A downgrade using the old installer requires deliberate collision-safe rollback (backup first, use the new ownership-aware uninstaller, inspect both shortcut names, then install the previous version). Do not assume a previous installer is ownership-aware. Pinned taskbar behavior requires real Explorer acceptance; do not infer it from a link name or bytes alone.
+
+### 0.2.0 edition qualification
+
+The mandatory port test selection now includes native ConPTY, edition-specific home and connection tests, Delivery Guard shared-renewal and review-port regressions, the composer and alias browser cases (a browser is required), and desktop profile identity tests. The existing explicit-home packaged smoke remains separate from the default-home/shortcut acceptance; see [edition coexistence and upgrade acceptance](EDITION-ACCEPTANCE.md). Source results are not installed-product qualification. No release gate is closed by the preparation of this checklist.

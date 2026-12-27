@@ -14,11 +14,11 @@
   Needs Git for Windows, Node.js 22.12+ and uv (-InstallMissing installs them with winget).
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.5 -InstallMissing
+  powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.0 -InstallMissing
 #>
 [CmdletBinding()]
 param(
-  [string] $Ref = "v0.1.5",
+  [string] $Ref = "v0.2.0",
   # The app version: <upstream>-win.<n> for releases. Local builds default to <upstream>-win.0, which every release
   # of the same upstream version updates.
   [string] $Version = "",
@@ -168,10 +168,11 @@ try {
     # the skill archive test reads the port repository's own fixture (it is not part of the upstream tree)
     $env:FREEHAND_TEST_SKILL_ZIP = Join-Path $repoRoot "tests\fixtures\android-kotlin-skill.zip"
     if (-not (Test-Path -LiteralPath $env:FREEHAND_TEST_SKILL_ZIP)) { throw "Missing test fixture: $env:FREEHAND_TEST_SKILL_ZIP" }
-    Run "Windows port tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_windows_port.py tests/test_windows_no_console.py tests/test_windows_extras.py tests/test_windows_acp.py tests/test_workbench_open_folder_windows.py tests/test_session_discovery_windows_port.py } (Join-Path $Logs "tests-required.log")
-    Run "Delivery Guard offline tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_delivery_guard.py tests/test_delivery_guard_evidence.py } (Join-Path $Logs "tests-delivery-guard.log")
+    Run "Windows port tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_windows_port.py tests/test_windows_no_console.py tests/test_windows_extras.py tests/test_windows_acp.py tests/test_workbench_open_folder_windows.py tests/test_session_discovery_windows_port.py tests/test_winpty.py tests/test_win_dg_home.py tests/test_connections.py tests/test_updates.py::test_frozen_windows_never_checks_or_prompts_for_upstream_pypi } (Join-Path $Logs "tests-required.log")
+    Run "Delivery Guard offline tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_delivery_guard.py tests/test_delivery_guard_evidence.py tests/test_dg_chatgpt_signin.py tests/test_win_dg_review_port.py } (Join-Path $Logs "tests-delivery-guard.log")
+    Run "Delivery Guard composer and connection alias browser regressions" { uv run --no-sync pytest -q -rs -p no:cacheprovider --suite=browser --require-browser tests/test_dg_composer_windows.py tests/test_web_model_picker_groups.py::test_dg_default_alias_does_not_hide_a_connection_from_another_session tests/test_delivery_guard_plan.py::test_direct_work_stops_when_candidate_scope_is_unavailable tests/test_ws3_appearance.py::test_welcome_artwork_english_hebrew_all_themes } (Join-Path $Logs "tests-port-browser.log")
     Run "ACP tests (upstream's, on Windows)" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_acp.py tests/test_acp_mcp.py } (Join-Path $Logs "tests-acp.log")
-    Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js tests/desktop_contextmenu_windows.js tests/desktop_shortcuts_windows.js tests/desktop_installer_branding_windows.js tests/desktop_git_prerequisite_windows.js } (Join-Path $Logs "tests-required.log")
+    Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js tests/desktop_contextmenu_windows.js tests/desktop_shortcuts_windows.js tests/desktop_installer_branding_windows.js tests/desktop_git_prerequisite_windows.js tests/desktop_profile_windows.js } (Join-Path $Logs "tests-required.log")
     if ($FullSuite) {
       Step "Upstream's whole suite (information only)"
       $ErrorActionPreference = "Continue"

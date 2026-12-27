@@ -522,11 +522,20 @@ def test_an_openai_connection_signed_by_the_chatgpt_sign_in_does_not_repeat_the_
     monkeypatch.setattr(runtime_auth.Store, "has_login", lambda self: False)
     items = {i["id"]: i for i in connections.overview()["items"]}
     assert "same_as" not in items["current"]
+    monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setattr(runtime_auth.Store, "has_login", lambda self: True)
+    settings["connections"]["current"]["config"]["request_extra"] = {"service_tier": "flex"}
+    session.write_settings(settings)
+    assert "same_as" not in {i["id"]: i for i in connections.overview()["items"]}["current"]
+    settings["connections"]["current"]["config"].pop("request_extra")
+    settings["connections"]["current"]["models"] = ["different-model"]
+    session.write_settings(settings)
+    assert "same_as" not in {i["id"]: i for i in connections.overview()["items"]}["current"]
 
 
 def test_the_model_picker_leaves_out_groups_that_repeat_the_default_list():
     app = (ROOT / "src" / "freehand" / "web" / "app.js").read_text(encoding="utf-8")
-    assert "item.id !== overview.active && !item.same_as" in app
+    assert "profile.same_as !== initial.id" in app  # hide only an alias of THIS conversation's connection
 
 
 # ---- dropdowns ----------------------------------------------------------------------------------------------------- #
@@ -768,3 +777,27 @@ def test_a_cross_origin_redirect_or_endpoint_gets_no_credentials(transport):
 def test_credential_bearing_plain_http_is_refused_outside_loopback():
     with pytest.raises(mcp.McpError, match="HTTPS"):
         mcp.Client("x", {"url": "http://example.com/mcp", "headers": {"Authorization": "Bearer synthetic"}}, timeout=1)
+
+def test_workbench_http_skill_zip_preview_install_list_and_remove(tmp_path):
+    import base64
+    from test_server import Client
+    from test_workbench import post, get
+    client = Client(tmp_path / "project")
+    try:
+        blob = zip_of({"s/SKILL.md": SKILL.format(name="s", description="Synthetic skill."),
+                       "s/references/sample.md": "synthetic reference"})
+        status, result = post(client, "skill-preview", zip_base64=base64.b64encode(blob).decode(), filename="s.zip")
+        assert status == 200, result
+        assert post(client, "skill-install", id=result["id"], names=["s"])[0] == 400
+        assert post(client, "skill-install", id=result["id"], names=["s"], confirm=True)[0] == 200
+        status, data = get(client, "skills")
+        folder = auth.home() / "skills" / "s"
+        assert status == 200 and data["root"] == str(folder.parent)
+        row, = data["items"]
+        assert row["name"] == "s" and row["files"] == 2 and row["folder"] == str(folder)
+        assert (folder / "references/sample.md").read_text(encoding="utf-8") == "synthetic reference"
+        assert post(client, "skill", name="s", remove=True)[0] == 400
+        assert post(client, "skill", name="s", remove=True, confirm=True)[0] == 200
+        assert not folder.exists() and get(client, "skills")[1]["items"] == []
+    finally:
+        client.close()

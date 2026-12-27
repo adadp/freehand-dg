@@ -7,9 +7,23 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { test } = require("node:test");
-const { createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS } = require("../desktop/windows/updater");
+// Match the DG metadata injected by the Windows builder, without mutating the official source package.
+const desktop = path.join(__dirname, "..", "desktop");
+const fixture = fs.mkdtempSync(path.join(desktop, ".test-dg-updater-"));
+let updater, updatesModule;
+try {
+  fs.mkdirSync(path.join(fixture, "windows"));
+  fs.copyFileSync(path.join(desktop, "windows", "updater.js"), path.join(fixture, "windows", "updater.js"));
+  fs.copyFileSync(path.join(desktop, "updates.js"), path.join(fixture, "updates.js"));
+  fs.writeFileSync(path.join(fixture, "package.json"), JSON.stringify({ freehandUpdateRepo: "adadp/freehand-dg" }));
+  updater = require(path.join(fixture, "windows", "updater.js"));
+  updatesModule = require(path.join(fixture, "updates.js"));
+} finally {
+  fs.rmSync(fixture, { recursive: true, force: true });
+}
+const { createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS } = updater;
 const { createUpdateWindow, updateWords, WORDS } = require("../desktop/windows/updatewindow");
-const { latestRelease, installerNames, installerURL, RELEASES } = require("../desktop/updates");
+const { latestRelease, installerNames, installerURL, RELEASES } = updatesModule;
 
 const ROOT = path.join(__dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), "utf8");
@@ -409,11 +423,11 @@ test("the app asks the updater on wake-up, and the first check is still 15 secon
   const main = read("desktop", "main.js");
   assert.match(main, /powerMonitor\.on\("resume", \(\) => \{[^}]*windowsUpdates\(\)\.resumed\(\)/);
   assert.match(main, /windowsUpdates\(\)\.schedule\(\)/);
-  assert.equal(require("../desktop/windows/updater").FIRST_MS, 15000);
+  assert.equal(FIRST_MS, 15000);
 });
 
 test("metadata rejects extra files, conflicting paths, malformed hashes and sizes", () => {
-  const { validMetadata } = require("../desktop/windows/updater");
+  const { validMetadata } = updater;
   const hash = Buffer.alloc(64).toString("base64");
   const file = {url: NAME, sha512: hash, size: 123};
   const info = {version:"0.1.5-win.3", path:NAME, sha512:hash, files:[file]};
@@ -447,7 +461,7 @@ test("an offered update whose newer metadata fails validation can no longer be d
 // Since 0.1.6-win.3 latest.yml may name either installer: the legacy Freehand-Unofficial-Windows name this release still
 // publishes, or the Freehand-DG-Windows name. Any other file name is rejected.
 test("latest.yml is accepted with the legacy or the Freehand DG installer name, and rejected with any other", () => {
-  const { validMetadata } = require("../desktop/windows/updater");
+  const { validMetadata } = updater;
   const version = "0.1.6-win.3";
   const legacy = `Freehand-Unofficial-Windows-${version}-x64-Setup.exe`;
   const dg = `Freehand-DG-Windows-${version}-x64-Setup.exe`;

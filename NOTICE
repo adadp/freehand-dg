@@ -15,6 +15,6 @@ Authorized use of Microsoft trademarks or logos is subject to Microsoft's Tradem
 Guidelines (https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general).
 
 The published installers bundle third-party software (Electron, Python, PyInstaller's
-bootloader, and Python and npm packages such as pywinpty, rich, prompt_toolkit and
+bootloader, and Python and npm packages such as rich, prompt_toolkit and
 anthropic) under their own licenses, included in the installed application. See also
 THIRD_PARTY_NOTICES.md, copied from FreeHand.

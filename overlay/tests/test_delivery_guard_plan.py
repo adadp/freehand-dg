@@ -105,12 +105,21 @@ def test_direct_work_stops_when_candidate_scope_is_unavailable(endpoint, chrome_
         p.wait_for("Boolean(view.overview && view.session && view.state)")
         command = ("/adadp-delivery-guard DG/1 order=DEMO batch=1 mode=work wall=5s calls=1 tools=1 agents=0"
                    "\nWrite only the operator-approved private candidate.")
+        c = client.hub.controller(sid)
+        before = (c.dir / "log" / "journal.jsonl").read_bytes() if (c.dir / "log" / "journal.jsonl").exists() else None
         p.eval("setInput(" + json.dumps(command) + "); send().then(() => true)")
+        p.wait_for("document.getElementById('notice').textContent.includes('HOLD')")
+        assert p.eval("routeResult.route") == "HOLD"
+        assert p.eval("input.value") == command
+        assert not c.busy and provider.requests == []
+        after = (c.dir / "log" / "journal.jsonl").read_bytes() if (c.dir / "log" / "journal.jsonl").exists() else None
+        assert before == after
+        # Independently exercise the host route, without the browser preview short-circuit.
+        assert endpoint[2](command)[0] == 200
         receipt = terminal(client, sid, "HOLD")
         assert receipt["reason_code"] == "SCOPE_UNAVAILABLE"
         assert receipt["calls_reserved"] == receipt["calls_dispatched"] == receipt["tools_started"] == 0
         assert provider.requests == []
-        p.wait_for("document.getElementById('log').textContent.includes('candidate scope is not enforced')")
     finally:
         p.close()
 
@@ -126,6 +135,10 @@ def test_exact_resubmit_does_not_inherit_unsupplied_checkpoint(endpoint, chrome_
         for expected in (1, 2):
             p.eval("setInput(" + json.dumps(HEADER + "\n" + BASE) + "); send().then(() => true)")
             wait_until(lambda: not c.busy and len(provider.requests) == expected, what="request finished")
+            # The controller can become idle before the renderer receives its final SSE state.
+            # A deliberate resubmit starts after the previous response and idle state are visible.
+            answer = "Scripted first answer" if expected == 1 else "Scripted repeat answer"
+            p.wait_for("!view.sending && !view.state?.busy && log.textContent.includes(" + json.dumps(answer) + ")")
         # This intentionally pins the current gap, not a requirement to preserve on the future Work path.
         assert provider.requests[0]["input"] == provider.requests[1]["input"]
         assert len(provider.requests[1]["input"]) == 1

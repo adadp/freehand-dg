@@ -10,7 +10,7 @@ from fakes import FakeAuth, signed_in_store
 from test_delivery_guard import endpoint, terminal  # noqa: F401
 
 from freehand import delivery_guard as dg, delivery_guard_web as web
-from freehand.runtime import auth
+from freehand.runtime import auth, osutil
 
 REVIEW = "/adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents"
 BODY = "Ticket IDs must remain exact strings.\n-Maya=0042\n+Maya=42"
@@ -117,6 +117,19 @@ def test_preview_with_stale_token_and_no_saved_login_holds(isolated_home, clock,
     assert not refreshes
 
 
+def test_persistent_effort_refused_before_any_refresh_or_dispatch(isolated_home, clock, refreshes):
+    path = account(isolated_home, remaining=-60)
+    before = snapshot(path)
+    cfg = dict(CFG, reasoning_effort="persistent")
+    got = preview(cfg)
+    assert got["route"] == "HOLD" and "Persistent reasoning" in got["reason"]
+    admitted = preview(CFG)
+    assert admitted["route"] == "REVIEW"
+    with pytest.raises(web.Refused, match="Persistent reasoning"):
+        web.send_credentials(transport(cfg=cfg, auth_binding=admitted["auth"]))
+    assert not refreshes and snapshot(path) == before
+
+
 def test_send_with_fresh_access_token_uses_cached_token(isolated_home, clock, refreshes):
     account(isolated_home, remaining=301)
     got = preview()
@@ -215,8 +228,8 @@ def test_non_chatgpt_endpoint_is_refused_for_preview_and_send(isolated_home, clo
 def _hold_auth_lock(home):
     home.mkdir(parents=True, exist_ok=True)
     f = open(home / "auth.lock", "a")
-    assert auth.fcntl is not None
-    auth.fcntl.flock(f, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+    assert osutil.can_lock()
+    osutil.lock(f, blocking=False)
     return f
 
 
@@ -239,7 +252,7 @@ def test_send_cancelled_while_waiting_for_auth_lock_never_refreshes(isolated_hom
         th.join(timeout=3.0)
         assert not th.is_alive()
     finally:
-        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        osutil.unlock(holder)
         holder.close()
     assert isinstance(outcome.get("exc"), web.Refused)
     assert "Cancelled" in str(outcome["exc"])
@@ -265,7 +278,7 @@ def test_send_deadline_expires_while_waiting_for_auth_lock_never_refreshes(isola
         th.join(timeout=3.0)
         assert not th.is_alive()
     finally:
-        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        osutil.unlock(holder)
         holder.close()
     assert isinstance(outcome.get("exc"), web.Refused)
     assert "Deadline" in str(outcome["exc"])
@@ -302,7 +315,8 @@ def test_bound_chatgpt_route_refuses_different_active_account(isolated_home, clo
 def test_bound_api_key_route_refuses_silent_switch_to_chatgpt(isolated_home, clock, refreshes, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-synthetic-paid-key")
     got = preview(CFG)
-    assert got["route"] == "REVIEW" and got["auth"] == {"kind": "api_key"}
+    assert got["route"] == "REVIEW" and got["auth"]["kind"] == "api_key"
+    assert got["auth"]["route"] == web._route_fingerprint(CFG)
     account(isolated_home, remaining=3600, subject="user-1")
     with pytest.raises(web.Refused, match="changed since preview"):
         web.send_credentials(transport(auth_binding=got["auth"]))
@@ -568,7 +582,7 @@ def test_api_key_save_waits_for_store_lock_shared_with_review_commit(isolated_ho
         threading.Thread(target=save_key, daemon=True).start()
         assert not done.wait(0.3)
     finally:
-        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        osutil.unlock(holder)
         holder.close()
     assert done.wait(5.0)
 
@@ -598,8 +612,8 @@ def test_concurrent_review_renewals_refresh_once(isolated_home, clock, auth_serv
 def _hold_refresh_lock(home):
     home.mkdir(parents=True, exist_ok=True)
     f = open(home / "auth-refresh.lock", "a")
-    assert auth.fcntl is not None
-    auth.fcntl.flock(f, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+    assert osutil.can_lock()
+    osutil.lock(f, blocking=False)
     return f
 
 
@@ -746,7 +760,7 @@ def test_commit_waits_for_contended_store_lock_and_keeps_rotated_credentials(
         time.sleep(0.5)
         assert th.is_alive()  # the commit waits for auth.lock instead of giving up
     finally:
-        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        osutil.unlock(holder)
         holder.close()
     th.join(timeout=5.0)
     assert not th.is_alive()
@@ -775,7 +789,7 @@ def test_send_cancelled_while_waiting_for_refresh_lock_never_refreshes(isolated_
         th.join(timeout=3.0)
         assert not th.is_alive()
     finally:
-        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        osutil.unlock(holder)
         holder.close()
     assert isinstance(outcome.get("exc"), web.Refused)
     assert "Cancelled" in str(outcome["exc"])
@@ -802,10 +816,34 @@ def test_send_deadline_expires_while_waiting_for_refresh_lock_never_refreshes(
         th.join(timeout=3.0)
         assert not th.is_alive()
     finally:
-        auth.fcntl.flock(holder, auth.fcntl.LOCK_UN)
+        osutil.unlock(holder)
         holder.close()
     assert isinstance(outcome.get("exc"), web.Refused)
     assert "Deadline" in str(outcome["exc"])
     assert any(kind == "TIMEOUT" for kind, _ in stops)
     assert not refreshes and not auth_server.forms
     assert snapshot(path) == before
+
+
+@pytest.mark.parametrize("change", [{"connection_id": "different"}, {"model": "other-model"},
+                                    {"accounts": {"syn": "other"}}, {"reasoning_effort": "high"}])
+def test_previewed_route_change_refused_before_refresh(isolated_home, clock, refreshes, change):
+    path = account(isolated_home, remaining=-60)
+    cfg = dict(CFG, connection_id="original")
+    got = preview(cfg)
+    assert got["route"] == "REVIEW" and got["auth"]["route"] == web._route_fingerprint(cfg)
+    before = snapshot(path)
+    with pytest.raises(web.Refused, match="connection settings changed"):
+        web.send_credentials(transport(cfg={**cfg, **change}, auth_binding=got["auth"]))
+    assert not refreshes and snapshot(path) == before
+
+@pytest.mark.parametrize("kind", ["chatgpt", "api_key", "none"])
+def test_supplied_legacy_binding_requires_route_before_credential_use(isolated_home, clock, refreshes, kind):
+    path = account(isolated_home, remaining=-60)
+    before = snapshot(path)
+    binding = {"kind": kind}
+    if kind == "chatgpt":
+        binding["account"] = preview(CFG)["auth"]["account"]
+    with pytest.raises(web.Refused, match="connection route is invalid"):
+        web.send_credentials(transport(auth_binding=binding))
+    assert not refreshes and snapshot(path) == before

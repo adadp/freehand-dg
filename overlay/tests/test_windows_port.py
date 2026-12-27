@@ -1,5 +1,5 @@
 """The unofficial Windows port's platform layer, run on any OS with Windows mocked in (freehand.runtime.oscompat,
-freehand.terminals_win, and the call sites that use them). POSIX behaviour must stay exactly what it was."""
+freehand.terminals, and the call sites that use them). POSIX behaviour must stay exactly what it was."""
 from __future__ import annotations
 
 import os
@@ -219,38 +219,59 @@ def test_fcntl_module_on_windows(monkeypatch):
     assert oscompat.fcntl_module() is oscompat.WinFcntl
 
 
-def test_session_lock_works_with_the_windows_locks(monkeypatch, tmp_path):
-    """workbench.locked() and session.trash() use the same module-level choice; with WinFcntl a held session lock
-    is seen, and a free one is not."""
-    fake = FakeMsvcrt()
-    monkeypatch.setitem(sys.modules, "msvcrt", fake)
-    monkeypatch.setitem(sys.modules, "fcntl", None)
-    monkeypatch.setattr(oscompat, "WINDOWS", True)
-    from freehand import workbench
-    d = tmp_path / "s1"
-    (d / ".state").mkdir(parents=True)
-    (d / ".state" / "session.lock").write_text("")
+def test_session_lock_works_with_the_windows_locks(isolated_home, tmp_path):
+    """The native lock shared by workbench and session deletion must see a live turn."""
+    from freehand import session, workbench
+    from freehand.runtime import osutil
+    d = session.create(None, interactive=True)
+    lock = session.session_lock_path(d)
+    lock.parent.mkdir(parents=True, exist_ok=True)
     assert workbench.locked(d) is False
-    with open(d / ".state" / "session.lock", "a+") as held:
-        oscompat.WinFcntl.flock(held, oscompat.WinFcntl.LOCK_EX | oscompat.WinFcntl.LOCK_NB)
-        assert workbench.locked(d) is True
+    with lock.open("a+") as held:
+        osutil.lock(held, exclusive=True, blocking=False)
+        try:
+            assert workbench.locked(d) is True
+            with pytest.raises(RuntimeError, match="working"):
+                with session.locked(d):
+                    pytest.fail("allowed a second lock")
+        finally:
+            osutil.unlock(held)
+    assert workbench.locked(d) is False
 
 
 # ---- call sites -------------------------------------------------------------------------------------------------- #
-def test_hooks_use_git_bash_on_windows(windows):
+def test_hooks_use_git_bash_on_windows(windows, tmp_path):
     from freehand import hooks
-    windows.setattr(oscompat, "find_git_bash", lambda *a, **k: r"C:\Git\bin\bash.exe")
-    assert hooks._hook_argv("echo hi") == ([r"C:\Git\bin\bash.exe", "-c", "echo hi"], False)
+    from freehand.runtime import osutil
+    windows.setattr(osutil, "WINDOWS", True)
+    windows.setattr(osutil, "find_bash", lambda: r"C:\Git\bin\bash.exe")
+    seen = {}
+    def run(argv, **kwargs):
+        seen.update(argv=argv, **kwargs)
+        return types.SimpleNamespace(returncode=0)
+    windows.setattr(subprocess, "run", run)
+    assert hooks._run_shell_json("echo hi", {}, 2, tmp_path)[0] == 0
+    assert seen["argv"][:2] == [r"C:\Git\bin\bash.exe", "-c"]
+    assert seen["env"][osutil.COMMAND_ENV] == "echo hi" and not seen["shell"]
+    assert seen["creationflags"] & subprocess.CREATE_NO_WINDOW
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX behaviour")
-def test_hooks_use_the_system_shell_on_posix():
+def test_hooks_use_the_system_shell_on_posix(monkeypatch, tmp_path):
     from freehand import hooks
-    assert hooks._hook_argv("echo hi") == ("echo hi", True)
+    seen = {}
+    def run(argv, **kwargs):
+        seen.update(argv=argv, **kwargs)
+        return types.SimpleNamespace(returncode=0)
+    monkeypatch.setattr(subprocess, "run", run)
+    assert hooks._run_shell_json("echo hi", {}, 2, tmp_path)[0] == 0
+    assert seen["argv"] == "echo hi" and seen["shell"] is True
 
 
 def test_mcp_command_with_a_windows_path(windows):
     from freehand import workbench
+    from freehand.runtime import osutil
+    windows.setattr(osutil, "WINDOWS", True)
     argv, env = workbench.parse_mcp(r'C:\Tools\mcp\server.exe --root "C:\My Projects\x"', "A=1")
     assert argv == [r"C:\Tools\mcp\server.exe", "--root", r"C:\My Projects\x"] and env == {"A": "1"}
 
@@ -281,81 +302,108 @@ def test_run_shell_uses_the_platform_layer(monkeypatch, tmp_path):
     for name, value in (("CREATE_NEW_PROCESS_GROUP", 0x200), ("CREATE_NO_WINDOW", 0x08000000)):
         monkeypatch.setattr(subprocess, name, value, raising=False)
     monkeypatch.setattr(subprocess, "STARTUPINFO", FakeStartupInfo, raising=False)
-    monkeypatch.setattr(inputs.subprocess, "Popen", popen)
+    monkeypatch.setattr(inputs.osutil, "WINDOWS", True)
+    monkeypatch.setattr(inputs.osutil, "find_bash", lambda: r"C:\Git\bin\bash.exe")
+    monkeypatch.setattr(inputs.osutil, "popen", popen)
     assert inputs.run_shell("dir", tmp_path)[0] == 0
-    assert seen["argv"] == [r"C:\Git\bin\bash.exe", "-lc", "dir"] and "creationflags" in seen
+    assert seen["argv"][:2] == [r"C:\Git\bin\bash.exe", "-lc"]
+    assert seen["env"][inputs.osutil.COMMAND_ENV] == "dir" and seen["cwd"] == tmp_path
 
 
 # ---- terminals --------------------------------------------------------------------------------------------------- #
-class FakePty:
-    def __init__(self, argv, cwd, env, dimensions):
-        self.argv, self.cwd, self.env, self.size = argv, cwd, env, dimensions
-        self.pid, self.exitstatus, self.alive = 4321, None, True
-        self.chunks, self.written = ["hello ", "world"], []
+class FakeNativePty:
+    def __init__(self, argv, cwd, env, rows, cols):
+        self.argv, self.cwd, self.env, self.size = argv, cwd, env, (rows, cols)
+        self.exitstatus = None
+        self.chunks, self.written = [b"hello ", b"world"], []
+        self.disposed = False
 
     def read(self, size):
         if self.chunks:
             return self.chunks.pop(0)
-        if not self.alive:
-            raise EOFError
         import time
-        time.sleep(0.01)
-        return ""
+        while self.exitstatus is None:
+            time.sleep(0.01)
+        return b""
 
-    def write(self, text):
-        self.written.append(text)
+    def write(self, data):
+        self.written.append(data)
+        return len(data)
 
-    def setwinsize(self, rows, cols):
+    def resize(self, rows, cols):
         self.size = (rows, cols)
 
-    def isalive(self):
-        return self.alive
+    def poll(self):
+        return self.exitstatus
 
-    def terminate(self, force=False):
-        self.alive, self.exitstatus = False, 1
+    def close(self):
+        self.exitstatus = 1
+
+    def wait(self):
+        return self.exitstatus
+
+    def dispose(self):
+        self.disposed = True
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="native Windows terminal selection")
 def test_windows_terminal(monkeypatch, tmp_path):
     import time
-    from freehand import terminals_win
+    from freehand import terminals, winpty
     made = []
-    monkeypatch.setattr(oscompat, "find_git_bash", lambda *a, **k: r"C:\Git\bin\bash.exe")
-    killed = []
-    monkeypatch.setattr(oscompat, "kill_group", lambda pid: killed.append(pid))
+    monkeypatch.setattr(terminals.osutil, "find_bash", lambda: r"C:\Git\bin\bash.exe")
+    monkeypatch.setattr(winpty, "ConPty", lambda *a: made.append(FakeNativePty(*a)) or made[-1])
     monkeypatch.delenv("FREEHAND_TERMINAL_SHELL", raising=False)
-    term = terminals_win.Terminal(tmp_path, "s1", spawn=lambda *a, **k: made.append(FakePty(*a, **k)) or made[-1])
+    monkeypatch.delenv("SHELL", raising=False)
+    term = terminals.Terminal(tmp_path, "s1")
     pty = made[0]
-    assert pty.argv == [r"C:\Git\bin\bash.exe", "--login", "-i"] and pty.cwd == str(tmp_path)
-    assert pty.env["TERM"] == "xterm-256color" and pty.env["CHERE_INVOKING"] == "1"
-    end = time.time() + 2
-    while "world" not in term.read()["output"] and time.time() < end:
-        time.sleep(0.01)
-    state = term.read()
-    assert state["output"] == "hello world" and state["exit"] is None and state["owner"] == "s1"
-    term.write("ls\r")
-    assert pty.written == ["ls\r"]
-    term.resize(1000, 1)
-    assert pty.size == (200, 10)
-    with pytest.raises(ValueError):
-        term.write("x" * 70000)
-    term.close()
-    assert killed == [4321] and term.read()["exit"] == 1
+    try:
+        assert pty.argv == [r"C:\Git\bin\bash.exe", "--login", "-i"] and pty.cwd == str(tmp_path)
+        assert pty.env["TERM"] == "xterm-256color" and pty.env["CHERE_INVOKING"] == "1"
+        end = time.monotonic() + 2
+        while "world" not in term.read()["output"] and time.monotonic() < end:
+            time.sleep(0.01)
+        state = term.read()
+        assert state["output"] == "hello world" and state["exit"] is None and state["owner"] == "s1"
+        term.write("ls\r")
+        assert pty.written == [b"ls\r"]
+        term.resize(1000, 1)
+        assert pty.size == (1000, 1)
+        size = winpty._size(*pty.size)
+        assert (size.X, size.Y) == (10, 200)
+        with pytest.raises(ValueError, match="64 KB"):
+            term.write("x" * 70000)
+    finally:
+        term.close()
+    assert term.read()["exit"] == 1
     with pytest.raises(ValueError, match="exited"):
         term.write("again")
+    end = time.monotonic() + 2
+    while not pty.disposed and time.monotonic() < end:
+        time.sleep(0.01)
+    assert pty.disposed
 
 
 def test_windows_terminal_shell_choice(monkeypatch):
-    from freehand import terminals_win
-    assert terminals_win.terminal_shell({"FREEHAND_TERMINAL_SHELL": "pwsh.exe"}) == ["pwsh.exe"]
-    monkeypatch.setattr(oscompat, "find_git_bash", lambda *a, **k: None)
-    assert terminals_win.terminal_shell({}) == ["powershell.exe", "-NoLogo"]
+    from freehand import terminals
+    monkeypatch.setenv("FREEHAND_TERMINAL_SHELL", "pwsh.exe")
+    monkeypatch.setattr(terminals.osutil, "resolve_command", lambda argv: argv)
+    assert terminals.windows_shell() == ["pwsh.exe"]
+    monkeypatch.delenv("FREEHAND_TERMINAL_SHELL")
+    monkeypatch.delenv("SHELL", raising=False)
+    monkeypatch.setattr(terminals.osutil, "find_bash", lambda: None)
+    monkeypatch.setattr(shutil, "which", lambda name: "powershell.exe" if name == "powershell" else None)
+    assert terminals.windows_shell() == ["powershell.exe", "-NoLogo"]
 
 
-def test_windows_terminal_needs_pywinpty(monkeypatch, tmp_path):
-    from freehand import terminals_win
-    monkeypatch.setitem(sys.modules, "winpty", None)
-    with pytest.raises(ValueError, match="pywinpty"):
-        terminals_win.Terminal(tmp_path, "s1")
+def test_windows_bundle_uses_native_conpty_and_no_legacy_dependency():
+    import runpy
+    root = Path(__file__).resolve().parents[1]
+    args = runpy.run_path(str(root / "desktop/scripts/bundle-cli.py"))["pyinstaller_args"]("win32")
+    assert "freehand.winpty" in args and "freehand.terminals_win" not in args and "winpty" not in args
+    assert not (root / "src/freehand/terminals_win.py").exists()
+    assert "pywinpty" not in (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert "pywinpty" not in (root / "uv.lock").read_text(encoding="utf-8")
 
 
 def test_runtime_still_loads_on_its_own(tmp_path):
@@ -363,10 +411,10 @@ def test_runtime_still_loads_on_its_own(tmp_path):
     import importlib.util
     root = Path(__file__).resolve().parent.parent / "src" / "freehand" / "runtime"
     done = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import agent; "
-                           "print(agent._oscompat.__name__)", str(root)], capture_output=True, text=True,
+                           "print(agent._osutil.__name__)", str(root)], capture_output=True, text=True,
                           cwd=tmp_path, env={**os.environ, "PYTHONPATH": ""})
     assert done.returncode == 0, done.stderr
-    assert done.stdout.strip() == "oscompat"
+    assert done.stdout.strip() == "osutil"
     assert importlib.util.find_spec("freehand.runtime.oscompat") is not None
 
 

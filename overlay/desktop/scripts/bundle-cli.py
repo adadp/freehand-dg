@@ -24,9 +24,8 @@ def pyinstaller_args(platform: str = sys.platform) -> list[str]:
             "--collect-all", "freehand", "--collect-all", "anthropic", "--collect-all", "prompt_toolkit",
             "--collect-all", "rich", "--hidden-import", "freehand.terminal_child", "--hidden-import", "freehand.__main__"]
     if platform == "win32":
-        # ConPTY terminals (pywinpty's DLLs and OpenConsole.exe), and Python's UTF-8 mode: Freehand's files are UTF-8
-        args += ["--collect-all", "winpty", "--hidden-import", "freehand.terminals_win",
-                 "--python-option", "X utf8", "--console"]
+        # Upstream now supplies native ctypes ConPTY; no third-party pywinpty package or helper is required.
+        args += ["--hidden-import", "freehand.winpty", "--python-option", "X utf8", "--console"]
     return args + [str(DESKTOP / "bundle_entry.py")]
 
 

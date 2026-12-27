@@ -101,10 +101,11 @@ def test_git_checkpoint_and_bounded_review(endpoint, chrome_binary, monkeypatch)
         page.navigate(client.base + "/?token=" + client.hub.token)
         page.wait_for("Boolean(view.overview && !view.opening)")
         page.eval(f"openSession({json.dumps(sid)})")
-        page.wait_for("Boolean(view.state && !sessionReady)")
+        page.wait_for("Boolean(view.state && !sessionReady && window.freehandWorkbench)")
         page.eval("showChanges(); true")
         page.wait_for("document.querySelector('#drawer-title').textContent.includes('Changes since last checkpoint')")
-        page.wait_for("[...document.querySelectorAll('#drawer-body button')].some(b=>b.textContent==='View Git changes')")
+        page.wait_for("diffData !== null || Boolean(document.querySelector('.changes-refresh-error'))", timeout=30)
+        assert page.eval("[...document.querySelectorAll('#drawer-body button')].some(b=>b.textContent==='View Git changes')"), page.eval("({drawer:view.drawer, error:view.changes?.error, text:document.querySelector('#drawer-body').innerText.slice(0,300)})")
         page.eval("[...document.querySelectorAll('#drawer-body button')].find(b=>b.textContent==='View Git changes').click()")
         page.wait_for("Boolean(document.querySelector('.git-files .wb-row.on'))")
         page.eval("document.querySelector('.git-files [data-path=\"Ticket IDs.txt\"] .file-name').click()")
@@ -170,6 +171,34 @@ def test_route_stale_response_and_locale_theme(endpoint, chrome_binary):
         page.eval("view.files.push({name:'fixture',text:'synthetic'}); drawThumbs(); true")
         page.wait_for("document.querySelector('#dg-route').dataset.route==='HOLD'")
         assert not provider.requests
+        assert not page.exceptions
+    finally:
+        page.close()
+
+def test_new_conversation_guard_preview_binds_selected_model_and_effort(endpoint, chrome_binary):
+    client, sid, _, provider, _, _ = endpoint
+    page = CDPPage(chrome_binary)
+    try:
+        page.navigate(client.base + "/?token=" + client.hub.token)
+        page.wait_for("Boolean(view.overview && !view.opening)")
+        page.eval("newConversation()")
+        page.wait_for("!view.session && !view.opening && Boolean(view.overview)")
+        page.eval("chooseNext('model', 'synthetic-next', view.overview.models_scope); chooseNext('reasoning_effort', 'high'); true")
+        page.eval("setInput(" + json.dumps(REVIEW + "\n" + BODY) + "); grow(); true")
+        page.wait_for("routeResult !== null")
+        selected = page.eval("({model:routeResult.model, route:routeResult.route, reason:routeResult.reason, next:view.next, input:routeInput().model})")
+        assert selected["route"] == "REVIEW" and selected["model"] == "synthetic-next", selected
+        assert page.eval("routeInput().reasoning_effort") == "high"
+        assert page.eval("Boolean(routeResult.auth?.route)")
+        assert not provider.requests
+        # This is the actual composer Send path, not a direct endpoint fixture.
+        page.eval("void send(); true")
+        page.wait_for("Boolean(view.session && document.querySelector('.dg-receipt-card'))", timeout=25)
+        page.wait_for("!view.state.busy")
+        assert page.eval("document.querySelector('.dg-receipt-card').textContent.includes('FINISHED')")
+        assert len(provider.requests) == 1 and provider.requests[0]["model"] == "synthetic-next"
+        assert provider.requests[0]["reasoning"]["effort"] == "high"
+        assert provider.requests[0]["tools"] == []
         assert not page.exceptions
     finally:
         page.close()

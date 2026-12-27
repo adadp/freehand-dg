@@ -32,13 +32,15 @@
   <a href="https://github.com/adadp/freehand-dg/issues">Report an issue</a>
 </p>
 
-Run [Microsoft FreeHand](https://github.com/microsoft/FreeHand) on Windows x64 without WSL. Use the desktop app, browser or CLI. The interface supports English and right-to-left Hebrew.
+Freehand DG is an independently maintained Windows x64 edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand), with optional Delivery Guard, local review evidence, English and right-to-left Hebrew, and Windows desktop enhancements. Microsoft's [v0.2.0 preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) also provides a native Windows installer; neither edition requires WSL for native use. The upstream Simplified Chinese web catalog is retained; DG-specific Chinese strings, native menus and manuals are not yet fully localized. This development branch targets upstream v0.2.0 (`0.2.0-win.1`); the latest published DG release remains `0.1.6-win.4` until the candidate is qualified and released.
 
 **Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
 > **Before installing**
 >
-> You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.3, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.4.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
+> You need Git for Windows and Git Bash. The Windows installer, including 0.1.6-win.4, is **unsigned** and stays unsigned until Microsoft Azure Artifact Signing is validated and verified. Check the [release record](docs/releases/0.1.6-win.4.md) of the latest published release and verify the SHA-256 before running Setup. A matching checksum verifies file integrity. It does not establish publisher identity.
+>
+> **Important for upgrades:** Freehand DG 0.2.0-win.1 uses `%USERPROFILE%\.freehand-dg`, separate from Microsoft FreeHand's `%USERPROFILE%\.freehand`. Upgrading from older DG releases starts a fresh data profile unless the new home already exists. Old conversations, drafts, skills, settings and sign-in data are not moved or deleted. An empty conversation list does not mean data was lost. Keep your legacy folder and backup. Before upgrading, export HTML conversations and sealed evidence reports separately for reference; there is no automatic import. An explicit `FREEHAND_HOME` overrides the default; do not point the two editions at the same data folder. Older DG and Microsoft FreeHand share the legacy default. Side-by-side installed qualification is pending. See the [manual](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
 >
 > Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
@@ -80,7 +82,7 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 
 ## Install
 
-Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. Since 0.1.6-win.4 the Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`. Upgrading to 0.1.6-win.4: 0.1.6-win.3 updates automatically to 0.1.6-win.4. 0.1.6-win.2 and earlier cannot update automatically across the Setup file rename: run `Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe` manually (the in-place upgrade keeps the existing install folder and settings), or update to 0.1.6-win.3 first and then let it update automatically.
+Before upgrading, finish active work, quit the app and back up your data. Keep your verified previous installer. For a first 0.2.0-based DG upgrade, read the separate-home notice above; the prior profile is intentionally not migrated. Since 0.1.6-win.4 the Setup file is named `Freehand-DG-Windows-<version>-x64-Setup.exe`. Upgrading to 0.1.6-win.4: 0.1.6-win.3 updates automatically to 0.1.6-win.4. 0.1.6-win.2 and earlier cannot update automatically across the Setup file rename: run `Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe` manually (the in-place upgrade keeps the existing install folder and settings), or update to 0.1.6-win.3 first and then let it update automatically.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
 2. **Download the installer.** Get `Freehand-DG-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
@@ -100,11 +102,11 @@ Before upgrading, finish active work, quit the app and back up your data. Keep y
 4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
 5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
-Sessions, settings and credentials are kept in `%USERPROFILE%\.freehand`. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
+In the 0.2.0-based DG edition, sessions, settings and model sign-in data are kept in `%USERPROFILE%\.freehand-dg` (unless `FREEHAND_HOME` is explicitly set). The shared `~/.agents/skills` catalog and external Git/GitHub credentials are not migrated or isolated by this directory change. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
 
 ## What the Windows build adds
 
-These are in the Windows build only; macOS and Linux are unchanged.
+These are DG additions to the Microsoft FreeHand foundation; official Windows FreeHand now has its own native installer and terminal.
 
 ### Minimize to tray on close (Settings → General)
 **On by default.** Closing the window hides Freehand DG to an icon in the notification area instead of quitting, so running tasks carry on.
@@ -151,7 +153,7 @@ Shows:
 
    Other kinds (NuGet, MCPB, packages that are HTTP servers themselves) are listed but can't be picked.
 3. **Fill in its settings.** Each environment variable, argument and header shows its description. Missing runtimes (Node.js, uv, Docker) are named, with an **Install with winget…** button.
-4. **Review and add.** Nothing runs until you confirm the exact command, the source repository and where secrets go. Freehand then adds the server to `mcp_servers` in `%USERPROFILE%\.freehand\config.json` and test-connects it by listing its tools.
+4. **Review and add.** Nothing runs until you confirm the exact command, the source repository and where secrets go. Freehand then adds the server to `mcp_servers` in `%USERPROFILE%\.freehand-dg\config.json` and test-connects it by listing its tools.
 
 **Where secrets go:** values marked secret are saved in **Windows Credential Manager** as generic credentials named `Freehand/<NAME>`. You can see them under *Control Panel → Credential Manager → Windows Credentials*. `config.json` only holds a reference, `${secret:<NAME>}`, which is read when the server starts. Removing the server removes its secrets. On Windows the plaintext file store is for explicit tests only; normal operation uses Credential Manager and does not silently fall back. On POSIX the file store uses owner-only permissions.
 
@@ -168,7 +170,7 @@ An `sse` remote is written with `"transport": "sse"`. The Windows build's MCP cl
 ### Settings → Skills → Install…
 - **Sources:** a GitHub repository (`https://github.com/<owner>/<repo>`), a folder in one (`…/tree/<branch>/<path>`), or a local `.zip`.
 - **Preview:** every folder with a `SKILL.md` is a skill. Its front matter needs a `name` (lowercase letters, digits, `-` and `_`, at most 40 characters) and a `description` of at most 500 characters. The preview shows each skill, its file count and size, and anything wrong with it.
-- **Install:** each skill is installed **whole**, with its references and scripts, into `%USERPROFILE%\.freehand\skills\<name>` (or `%FREEHAND_HOME%\skills\<name>`). Replacing an installed skill needs confirmation.
+- **Install:** each skill is installed **whole**, with its references and scripts, into `%USERPROFILE%\.freehand-dg\skills\<name>` (or `%FREEHAND_HOME%\skills\<name>`). Replacing an installed skill needs confirmation.
 - **Refused archives:** ones with absolute paths, `..`, reserved Windows names or links, and ones too large to unpack (40 MB archive, 200 MB or 5,000 files unpacked).
 - **Remove:** removing a skill deletes its whole folder, after confirmation.
 - **Import…** is for one `SKILL.md`. Its picker offers Markdown files. If you pick a .zip anyway (it is recognized by its name or its `PK` start), it opens the **Install…** preview instead of the editor. Other files that aren't UTF-8 text are refused with a message. The skill's name comes from the front matter, or from the file name without its extensions.
@@ -258,7 +260,7 @@ Build metadata (`+win.1`) would be ignored by SemVer precedence, and an invented
 
 ## How it's built (GitHub Actions)
 
-This repository builds and publishes the native Windows x64 installer of [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-dg/releases) page.
+This repository builds and publishes the independent Freehand DG Windows x64 installer based on [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-dg/releases) page.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
@@ -275,8 +277,8 @@ Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, an
 ```powershell
 git clone https://github.com/adadp/freehand-dg.git
 cd freehand-dg
-powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.1.6 -InstallMissing
-# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe
+powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.0 -Version 0.2.0-win.1 -InstallMissing
+# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.0-win.1-x64-Setup.exe
 ```
 
 Options:
@@ -295,12 +297,12 @@ The port is two parts, applied by `scripts/prepare-source.js` (see [docs/PORT-MA
 
 In summary:
 - **Platform layer:** a new `src/freehand/runtime/oscompat.py`. The bash tool, `!commands` and hooks use Git for Windows' `bash.exe`, found via `FREEHAND_BASH`, the registry, PATH or the standard install folders, and never WSL's `bash.exe`.
-- **Process control:** `taskkill /T /F` tree kills stand in for `killpg`, and `CTRL_BREAK` for SIGTERM.
+- **Process control:** upstream native Windows job objects manage commands and their children; hidden helper launch protections are retained.
 - **No console windows:** every background child process (git, bash, hooks, MCP servers, the Codex usage lookup, `npm`) starts with `CREATE_NO_WINDOW` and a hidden start-up window, so nothing flashes. The background server has a hidden console of its own, which its children inherit. Only what you work in, such as `$EDITOR` in the terminal, keeps its console.
-- **Locks:** `msvcrt` byte-range locks stand in for `flock`.
+- **Locks:** upstream native Windows range locks use `LockFileEx`; session locks live outside the session directory.
 - **Background server:** starts detached.
 - **Encoding:** Python's UTF-8 mode is on.
-- **Terminal:** ConPTY through `pywinpty`, in `src/freehand/terminals_win.py`.
+- **Terminal:** upstream native Windows ConPTY (`src/freehand/winpty.py`), with DG shell selection (explicit override, supported `SHELL`, Git Bash, PowerShell, then cmd). No external pywinpty package.
 - **Desktop:**
   - `freehand.exe` and `electron-builder.win.js` (its own appId and product name; NSIS x64; `publish` → this repository).
   - The updater reads this repository's releases.
@@ -310,14 +312,13 @@ In summary:
   - Python: `tests/test_windows_port.py`, `tests/test_windows_no_console.py` and `tests/test_windows_extras.py`.
   - Node: `tests/desktop_updates_windows.js`, `tests/desktop_about_windows.js` and `tests/desktop_tray_windows.js`.
 
-macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite on Linux has no new failures.
+This is a Windows-targeted port. Source tests do not establish full Linux or macOS compatibility.
 
 ## Known limits
 
 - The model's shell is MSYS2 bash. Windows paths look like `/c/...` inside it.
 - Windows ACP sessions use an authenticated loopback MCP broker instead of Unix sockets.
 - Persistent MCP servers restart on every call, because Windows Python has no `AF_UNIX`.
-- You can't paste a clipboard image in the terminal UI.
 - The terminal colour theme can't detect the background colour.
 - **The MCP installer runs servers locally:**
   - It shows the exact command and asks before it runs. Still, `npx`, `uvx` and `docker` download and run the server's code: add only servers you trust.
@@ -329,7 +330,7 @@ macOS and Linux behaviour is unchanged. With the patch applied, upstream's suite
 ## Uninstall
 
 1. Quit the app. Open **Settings → Apps → Installed apps**, find **Freehand DG** and choose **Uninstall**. Older installations may appear as **Freehand (Unofficial Windows)**.
-2. Uninstalling leaves your data in place. Back up anything you want to keep. Only if you also want to erase your sessions, settings and credentials, delete `%USERPROFILE%\.freehand` and `%APPDATA%\Freehand (Unofficial Windows)`.
+2. Uninstalling leaves your data in place. Back up anything you want to keep. **Do not delete either data directory as routine cleanup.** The new DG default is `%USERPROFILE%\.freehand-dg`. Preserve `%USERPROFILE%\.freehand`: Freehand DG 0.1.6-win.4 and Microsoft FreeHand 0.2.0 can both use this directory, including sessions, settings and sign-in data. If you explicitly want to erase data, first confirm the effective `FREEHAND_HOME` and that no other edition uses it. Preserve the legacy folder if you are unsure. `%APPDATA%\Freehand (Unofficial Windows)` is the legacy Freehand DG desktop state folder; only remove it if you no longer need those preferences.
 
 ## Security
 

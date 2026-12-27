@@ -7,7 +7,18 @@ const { EventEmitter } = require("node:events");
 const { test } = require("node:test");
 const news = require("../desktop/windows/whatsnew");
 const { decide, acknowledged, releasesSince, viewFor, compareVersions, loadReleases, whatsNewWords, WORDS } = news;
-const { latestRelease, installerURL, RELEASES } = require("../desktop/updates");
+// Stage the actual production metadata in a disposable Node module, as the builder does.
+const { latestRelease, installerURL, RELEASES } = (() => {
+  const desktop = path.join(__dirname, "..", "desktop");
+  const dir = fs.mkdtempSync(path.join(desktop, ".test-whatsnew-updater-"));
+  try {
+    const extraMetadata = require("../desktop/electron-builder.win").extraMetadata;
+    fs.copyFileSync(path.join(desktop, "updates.js"), path.join(dir, "updates.js"));
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(extraMetadata));
+    assert.equal(extraMetadata.freehandUpdateRepo, "adadp/freehand-dg");
+    return require(path.join(dir, "updates.js"));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+})();
 
 const ROOT = path.join(__dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), "utf8");

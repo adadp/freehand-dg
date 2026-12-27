@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       upstream_tag:
-        description: "microsoft/FreeHand tag to build (latest: its newest release)"
-        default: latest
+        description: "microsoft/FreeHand tag to build (default: pinned v0.2.0)"
+        default: v0.2.0
         required: true
       version:
         description: "App version (empty: the next <upstream>-win.<n>)"
@@ -16,7 +16,7 @@ on:
     inputs:
       upstream_tag:
         type: string
-        default: latest
+        default: v0.2.0
       version:
         type: string
         default: ""
@@ -50,7 +50,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          tag="${INPUT_TAG:-latest}"
+          tag="${INPUT_TAG:-v0.2.0}"
           if [ "$tag" = latest ]; then
             tag=$(gh api 'repos/microsoft/FreeHand/releases?per_page=30' --jq '[.[] | select(.draft | not)][0].tag_name')
           fi
@@ -113,6 +113,9 @@ jobs:
           log="$RUNNER_TEMP/logs/patch-apply.log"
           git -c core.autocrlf=false -c advice.detachedHead=false clone --quiet --depth 1 --branch "$UPSTREAM_TAG" \
             https://github.com/microsoft/FreeHand.git "$RUNNER_TEMP/up"
+          if [ "$UPSTREAM_TAG" = v0.2.0 ]; then
+            node scripts/source-identity.js commit --src "$RUNNER_TEMP/up" --expect 51617ce7b2dd50bf6e340a920ecb166b28b30683
+          fi
           commit=$(node scripts/source-identity.js commit --src "$RUNNER_TEMP/up")
           echo "upstream $UPSTREAM_TAG: $commit" | tee "$log"
           node scripts/prepare-source.js --src "$RUNNER_TEMP/up" 2>&1 | tee -a "$log"
@@ -191,6 +194,19 @@ jobs:
         run: node scripts/verify-release.js out $env:VERSION
       - name: Smoke test (silent install, CLI, server, app, uninstall)
         run: ./scripts/Test-Installer.ps1 -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe"
+      - name: Download and verify the published 0.1.6-win.4 Setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous-win4"
+          gh release download v0.1.6-win.4 -R "$GITHUB_REPOSITORY" -p "Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe" -D "$RUNNER_TEMP/previous-win4"
+          cd "$RUNNER_TEMP/previous-win4"
+          echo "6be754116ea09bedb21677c80a379b500f92a521c043bdeb48034eb9e0708346  Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe" | sha256sum -c -
+      - name: Upgrade test (install 0.1.6-win.4, upgrade with private candidate Setup)
+        shell: pwsh
+        run: ./scripts/Test-Upgrade.ps1 -PreviousInstaller "$env:RUNNER_TEMP\previous-win4\Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe" -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe" -Version $env:VERSION -PreviousVersion 0.1.6-win.4
       - name: Download the published 0.1.6-win.3 Setup
         env:
           GH_TOKEN: ${{ github.token }}

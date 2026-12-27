@@ -128,6 +128,10 @@ ok("Hebrew welcome tagline is the tightened text",
    'aria-label="תנו לסוכני ה\u05beAI שלכם יד חופשית. המילה האחרונה היא שלכם."' in tag)
 en = get_text("/welcome-tagline.svg")
 ok("English welcome tagline is unchanged", "Give your AI agents a free hand. Keep the final say." in en)
+ok("English approved tagline artwork", hashlib.sha256(en.replace("\r\n", "\n").encode()).hexdigest() ==
+   "c2cf0d2b5c51051cbfa100cbc296a29b1a9768d9232376816df5b749e85474bf")
+ok("Hebrew approved tagline artwork", hashlib.sha256(tag.replace("\r\n", "\n").encode()).hexdigest() ==
+   "6a60cbed325799a86e0b5f53e297f8f841da17de2e84163b8ca40774345a40f8")
 
 failed = [n for n, c in checks if not c]
 print("Packaged evidence checks: " + str(len(checks) - len(failed)) + " passed, " + str(len(failed)) + " failed")

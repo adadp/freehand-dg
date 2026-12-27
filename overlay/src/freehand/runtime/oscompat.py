@@ -129,7 +129,7 @@ def hidden(**kwargs: Any) -> dict[str, Any]:
     Use it for children that run in the background. (no_console() is the same without SW_HIDE, for programs that
     show a window on purpose.) Do not use it where the person works in the process: an editor
     in their terminal, `freehand update`, the Freehand re-start in the same terminal (they need the console they
-    are in), or a terminal tab (those get a ConPTY from pywinpty). A GUI program started on purpose (explorer.exe)
+    are in), or a terminal tab (those get a native Windows ConPTY). A GUI program started on purpose (explorer.exe)
     needs no console flag either, and SW_HIDE would hide its window."""
     out = no_console(**kwargs)
     if WINDOWS and out.get("startupinfo") is None:

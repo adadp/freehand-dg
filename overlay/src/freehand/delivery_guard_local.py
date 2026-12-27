@@ -42,25 +42,37 @@ def fields(body, names):
 
 
 def copy_fork_journal(source, target):
-    """Copy visible history without cloning private execution state or live admissions."""
-    with source.open("rb") as src, target.open("wb") as dst:
-        for raw in src:
-            try:
-                event = json.loads(raw)
-            except (ValueError, UnicodeError):
-                continue  # the viewer already ignores incomplete records
-            if not isinstance(event, dict):
-                continue
-            kind = event.get("kind")
-            if kind in (EVENT, "delivery_guard_started"):
-                continue
-            if kind == "delivery_guard_receipt":
-                receipt = event.get("receipt")
-                if (event.get("local_candidate") is not None
-                        or isinstance(receipt, dict)
-                        and (receipt.get("scope") == SCOPE or receipt.get("local_operation") is not None)):
+    """Copy complete visible records atomically, without private inline execution state or live admissions."""
+    import os
+    import uuid
+    from freehand.runtime import osutil
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
+    try:
+        with source.open("rb") as src, tmp.open("xb") as dst:
+            for raw in src:
+                if not raw.endswith(b"\n"):
+                    continue  # a writer may still be finishing this record
+                try:
+                    event = json.loads(raw)
+                except (ValueError, UnicodeError):
                     continue
-            dst.write(raw)
+                if not isinstance(event, dict):
+                    continue
+                kind = event.get("kind")
+                if kind in (EVENT, "delivery_guard_started"):
+                    continue
+                if kind == "delivery_guard_receipt":
+                    receipt = event.get("receipt")
+                    if (event.get("local_candidate") is not None
+                            or isinstance(receipt, dict)
+                            and (receipt.get("scope") == SCOPE or receipt.get("local_operation") is not None)):
+                        continue
+                dst.write(raw)
+        osutil.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def entries(directory, order):

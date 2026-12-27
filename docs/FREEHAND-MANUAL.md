@@ -1,6 +1,6 @@
 # Freehand DG: overview and manual
 
-This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.1.6 and Freehand DG 0.1.6-win.4. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
+This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.2.0 and the proposed Freehand DG 0.2.0-win.1. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
 
 ## Contents
 
@@ -17,7 +17,7 @@ The logo animates when the window opens and when you start a new conversation. I
 
 Freehand DG is ADADP's Windows community build of FreeHand, an agent harness from Microsoft Research. It gives a frontier model a short description of its environment (about 200 words), one tool (`bash`), and control over its own context. You ask for something, and the model decides how to do it: which files to read, which commands to run, and what to keep in its memory.
 
-You can use it in three ways, and they share the same sessions and settings:
+You can use the DG desktop, browser and bundled CLI in three ways. They share sessions and settings when launched with the same DG data home. Use DG’s bundled `freehand.exe` if Microsoft FreeHand is also on PATH:
 
 - **Desktop app:** a window with the conversation beside panels for **Files**, **Changes**, **Git** and **Preview**, plus a terminal drawer.
 - **Browser interface:** run `freehand web` to open the same interface in a browser on `127.0.0.1`.
@@ -39,11 +39,11 @@ flowchart TD
     R --> U
 ```
 
-- **Folders and projects.** The sidebar lists **Projects**, the folders you have worked in, each with its sessions. **Conversations** holds sessions without a project, which work in a folder Freehand DG makes under `~/.freehand/workspaces/`. The first time you work in a folder, Freehand DG asks *"Do you trust the files in this folder?"*. The answer only decides whether that folder's `AGENTS.md` and project skills are given to the model.
+- **Folders and projects.** The sidebar lists **Projects**, the folders you have worked in, each with its sessions. **Conversations** holds sessions without a project, which work in a folder Freehand DG makes under `~/.freehand-dg/workspaces/`. The first time you work in a folder, Freehand DG asks *"Do you trust the files in this folder?"*. The answer only decides whether that folder's `AGENTS.md` and project skills are given to the model.
 - **Models and services.** You can sign in with a ChatGPT plan or use an API key. Services include OpenAI, Anthropic, GitHub Copilot (experimental), Amazon Bedrock, Azure, Google Vertex AI, OpenAI-compatible endpoints and gateways. `/model` or the model chip beside the send button switches the model. Settings → **Models** manages saved connections.
 - **Tools.** The model has one tool, `bash`, and builds what it needs from it. It reaches MCP servers with `freehand mcp tools` and `freehand mcp call`.
 - **Skills.** A skill is a folder with a `SKILL.md`. The model sees each skill's name, description and path, and reads the file when a task matches. Typing `/NAME` asks the model to use that skill.
-- **AGENTS.md.** Your own `~/.freehand/AGENTS.md`, and the `AGENTS.md` files of a trusted folder, are added to the first message.
+- **AGENTS.md.** Your own `~/.freehand-dg/AGENTS.md`, and the `AGENTS.md` files of a trusted folder, are added to the first message.
 - **No approval prompt.** Freehand DG has no sandbox, and nothing asks you before a command runs. Commands run with your account's rights. Keep a boundary around Freehand DG, for example a container or VM for code you don't trust. A `pre_bash` hook in `config.json` can refuse commands, and undo can put files back.
 
 ### Main capabilities
@@ -112,7 +112,13 @@ The terminal interface has more keys and commands, such as `/init`, `/review` an
 
 > Freehand DG is a Windows edition of Microsoft’s FreeHand project, independently maintained by ADADP AI LTD. ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-Upstream FreeHand supports macOS and Linux, and now also has native Windows support in preview, currently built from source. [adadp/freehand-dg](https://github.com/adadp/freehand-dg) builds a native Windows x64 installer from an upstream release tag plus a Windows port patch. It needs no WSL. Report problems in that repository, not to the FreeHand project.
+Microsoft FreeHand supports macOS and Linux. Its [v0.2.0 preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) also offers an official native Windows x64 desktop installer, CLI and browser interface. See its [Windows guide](https://github.com/microsoft/FreeHand/blob/v0.2.0/docs/windows.md). Building from source is optional.
+
+Freehand DG 0.2.0-win.1 is the proposed independent Windows edition based on upstream v0.2.0. Both native editions use Git for Windows without WSL. DG adds optional Delivery Guard, verifiable delivery evidence and human approval records, English and Hebrew (RTL), additional themes, localized manuals and its own Windows desktop and updater enhancements. Report DG issues to [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues); report Microsoft FreeHand issues to the upstream project.
+
+**Important for upgrades:** Freehand DG 0.2.0-win.1 uses `%USERPROFILE%\.freehand-dg`, separate from Microsoft FreeHand's `%USERPROFILE%\.freehand`. Upgrading from older DG releases starts a fresh data profile unless the new home already exists. Old conversations, drafts, skills, settings and sign-in data are not moved or deleted. An empty conversation list does not mean data was lost. Keep your legacy folder and backup. An explicit `FREEHAND_HOME` overrides the default; do not point the two editions at the same data folder. The shared `~/.agents/skills` catalog, Windows Credential Manager and external Git/GitHub credentials are not isolated by this folder; explicit nondefault profiles do not discover shared skills. Installed side-by-side qualification is pending.
+
+**Before upgrading from win.4:** While using the original DG installation and its original data profile, export conversations you want to read later as HTML (including host receipt summaries). For sealed Delivery Guard evidence, use Evidence → Export separately to save its Markdown report. These are reference copies, not importable profiles or complete receipt journals. Review them before sharing. Exit both editions and keep a private backup of the legacy data folder and the DG desktop preferences. Do not copy `auth.json`, credentials or the whole legacy folder into the new profile, or point both editions at the same home. To roll back, exit DG and restore the verified older installer in its original location; keep both data folders and use the original legacy home only after confirming Microsoft FreeHand is not using it. If access to old data is needed after upgrading, preserve the original and verify the restoration on a separate copy first. Installed rollback qualification is pending.
 
 ### Install
 
@@ -201,6 +207,7 @@ With automatic downloads off, the notice says **Update available** and offers **
 - For a standalone upgrade, use **File → Exit** or the tray's **Quit** before running the installer. If it says
   Freehand DG is still running, postpone the upgrade, check for open windows or pages and active work, and give the
   background service time to stop on its own. Don't force-close a process to get past the prompt.
+- **Upgrading to the 0.2.0-based edition:** read the separate-home notice at the beginning of this section before upgrading. The old data profile is not automatically migrated.
 - **Upgrading to 0.1.6-win.4.** 0.1.6-win.3 updates automatically to 0.1.6-win.4. 0.1.6-win.2 and earlier cannot
   update automatically across the Setup file rename: download `Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe`, verify it,
   and run it manually (the in-place upgrade keeps the existing install folder and settings), or update to 0.1.6-win.3
@@ -209,7 +216,7 @@ With automatic downloads off, the notice says **Update available** and offers **
 ### Native port specifics
 
 - **Git Bash.** The model's commands, `!commands` and hooks run in Git for Windows' `bash.exe`. WSL's `bash.exe` is never used. Windows paths look like `/c/...` inside that shell.
-- **ConPTY.** The integrated terminal uses Windows' ConPTY through `pywinpty`.
+- **ConPTY.** The integrated terminal uses upstream native Windows ConPTY, without pywinpty. It honors `FREEHAND_TERMINAL_SHELL`, then a supported `SHELL`, Git Bash, PowerShell, and finally cmd. This user-operated terminal is distinct from the agent's Git Bash tool.
 - **ACP.** `freehand acp` runs on Windows like on Linux and macOS: JSON-RPC over stdin and stdout. Windows pipes can't be polled, so a background thread reads stdin, and writes block. Python on Windows has no Unix sockets, so the broker that lets the model's `freehand mcp` commands reach the session's MCP servers listens on a loopback port and every request carries a secret kept in the session's own folder. Those servers start hidden in a process group of their own and are stopped with `taskkill /T`.
 - **Hidden consoles.** Background processes (git, bash, hooks, MCP servers) start without a console, so no window flashes. Since win.2, the launcher the desktop app starts has no console at all.
 
@@ -363,7 +370,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 
 | Location | Contents |
 |---|---|
-| `%USERPROFILE%\.freehand\` (or `%FREEHAND_HOME%`) | Sessions, `config.json` (settings and MCP servers), `auth.json` (model sign-in and keys), `skills\`, `AGENTS.md`, snapshots |
+| `%USERPROFILE%\.freehand-dg\` (or `%FREEHAND_HOME%`) | Sessions, `config.json` (settings and MCP servers), `auth.json` (model sign-in and keys), `skills\`, `AGENTS.md`, snapshots |
 | Windows Credential Manager, `Freehand/<NAME>` | Secrets saved by the MCP installer. `config.json` only holds `${secret:NAME}` |
 | gh's own storage | The GitHub token. Freehand DG reads it with `gh auth token` when needed |
 | `%APPDATA%\Freehand (Unofficial Windows)\state.json` | Desktop preferences: window position, shortcuts, `minimizeToTray` |

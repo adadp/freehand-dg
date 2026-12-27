@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from freehand.runtime import oscompat
+from freehand.runtime import oscompat, osutil
 
 NO_WINDOW, NEW_GROUP, DETACHED, SW_HIDE, USE_SHOW = 0x08000000, 0x200, 0x8, 0, 1
 
@@ -24,6 +24,8 @@ class FakeStartupInfo:
 @pytest.fixture
 def windows(monkeypatch):
     monkeypatch.setattr(oscompat, "WINDOWS", True)
+    monkeypatch.setattr(osutil, "WINDOWS", True)
+    monkeypatch.setattr(osutil, "find_bash", lambda: r"C:\Git\bin\bash.exe")
     for name, value in (("CREATE_NEW_PROCESS_GROUP", NEW_GROUP), ("CREATE_NO_WINDOW", NO_WINDOW),
                         ("DETACHED_PROCESS", DETACHED)):
         monkeypatch.setattr(subprocess, name, value, raising=False)
@@ -107,10 +109,11 @@ def test_git_calls_are_hidden(windows, tmp_path):
     done = types.SimpleNamespace(returncode=1, stdout="", stderr="")
     seen = record(windows, "run", done)
     session.git_root(tmp_path)
-    inputs.FileIndex(tmp_path)._scan()
+    inputs.FileIndex(tmp_path)._scan(tmp_path)
     snap = snapshots.Snapshots.__new__(snapshots.Snapshots)
     snap.workdir, snap.git_dir = tmp_path, tmp_path / "x.git"
     snap._has_commit(".")
+    workbench.filters(tmp_path)
     with pytest.raises(workbench.WorkbenchError):
         workbench.run(tmp_path, ["git", "status"])
     assert len(seen) >= 4
@@ -160,7 +163,7 @@ def test_mcp_servers_are_hidden(windows):
             mcp.Stdio({"command": "npx", "args": ["-y", "server"]})
         except Stop:
             raise mcp.McpError("stopped") from None
-    assert_hidden(seen[0])
+    assert seen[0]["creationflags"] & NO_WINDOW and not seen[0]["creationflags"] & DETACHED
 
 
 def test_mcp_resolves_npx_to_the_batch_file(windows):
@@ -178,13 +181,13 @@ def test_mcp_resolves_npx_to_the_batch_file(windows):
 
 
 def test_the_copilot_bridge_is_hidden(windows, tmp_path):
-    from freehand.runtime import auth, copilot
+    from freehand.runtime import copilot
     windows.setenv("FREEHAND_HOME", str(tmp_path))
     windows.setattr(copilot, "available", lambda: True)
     seen = record(windows)
     with pytest.raises(Stop):
         copilot.Bridge().start()
-    assert_hidden(seen[0])
+    assert seen[0]["creationflags"] & NO_WINDOW and not seen[0]["creationflags"] & DETACHED
     assert "start_new_session" not in seen[0]
 
 
@@ -192,11 +195,13 @@ def test_the_bash_tools_are_hidden(windows, tmp_path):
     """The model's bash tool and the person's !command: Git Bash starts without a console window, and so does
     everything it starts (they inherit its hidden console)."""
     from freehand import inputs
+    windows.setattr(osutil, "_kernel32", lambda: types.SimpleNamespace(CreateJobObjectW=lambda *a: 1, CloseHandle=lambda *a: None))
     seen = record(windows)
     with pytest.raises(Stop):
         inputs.run_shell("dir", tmp_path)
-    assert_hidden(seen[0])
-    assert seen[0]["creationflags"] & NEW_GROUP
+    assert seen[0]["creationflags"] & NO_WINDOW and not seen[0]["creationflags"] & DETACHED
+    # The upstream primitive starts suspended until assigned to its job, not a console process group.
+    assert seen[0]["creationflags"] & osutil._CREATE_SUSPENDED
 
 
 def test_the_daemon_is_started_hidden(windows, tmp_path):
@@ -206,7 +211,7 @@ def test_the_daemon_is_started_hidden(windows, tmp_path):
     seen = record(windows)
     with pytest.raises(Stop):
         daemon.ensure(tmp_path)
-    assert seen[0]["creationflags"] == NEW_GROUP | NO_WINDOW
+    assert seen[0]["creationflags"] == NEW_GROUP | NO_WINDOW | osutil._CREATE_BREAKAWAY_FROM_JOB
 
 
 def test_an_editor_the_person_asked_for_gets_no_console_but_its_own_window(windows, tmp_path):
@@ -225,10 +230,12 @@ INTERACTIVE = {
     ("ui.py", "command"),       # /context opens $EDITOR on the transcript in the terminal
     ("tui.py", "run"),                 # Ctrl-G opens $EDITOR on the message
     ("cli.py", "cmd_update"),          # `freehand update` shows the installer's output
-    ("cli.py", "main"),                # restarts Freehand in UTF-8 mode, in the same terminal
-    ("terminals.py", "__init__"),      # POSIX terminal tab on a pty (Windows uses ConPTY in terminals_win.py)
+    ("terminals.py", "__init__"),      # POSIX terminal tab on a pty (Windows uses native ConPTY in winpty.py)
 }
 LAUNCHERS = {"run", "Popen", "call", "check_call", "check_output"}
+# Native Windows job and detached launch primitives are verified through their callers and native osutil tests.
+NATIVE_HELPERS = {("osutil.py", "popen"), ("osutil.py", "popen_detached")}
+POSIX_ONLY = {("inputs.py", "_image_file"), ("ui.py", "notify")}
 
 
 def launches():
@@ -242,8 +249,9 @@ def launches():
                 parents[child] = node
         for node in ast.walk(tree):
             if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr in LAUNCHERS and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "subprocess"):
+                    and isinstance(node.func.value, ast.Name)
+                    and ((node.func.value.id == "subprocess" and node.func.attr in LAUNCHERS)
+                         or (node.func.value.id == "osutil" and node.func.attr in {"popen", "popen_detached"}))):
                 continue
             fn = node
             while fn in parents and not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -253,7 +261,8 @@ def launches():
 
 def test_every_subprocess_launch_is_hidden_or_interactive():
     unhidden = [(f, fn, line) for f, fn, line, source in launches()
-                if "oscompat" not in source and "hidden(" not in source and (f, fn) not in INTERACTIVE]
+                if not any(x in source for x in ("oscompat", "hidden(", "CREATE_NO_WINDOW", "osutil.popen(", "osutil.popen_detached("))
+                and (f, fn) not in INTERACTIVE | NATIVE_HELPERS | POSIX_ONLY]
     assert not unhidden, ("These start a child process without oscompat.hidden()/no_console()/new_group_kwargs()/"
                           f"detached_kwargs(), so Windows may open a console window for it: {unhidden}. If the person "
                           "works in it, add it to INTERACTIVE.")
@@ -263,3 +272,4 @@ def test_the_audit_sees_the_launches():
     found = {(f, fn) for f, fn, _, _ in launches()}
     assert {("daemon.py", "ensure"), ("limits.py", "_rpc"), ("inputs.py", "run_shell")} <= found
     assert INTERACTIVE <= found
+    assert NATIVE_HELPERS | POSIX_ONLY <= found

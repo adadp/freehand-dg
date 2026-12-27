@@ -13,7 +13,7 @@ from test_web_e2e import CDPPage
 
 def show(page, sid):
     page.eval("openSession(" + json.dumps(sid) + ").then(() => true)")
-    page.wait_for("Boolean(view.state && view.session && !sessionReady)")
+    page.wait_for("typeof view !== 'undefined' && Boolean(view.state && view.session && !sessionReady)")
 
 
 def capture(page, name):
@@ -34,8 +34,8 @@ def test_delivery_guard_composer_is_draft_only(endpoint, chrome_binary):
           const f = window.fetch;
           window.fetch = (url, opts) => { if (opts?.method === "POST") dgPosts.push(url); return f(url, opts); };
           document.querySelector("#dg-composer-toggle").click(); true""")
-        page.wait_for("dialog.open && document.activeElement.dataset.mode === 'review'")
-        capture(page, "en-review-panel")
+        page.wait_for("dialog.open && document.activeElement.dataset.mode === 'probe'")
+        capture(page, "en-probe-panel")
         seen = {}
         for mode in ("probe", "review", "work", "verify"):
             page.eval(f'dialog.querySelector("[data-mode={mode}]").click(); true')
@@ -108,7 +108,7 @@ def test_delivery_guard_composer_is_draft_only(endpoint, chrome_binary):
                                             "windowsVirtualKeyCode":27})
         page.wait_for("!dialog.open && document.activeElement.id === 'dg-composer-toggle'")
         page.eval("$('dg-composer-toggle').click(); true")
-        page.wait_for("document.activeElement.dataset.mode === 'review'")
+        page.wait_for("document.activeElement.dataset.mode === 'probe'")
         page.eval("dialog.querySelector('.dg-actions button:last-child').focus(); true")
         page.wait_for("document.activeElement.matches('.dg-actions button:last-child')")
         # A held Enter that inserted the example must not submit the focused composer.
@@ -178,7 +178,7 @@ def test_guard_history_page_positions(endpoint, chrome_binary, turns, outcome, b
     page = CDPPage(chrome_binary)
     try:
         page.navigate(client.base + "/?token=" + client.hub.token + "#" + sid)
-        page.wait_for("Boolean(view.state && view.session && !sessionReady)")
+        page.wait_for("typeof view !== 'undefined' && Boolean(view.state && view.session && !sessionReady)")
         selector = json.dumps(f'[data-dg-run="{run}"]')
         n = f"document.querySelectorAll({selector}).length"
         def earlier():

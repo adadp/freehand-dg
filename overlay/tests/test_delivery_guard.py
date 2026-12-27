@@ -769,3 +769,25 @@ def test_guard_review_never_dispatches_paid_cache_refresh(endpoint):
     assert not any(row.get("kind") == "cache_keepalive" for row in export.journal(controller.dir))
     assert not controller.agent.meta.get("cache_keepalive_cost_usd")
     assert controller.agent.cfg["cache_keepalive_s"] == 240
+
+def test_guarded_model_change_waits_for_cleanup(endpoint):
+    from repl_driver import wait_until
+
+    client, sid, send, provider, entered, hold = endpoint
+    c = client.hub.controller(sid)
+    provider.script[0] = provider.script[2]
+    request = "/adadp-delivery-guard DG/1 mode=review wall=10s calls=1 tools=0 agents=0\nOnly this text."
+    try:
+        assert send(request)[0] == 200
+        assert entered.wait(5)
+        review = c.delivery_guard
+        assert client.request(f"/api/sessions/{sid}/config", {"key": "model", "value": "next-model"})[0] == 200
+        assert c.pending["model"] == "next-model"
+        assert c.agent.cfg["model"] == review.transport.cfg["model"] == "synthetic"
+        assert len(provider.requests) == 1 and provider.requests[0]["model"] == "synthetic"
+    finally:
+        hold.set()
+    terminal(client, sid, "FINISHED")
+    wait_until(lambda: not c.busy and c.agent.cfg["model"] == "next-model")
+    assert not c.pending and c.delivery_guard is None
+    assert len(provider.requests) == 1

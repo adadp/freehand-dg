@@ -2,6 +2,16 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.2.0-win.1] - 2026-12-27
+
+Based on [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/blob/v0.2.0/CHANGELOG.md).
+
+- Important for upgrades: Freehand DG 0.2.0-win.1 uses `%USERPROFILE%\.freehand-dg`, separate from Microsoft FreeHand's `%USERPROFILE%\.freehand`. Upgrading from older DG releases starts a fresh data profile unless the new home already exists. Old conversations, drafts, skills, settings and sign-in data are not moved or deleted. An empty conversation list does not mean data was lost. Keep your legacy folder and backup. An explicit `FREEHAND_HOME` overrides the default; do not point the two editions at the same data folder. Before upgrading, export HTML conversations and sealed evidence reports separately for reference, and back up the old profile. There is no automatic import. See the manual for safe rollback guidance.
+- Rebased on Microsoft FreeHand v0.2.0 Preview. Retains the independent DG desktop identity, updater, English/Hebrew interface and four themes. Git for Windows remains required; the terminal uses upstream native ConPTY instead of pywinpty.
+- Delivery Guard 0.3.0 remains optional and off by default, with bounded Review, deterministic inline Work/Verify, and local evidence. Persistent reasoning is not supported for bounded Review. Paid Anthropic cache refresh remains disabled by default and is excluded from Delivery Guard.
+- Reconciles Windows conversation discovery, workspace Changes and Undo, Git, attachments, welcome readiness, localization, desktop helpers and upstream security changes. Corrects two always-true evidence-test assertions.
+- Unsigned until Azure Artifact Signing is validated and operational. OffScript remains a separate pilot; wider localization is a separate workstream.
+
 ## [0.1.6-win.4] - 2026-12-24
 
 Based on Microsoft FreeHand v0.1.6.

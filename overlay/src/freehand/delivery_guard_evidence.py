@@ -24,6 +24,7 @@ recorded as incomplete and never looks clean.
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -562,6 +563,25 @@ TAUTOLOGY_PATTERNS = [
      "tautological assertion"),
     (re.compile(r"\bexpect\s*\(\s*true\s*\)\s*\.\s*toBeTruthy\s*\(\s*\)"), "always-true assertion"),
 ]
+def tautology(line: str) -> str | None:
+    for pattern, what in TAUTOLOGY_PATTERNS:
+        if pattern.search(line):
+            return what
+    # Recognize literal True in a top-level Python assert disjunction, not strings or nested ANDs.
+    if not line.lstrip().startswith("assert "):
+        return None
+    try:
+        statements = ast.parse(line.strip()).body
+    except SyntaxError:
+        return None
+    if len(statements) == 1 and isinstance(statements[0], ast.Assert):
+        test = statements[0].test
+        if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or) and any(
+                isinstance(value, ast.Constant) and value.value is True for value in test.values):
+            return "always-true assertion"
+    return None
+
+
 EMPTY_BODY = re.compile(r"^\s*(?:pass|\.\.\.)\s*$")
 TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test\w*)\s*\(")
 ASSERT_LINE = re.compile(r"\bassert\b|\bexpect\s*\(|\bshould\b|\.to(?:Be|Equal|Throw)|Assert\.")
@@ -663,10 +683,9 @@ def checkwash(diff: str, sources: dict, *, incomplete=()) -> dict:
                 if pattern.search(line):
                     findings.append({"path": path, "kind": "skipped", "detail": what, "line": line.strip()[:200]})
                     break
-            for pattern, what in TAUTOLOGY_PATTERNS:
-                if pattern.search(line):
-                    findings.append({"path": path, "kind": "tautology", "detail": what, "line": line.strip()[:200]})
-                    break
+            what = tautology(line)
+            if what:
+                findings.append({"path": path, "kind": "tautology", "detail": what, "line": line.strip()[:200]})
         removed_asserts = [l for l in removed if ASSERT_LINE.search(l)]
         added_asserts = [l for l in added if ASSERT_LINE.search(l)]
         if len(removed_asserts) > len(added_asserts):
@@ -688,10 +707,9 @@ def checkwash(diff: str, sources: dict, *, incomplete=()) -> dict:
                 if pattern.search(line):
                     findings.append({"path": path, "kind": "skipped", "detail": what, "line": n})
                     break
-            for pattern, what in TAUTOLOGY_PATTERNS:
-                if pattern.search(line):
-                    findings.append({"path": path, "kind": "tautology", "detail": what, "line": n})
-                    break
+            what = tautology(line)
+            if what:
+                findings.append({"path": path, "kind": "tautology", "detail": what, "line": n})
         _empty_tests(path, lines, findings)
     unique, seen = [], set()
     for f in findings:

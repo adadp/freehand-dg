@@ -32,12 +32,16 @@ class Composer:
 
     def open(self):
         self.page.navigate(self.client.base + "/?token=" + self.client.hub.token + "#" + self.sid)
-        self.page.wait_for("Boolean(view.overview && view.session && view.state)")
+        self.page.wait_for("typeof view !== 'undefined' && Boolean(view.overview && view.session && view.state && !sessionReady)")
 
     def send(self, text):
         c = self.client.hub.controller(self.sid)
         history = {e.get("receipt", {}).get("run") for e in c.buffer}
-        self.page.eval("setInput(" + json.dumps(text) + "); send().then(() => true)")
+        self.page.wait_for("!view.sending && !view.state.busy && !sessionReady")
+        self.page.eval("setInput(" + json.dumps(text) + "); grow(); true")
+        self.page.wait_for("routeResult !== null && routeKey === routeIdentity(routeInput())")
+        assert self.page.eval("routeResult.route") in ("WORK", "VERIFY", "PROBE", "REVIEW", "EVIDENCE")
+        self.page.eval("send().then(() => true)")
         def new_receipt():
             return next((e["receipt"] for e in reversed(c.buffer)
                          if e.get("source") == "freehand-host" and e.get("receipt", {}).get("run")
@@ -390,3 +394,21 @@ def test_framed_history_refuses_invalid_replay_but_reuses_valid_check(endpoint, 
         assert good["tools_started"] == 0 and not ui.provider.requests
     finally:
         ui.close()
+
+
+def test_fork_journal_is_atomic_and_filters_private_and_incomplete_records(tmp_path):
+    import json
+    from freehand import delivery_guard_local as local
+    source, target = tmp_path / "source.jsonl", tmp_path / "branch.jsonl"
+    visible = {"kind": "user", "text": "ordinary message"}
+    complete = {"kind": "delivery_guard_receipt", "receipt": {"scope": "review"}}
+    rows = [visible, {"kind": local.EVENT, "text": "private candidate"},
+            {"kind": "delivery_guard_started"}, {"kind": "delivery_guard_receipt", "receipt": {"scope": local.SCOPE}},
+            complete]
+    before = b"".join((json.dumps(row) + "\n").encode() for row in rows) + b'{"kind":"assistant","text":"unfinished record"}'
+    source.write_bytes(before)
+    local.copy_fork_journal(source, target)
+    assert target.read_bytes().endswith(b"\n")
+    assert [json.loads(line) for line in target.read_bytes().splitlines()] == [visible, complete]
+    assert source.read_bytes() == before
+    assert sorted(f.name for f in tmp_path.iterdir()) == ["branch.jsonl", "source.jsonl"]

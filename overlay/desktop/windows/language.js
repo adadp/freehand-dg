@@ -5,6 +5,11 @@
 "use strict";
 
 const HE = {
+  "No matching Windows installer is available. Update local builds from source.": "לא נמצאה תוכנית התקנה מתאימה ל-Windows. יש לעדכן גרסאות מקומיות מקוד המקור.",
+  "Windows updates require manual installation.": "עדכוני Windows דורשים התקנה ידנית.",
+  "The desktop smoke check could not capture a rendered page.": "בדיקת הפתיחה של יישום שולחן העבודה לא הצליחה ללכוד את הדף לאחר הצגתו.",
+  "Service icons still show initials.": "סמלי השירותים עדיין מציגים את האותיות הראשונות.",
+
   // application menu
   "File": "קובץ", "New Session": "שיחה חדשה", "Open Folder…": "פתיחת תיקייה…", "Go Anywhere…": "מעבר מהיר…",
   "Settings…": "הגדרות…", "Quit": "יציאה",

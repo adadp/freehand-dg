@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { prepare, destination, checkRelPath, fold, PrepError } = require("./prepare-source.js");
+const { prepare, destination, checkRelPath, checkCaseCollisions, fold, PrepError } = require("./prepare-source.js");
 
 const created = [];   // every temporary directory a fixture made, removed after its test
 
@@ -165,12 +165,18 @@ test("a .git folder in the overlay is refused", (t) => {
 });
 
 test("overlay paths that differ only in case collide, with each other or with the checkout", (t) => {
+  // NTFS normally cannot represent both names in one directory. Exercise the actual collision
+  // detector with a portable inventory, and perform the filesystem preflight where both exist.
+  assert.throws(() => checkCaseCollisions([{ rel: "pkg/win/extra.py" }, { rel: "pkg/win/Extra.py" }], new Map()), /differ only in case/);
   let f = fixture(t);
   fs.writeFileSync(path.join(f.overlay, "pkg", "win", "Extra.py"), "Z = 3\n");
-  let r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
-  assert.notStrictEqual(r.status, 0);
-  assert.match(r.stderr, /differ only in case/);
-  assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win")), "nothing is copied");
+  let r;
+  if (fs.readdirSync(path.join(f.overlay, "pkg", "win")).filter(n => n.toLowerCase() === "extra.py").length === 2) {
+    r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
+    assert.notStrictEqual(r.status, 0);
+    assert.match(r.stderr, /differ only in case/);
+    assert.ok(!fs.existsSync(path.join(f.src, "pkg", "win")), "nothing is copied");
+  }
 
   f = fixture(t);
   fs.writeFileSync(path.join(f.overlay, "pkg", "MAIN.py"), "print('overlay')\n");
@@ -181,7 +187,9 @@ test("overlay paths that differ only in case collide, with each other or with th
   assert.strictEqual(fs.readFileSync(path.join(f.src, "pkg", "main.py"), "utf8"), "print('upstream')\n");
 
   f = fixture(t);
-  fs.mkdirSync(path.join(f.overlay, "PKG"));
+  // Use an intermediate name so this is a real differently-cased directory on NTFS too.
+  fs.renameSync(path.join(f.overlay, "pkg"), path.join(f.overlay, "case-temp"));
+  fs.renameSync(path.join(f.overlay, "case-temp"), path.join(f.overlay, "PKG"));
   fs.writeFileSync(path.join(f.overlay, "PKG", "other.py"), "Q = 1\n");
   r = run(["--src", f.src, "--overlay", f.overlay, "--patch", f.patch]);
   assert.notStrictEqual(r.status, 0);

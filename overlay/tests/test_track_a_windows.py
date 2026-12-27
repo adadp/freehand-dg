@@ -238,7 +238,10 @@ def test_track_a_receipt_colors_and_command_help_no_dispatch(endpoint, chrome_bi
             ui.page.wait_for("Boolean(document.querySelector('dialog.dg-help[open]'))")
             examples = ui.page.eval("[...dialog.querySelectorAll('pre')].map(x=>[x.textContent,x.dir])")
             from freehand.delivery_guard import parse
-            assert [parse(text).kind for text, _ in examples] == ["PROBE", "PROBE", "REVIEW", "INLINE", "INLINE"]
+            assert [parse(text).kind for text, _ in examples] == [
+                "PROBE", "PROBE", "REVIEW", "INLINE", "INLINE", *(["EVIDENCE"] * 7)]
+            assert [text.splitlines()[0].split("evidence=")[1] for text, _ in examples[5:]] == [
+                "seal", "seal", "status", "approve", "checkwash", "offscript", "export"]
             assert "wall=30s" in examples[2][0] and all(direction == "ltr" for _, direction in examples)
             assert ui.page.eval("input.value") == raw
             ui.page.eval("dialog.querySelector('button').click()")

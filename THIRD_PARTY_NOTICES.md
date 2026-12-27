@@ -1,6 +1,4 @@
-<!-- Copied unchanged from microsoft/FreeHand v0.1.4 (THIRD_PARTY_NOTICES.md). The installers built here contain
-FreeHand, and with it the works below. Electron, Python and the Python and npm packages bundled in the installer keep
-their own licenses, shipped inside the installed app. -->
+<!-- From pinned Microsoft FreeHand v0.2.0. Runtime dependencies keep their own licenses. -->
 
 # Third-Party Notices
 

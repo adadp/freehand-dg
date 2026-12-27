@@ -1,7 +1,10 @@
 """Desktop/web delivery guard adapter. Not used by ordinary Agent.submit or the CLI."""
 from __future__ import annotations
 
+import copy
 import hashlib
+import json
+import re
 import threading
 import time
 import uuid
@@ -11,7 +14,7 @@ import urllib.error
 from urllib.parse import urlsplit
 
 from freehand import delivery_guard as dg, delivery_guard_local as local, session, usercommands
-from freehand.runtime import auth, providers
+from freehand.runtime import auth, osutil, providers
 
 
 def shadowed(cwd: Path, project: bool) -> bool:
@@ -56,25 +59,41 @@ def _account_fingerprint(subject):
     return hashlib.sha256(str(subject).encode("utf-8")).hexdigest()[:32]
 
 
+def _route_fingerprint(cfg):
+    # Identity only; never include a key, token, provider response or personal profile content.
+    route = {"connection": cfg.get("connection_id") or "current", "provider": cfg.get("provider") or providers.RESPONSES,
+             "base": str(cfg.get("api_base") or "").rstrip("/"), "model": cfg.get("model"),
+             "deployment": providers.deployment(cfg.get("model"), cfg.get("accounts")),
+             "auth": cfg.get("auth") or "auto", "key_env": cfg.get("api_key_env"),
+             "effort": cfg.get("reasoning_effort") or "medium"}
+    return hashlib.sha256(json.dumps(route, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
 def _normalize_binding(binding):
     """Validate an optional previewed auth route binding before Send."""
     if binding is None:
         return None
     if not isinstance(binding, dict):
         raise Refused("The previewed sign-in route is invalid. Check the preview and retry.")
+    route = binding.get("route")
+    if not isinstance(route, str) or not re.fullmatch(r"[0-9a-f]{64}", route):
+        raise Refused("The previewed connection route is invalid. Check the preview and retry.")
+    extra = {"route": route}
     kind = binding.get("kind")
     if kind == "chatgpt":
         account = binding.get("account")
         if not isinstance(account, str) or not account:
             raise Refused("The previewed ChatGPT sign-in route is invalid. " + SIGN_IN_AGAIN)
-        return {"kind": "chatgpt", "account": account}
+        return {"kind": "chatgpt", "account": account, **extra}
     if kind in ("api_key", "none"):
-        return {"kind": kind}
+        return {"kind": kind, **extra}
     raise Refused("The previewed sign-in route is invalid. Check the preview and retry.")
 
 
 def _validate_http_connection(cfg):
     """Validate the review connection offline. Returns (url, mode)."""
+    if cfg.get("reasoning_effort") == "persistent":
+        raise Refused("Persistent reasoning is not supported for bounded Delivery Guard review. Choose a bounded effort.")
     mode = str(cfg.get("auth") or "auto")
     url = urlsplit(str(cfg.get("api_base") or ""))
     if (str(cfg.get("provider") or providers.RESPONSES) != providers.RESPONSES
@@ -138,10 +157,11 @@ def _preview_credentials(cfg):
         active, acct = _load_active(auth.Store())
         if not active or not acct or not (_token_current(acct) or _refreshable(acct)):
             raise Refused("A current ChatGPT sign-in is required; no refresh was attempted.")
-        return acct.get("access_token"), "chatgpt", {"kind": "chatgpt", "account": _account_fingerprint(active)}
+        return acct.get("access_token"), "chatgpt", {"kind": "chatgpt", "account": _account_fingerprint(active),
+                                                    "route": _route_fingerprint(cfg)}
     if mode in ("auto", "api_key", "none"):
         token, kind = _key_credentials(cfg, url, mode)
-        return token, kind, {"kind": kind}
+        return token, kind, {"kind": kind, "route": _route_fingerprint(cfg)}
     raise Refused("The selected sign-in method is unsupported for bounded review.")
 
 
@@ -178,20 +198,19 @@ class _AuthFileLock:
         self.file = open(self.path, "a")
 
     def try_acquire(self):
-        if not auth.fcntl:
-            self.held = True
-            return True
+        if not osutil.can_lock():
+            raise OSError("Credential locking unavailable")
         try:
-            auth.fcntl.flock(self.file, auth.fcntl.LOCK_EX | auth.fcntl.LOCK_NB)
+            osutil.lock(self.file, blocking=False)
         except BlockingIOError:
             return False
         self.held = True
         return True
 
     def release(self):
-        if self.held and auth.fcntl and self.file is not None:
+        if self.held and self.file is not None:
             try:
-                auth.fcntl.flock(self.file, auth.fcntl.LOCK_UN)
+                osutil.unlock(self.file)
             except OSError:
                 pass
         self.held = False
@@ -223,10 +242,9 @@ def _acquire_for_commit(lock):
     auth.lock is only ever held for a short local read-modify-write of auth.json, never across network I/O, so
     this wait is short. Rotated credentials are never abandoned because of a local lock wait. Raises OSError if
     the lock cannot be used."""
-    if not auth.fcntl:
-        lock.held = True
-        return
-    auth.fcntl.flock(lock.file, auth.fcntl.LOCK_EX)
+    if not osutil.can_lock():
+        raise OSError("Credential locking unavailable")
+    osutil.lock(lock.file)
     lock.held = True
 
 
@@ -375,6 +393,8 @@ def send_credentials(transport, auth_binding=None):
     url, mode = _validate_http_connection(cfg)
     from freehand.runtime.agent import plan_signs
     if binding is not None:
+        if binding["route"] != _route_fingerprint(cfg):
+            raise Refused("The connection settings changed since preview. Check the preview and retry.")
         if binding["kind"] == "chatgpt":
             if mode not in ("auto", "chatgpt") or not _chatgpt_endpoint_ok(url):
                 raise Refused("The previewed ChatGPT connection is no longer valid. " + SIGN_IN_AGAIN)
@@ -981,7 +1001,7 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding
             return local_receipt(c, "HOLD", "The request has no enforceable limits.")
         # Revoke suggestion authority in memory before any worker or disk operation.
         c.suggestion_turn = None
-        review = Review(c, p, received_ns, received_utc, dict(c.agent.cfg), auth_binding=auth_binding)
+        review = Review(c, p, received_ns, received_utc, copy.deepcopy(c.agent.cfg), auth_binding=auth_binding)
         c.delivery_guard, c.busy, c.stopping = review, True, False
         c.asked_at = received_utc
         c.worker = threading.Thread(target=review.work, name="freehand-bounded-review", daemon=True)

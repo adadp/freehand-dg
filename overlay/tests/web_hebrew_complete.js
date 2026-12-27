@@ -30,7 +30,7 @@ const joined = String.raw`(?:\s*\+\s*` + lit + `)*`;
 const S = `(${lit}${joined})`;
 const unq = (s) => s.match(new RegExp(lit, "g")).map((p) => JSON.parse(p)).join("");
 // not words a person reads: media queries, SVG paths, CSS classes, key names compared in code, fragments of longer text
-const NOT_UI = new Set(["(prefers-reduced-motion: reduce)", "(prefers-color-scheme: dark)",
+const NOT_UI = new Set(["(prefers-reduced-motion: reduce)", "(prefers-color-scheme: dark)", "(max-width: 600px)",
   "New conversation Start without a project", "Binary files", "“npm uninstall -g @openai/codex”.", "MCP servers first.",
   "(guessed from the repository, not from the MCP Registry)", "(this folder is gone)", "Meta", "Alt", "Mod", "Home",
   "ArrowDown", "ArrowUp", "Escape", "Enter", "Backspace", "Delete", "Insert", "PageUp", "PageDown"]);

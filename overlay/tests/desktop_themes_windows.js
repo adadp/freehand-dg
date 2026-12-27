@@ -99,7 +99,14 @@ test("Hebrew reads right to left: dir on <html>, logical properties, code stays 
   assert.match(web("workbench.js"), /document\.documentElement\.dir = prefs\.language === "he" \? "rtl" : "ltr"/);
   // no physical left/right margins, paddings, borders or positions remain in the page's styles
   for (const file of ["app.css", "workbench.css", "panels.css"]) {
-    const css = web(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    let css = web(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    // A toast is anchored to the physical viewport x-coordinate of the composer,
+    // not the reading direction. Preserve that precise one-property exception.
+    if (file === "app.css") {
+      assert.match(web("app.js"), /field\.left \+ field\.width \/ 2/);
+      assert.match(css, /#toasts \{[^}]*left: var\(--toast-x, 50%\)/);
+      css = css.replace("left: var(--toast-x, 50%)", "");
+    }
     const physical = css.match(/(?<![-\w])(?:margin|padding|border)-(?:left|right)\b|(?<![-\w])(?:left|right)\s*:(?!\s*50%)|text-align:\s*(?:left|right)/g) || [];
     assert.deepEqual(physical, [], file);
   }

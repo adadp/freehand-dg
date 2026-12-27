@@ -19,7 +19,8 @@ chrome_page = e2e.chrome_page
 
 
 @pytest.mark.skipif(os.name != "nt", reason="RC5 qualifies the Windows collector")
-def test_windows_changes_refresh_counts(tmp_path, chrome_page, monkeypatch):
+@pytest.mark.parametrize("source_files,assets", [(6, 0), (384, 8)], ids=["focused", "representative"])
+def test_windows_changes_refresh_counts(tmp_path, chrome_page, monkeypatch, source_files, assets):
     page = chrome_page
     project = tmp_path / "project"
     project.mkdir()
@@ -28,18 +29,20 @@ def test_windows_changes_refresh_counts(tmp_path, chrome_page, monkeypatch):
     edit = ("during the turn\n" * 160).encode()
     path.write_bytes(base)
     rng = random.Random(491)
-    for i in range(384):
+    for i in range(source_files):
         p = project / f"packages/pkg_{i//24}/module_{i}.py"
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text("# representative fixture\n" + "\n".join(
             f"value_{k} = {rng.randrange(1_000_000)}" for k in range(260)), encoding="utf-8")
-    for i in range(8):
+    for i in range(assets):
         (project / f"asset-{i}.bin").write_bytes(rng.randbytes(256*1024))
-    # Keep the original bounded fixture at 393 files by using one source file for the second diff.
+    # The representative fixture remains exactly 393 files; use the same second-diff path in both sizes.
     second = project / "packages/pkg_0/module_0.py"
     second_base = second.read_bytes()
     files = [p for p in project.rglob("*") if p.is_file()]
-    assert len(files) == 393 and sum(p.stat().st_size for p in files) == 4049843 and sum(p.stat().st_size for p in files) == 4049843
+    assert len(files) == 1 + source_files + assets
+    if source_files == 384:
+        assert sum(p.stat().st_size for p in files) == 4049843
     print("FIXTURE", len(files), sum(p.stat().st_size for p in files))
     baseline_web = os.environ.get("FH_CHANGES_BASELINE_WEB")
     mode = "before" if baseline_web else "after"

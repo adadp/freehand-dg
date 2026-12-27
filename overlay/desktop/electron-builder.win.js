@@ -28,7 +28,7 @@ module.exports = {
   linux: undefined,
   // electron-builder writes app-update.yml (resources) and latest.yml (next to the installer) from this
   publish: [{ provider: "github", owner: OWNER, repo: REPO, releaseType: "release" }],
-  extraMetadata: { productName: NAME, freehandDisplayName: DISPLAY_NAME, freehandUnofficialWindows: true, freehandUpdateRepo: `${OWNER}/${REPO}`,
+  extraMetadata: { productName: NAME, freehandDisplayName: DISPLAY_NAME, freehandUnofficialWindows: true, freehandUpdateRepo: `${OWNER}/${REPO}`, freehandUpdateChannel: "stable",
                    freehandUpstream: UPSTREAM,
                    // Installed apps "Publisher" (uninstall registry) and the CompanyName of the Setup, uninstaller and app
                    // executables. Upstream's package.json says Microsoft Corporation; this community build is maintained by ADADP.
@@ -39,7 +39,7 @@ module.exports = {
     "build/freehand-dg-tray.png", "windows/about.js", "windows/tray.js", "windows/language.js", "windows/manual.js",
     "windows/manual/**/*", "windows/themes.js", "windows/about/**/*", "windows/shared/**/*",
     "windows/updater.js", "windows/updatewindow.js", "windows/update/**/*",
-    "windows/startup.js", "windows/contextmenu.js", "windows/whatsnew.js", "windows/whatsnew/**/*"],
+    "windows/startup.js", "windows/profile.js", "windows/contextmenu.js", "windows/whatsnew.js", "windows/whatsnew/**/*"],
   extraResources: [{ from: "runtime/freehand", to: "freehand", filter: ["**/*"] }],
   extraFiles: [
     { from: "build/git-setup.cmd", to: "resources/git-setup.cmd" },

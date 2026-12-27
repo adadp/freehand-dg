@@ -20,7 +20,8 @@ const release = (version, changes = {}) => ({ tag_name: `v${version}`, draft: fa
 test("the official build keeps Microsoft's releases", () => {
   const official = require("../desktop/updates");
   assert.equal(official.REPO, "microsoft/FreeHand");
-  assert.equal(official.installerNames("0.2.0", "win32", "x64").length, 2);   // only the unofficial build runs here
+  assert.deepEqual(official.installerNames("0.2.0", "win32", "x64"), ["Freehand-Setup-0.2.0.exe"]);
+  assert.equal(official.installerURL(release("0.2.0"), "win32", "x64"), null);
 });
 
 test("the Windows build reads only its own repository", async () => {
@@ -53,6 +54,9 @@ test("the Windows installer is the in-place update for win32 x64", () => {
   assert.deepEqual(installerNames("0.1.3-win.2", "win32", "x64"), ["Freehand-Unofficial-Windows-0.1.3-win.2-x64-Setup.exe",
     "Freehand-DG-Windows-0.1.3-win.2-x64-Setup.exe"]);
   assert.deepEqual(installerNames("0.1.3-win.2", "win32", "arm64"), []);
+  assert.equal(installerURL(release("0.2.0", { assets: [{ name: "Freehand-Setup-0.2.0.exe",
+    browser_download_url: "https://github.com/microsoft/FreeHand/releases/download/v0.2.0/Freehand-Setup-0.2.0.exe" }] }),
+    "win32", "x64"), null);
   assert.ok(installerURL(release("0.1.3-win.2"), "win32", "x64").startsWith(
     "https://github.com/adadp/freehand-dg/releases/download/v0.1.3-win.2/"));
 });
@@ -86,6 +90,7 @@ test("the Windows build configuration publishes to its own repository, unsigned,
       releaseType: "release" }]);
     assert.equal(config.extraMetadata.version, "0.1.3-win.7");
     assert.equal(config.extraMetadata.freehandUpdateRepo, "adadp/freehand-dg");
+    assert.equal(config.extraMetadata.freehandUpdateChannel, "stable");
     assert.equal(config.win.detectUpdateChannel, false);
     assert.equal(config.win.publisherName, undefined);
     assert.notEqual(config.appId, require("../desktop/package.json").build.appId);
