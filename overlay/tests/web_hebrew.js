@@ -105,7 +105,7 @@ test("product and technical names stay in English", () => {
 test("Settings -> Appearance -> Language offers Hebrew and the page sets lang=he", () => {
   const workbench = read("workbench.js");
   const { ctx } = load();
-  assert.ok(ctx.freehandLocales.choices().some(([id, name]) => id === "he" && name === "\u05e2\u05d1\u05e8\u05d9\u05ea"));
+  assert.ok(ctx.freehandLocales.choices().some(([id, name]) => id === "he" && name === "\u05e2\u05d1\u05e8\u05d9\u05ea \u00b7 Hebrew"));
   assert.match(workbench, /freehandLocales\.choices\(\)/);
   assert.match(workbench, /freehandLocales\.apply\(document\.documentElement, prefs\.language\)/);
   assert.match(read("index.html"), /<script src="\/i18n-he\.js"><\/script>\s*<script src="\/i18n\.js">/);

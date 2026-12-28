@@ -181,8 +181,14 @@ $deadline = (Get-Date).AddSeconds(20)
 while ((Get-Process -Name freehand -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $cli }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
 $uninstaller = Get-ChildItem $dir2 -Filter "Uninstall*.exe" | Select-Object -First 1
 $code = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 300
-Start-Sleep -Seconds 5
-if ($code -ne 0 -or (Test-Path -LiteralPath $dir2)) { throw "Uninstall failed or left the installation directory behind ($code)" }
+if ($code -ne 0) { throw "Uninstall failed ($code)" }
+$installKey = "HKCU:\Software\$dgGuid"
+$arpKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid"
+$deadline = (Get-Date).AddSeconds(90)
+while (((Test-Path -LiteralPath $dir2) -or (Test-Path -LiteralPath $installKey) -or (Test-Path -LiteralPath $arpKey)) -and (Get-Date) -lt $deadline) {
+  Start-Sleep -Seconds 1
+}
+if (Test-Path -LiteralPath $dir2) { throw "Uninstall left the installation directory behind ($code)" }
 foreach ($key in @("HKCU:\Software\$dgGuid", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid")) {
   if (Test-Path -LiteralPath $key) { throw "Uninstall left DG registration: $key" }
 }

@@ -131,7 +131,7 @@ ok("English welcome tagline is unchanged", "Give your AI agents a free hand. Kee
 ok("English approved tagline artwork", hashlib.sha256(en.replace("\r\n", "\n").encode()).hexdigest() ==
    "c2cf0d2b5c51051cbfa100cbc296a29b1a9768d9232376816df5b749e85474bf")
 ok("Hebrew approved tagline artwork", hashlib.sha256(tag.replace("\r\n", "\n").encode()).hexdigest() ==
-   "394c062f10aa258f8cd397f6c976179bce01dd8d426daa2dcd78537899c18ca4")
+   "0b023073d4c4e9f7f0cc00df8d3045b8a3b47cc7fa67fcce4709977dec790e7c")
 
 failed = [n for n, c in checks if not c]
 print("Packaged evidence checks: " + str(len(checks) - len(failed)) + " passed, " + str(len(failed)) + " failed")

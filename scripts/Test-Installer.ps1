@@ -283,15 +283,35 @@ $url = [Uri]$server.url
 $token = ($server.url -split "token=")[1]
 $base = "$($url.Scheme)://$($url.Authority)"
 $beforeHash = (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash
+$beforeAppHash = (Get-FileHash -LiteralPath $app.FullName -Algorithm SHA256).Hash
+$beforePing = Invoke-RestMethod -Uri "$base/api/ping" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 20
+$installKey = "HKCU:\Software\$dgGuid"
+$arpKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid"
+$beforeInstall = (Get-ItemProperty -LiteralPath $installKey).InstallLocation
+$beforeArp = (Get-ItemProperty -LiteralPath $arpKey).InstallLocation
 $blocked = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 30
-if ($blocked -eq 0 -or -not (Test-Path -LiteralPath $app.FullName) -or (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash -ne $beforeHash -or -not (Test-Path -LiteralPath "HKCU:\Software\$dgGuid")) { throw "Running DG service did not safely block uninstall" }
+# NSIS relaunches the uninstaller in a temporary child; the launcher can return 0 even when the child refuses.
+# Wait beyond the 10-second process check and require actual persistence of files, both registrations and backend.
+Start-Sleep -Seconds 15
+$afterPing = Invoke-RestMethod -Uri "$base/api/ping" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 20
+if ($blocked -notin @(0,2) -or -not (Test-Path -LiteralPath $app.FullName) -or
+    (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash -ne $beforeHash -or
+    (Get-FileHash -LiteralPath $app.FullName -Algorithm SHA256).Hash -ne $beforeAppHash -or
+    -not (Test-Path -LiteralPath $installKey) -or -not (Test-Path -LiteralPath $arpKey) -or
+    (Get-ItemProperty -LiteralPath $installKey).InstallLocation -ne $beforeInstall -or
+    (Get-ItemProperty -LiteralPath $arpKey).InstallLocation -ne $beforeArp -or
+    $afterPing.pid -ne $beforePing.pid -or -not (DGProcesses "freehand")) { throw "Running DG service did not safely block uninstall" }
+Write-Host "Busy refusal verified by payload hashes, registrations and same live backend (launcher exit $blocked)."
 Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body "{}" -TimeoutSec 20 | Out-Null
 $deadline = (Get-Date).AddSeconds(20)
 while ((DGProcesses "freehand") -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
 if (DGProcesses "freehand") { throw "Detached DG test backend did not shut down" }
 $code = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 300
-Start-Sleep -Seconds 5
 if ($code -ne 0) { throw "Uninstall failed ($code)" }
+$deadline = (Get-Date).AddSeconds(90)
+while (((Test-Path -LiteralPath $dir) -or (Test-Path -LiteralPath $installKey) -or (Test-Path -LiteralPath $arpKey)) -and (Get-Date) -lt $deadline) {
+  Start-Sleep -Seconds 1
+}
 if (Test-Path -LiteralPath $dir) { throw "Uninstall left the installation directory behind ($code)" }
 $dgGuid = "48f36bc2-0bd7-5539-8d95-689049f322dc"
 foreach ($key in @("HKCU:\Software\$dgGuid", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid")) {

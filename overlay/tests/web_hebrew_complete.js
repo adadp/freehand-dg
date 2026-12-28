@@ -61,6 +61,8 @@ function webStrings() {
     while ((m = any.exec(text))) {
       const line = text.slice(text.lastIndexOf("\n", m.index) + 1, m.index);
       if (/console\.\w+\(|\/\/|\bmatches\(/.test(line)) continue;
+      // The shared registry's English suffix is deliberately invariant in the language picker.
+      if (file === "locale-registry.js" && /\benglishName:\s*$/.test(line)) continue;
       let s; try { s = unq(m[0]).trim(); } catch { continue; }
       if (/[\u4e00-\u9fff]/.test(s) || !prose(s) || found.has(s)) continue;
       found.set(s, at(m.index));
