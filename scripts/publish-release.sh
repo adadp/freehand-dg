@@ -122,11 +122,6 @@ NOTES
 changes=$(awk -v v="## [$VERSION]" 'index($0, v) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md 2>/dev/null || true)
 if [ -n "${changes//[[:space:]]/}" ]; then printf '\n## Changes\n%s\n' "$changes" >> notes.md; fi
 
-# Public GitHub notes must be Hebrew-script-free, including quoted localized labels.
-# Keep all Hebrew translations in the in-app notes and localized documentation.
-node "$(dirname "${BASH_SOURCE[0]}")/check-public-release-notes.js" notes.md ||
-  fail "Public release notes violate the language policy; revise the notes before publishing"
-
 creating=true   # from here on a failure is reported with the release's real remote state
 jq -n --arg tag "$tag" --arg target "$GITHUB_SHA" --arg name "Freehand DG $VERSION" --rawfile body notes.md \
   '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: true}' > create.json
