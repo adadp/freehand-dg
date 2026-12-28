@@ -13,7 +13,11 @@
           "ja": "デスクトップ、ブラウザー、ターミナル、ヘッドレスモードでの公式 Windows x64 ネイティブサポート（Preview）を追加しました。コマンドには Git Bash を使用します。作業中にモデルが質問できるようになり、通常会話でも保存済み接続を切り替えられます。",
           "ru": "Официальная нативная поддержка Windows x64 для настольного приложения, браузера, терминала и headless-режима (Preview); команды выполняются в Git Bash. Модели могут задавать вопросы в процессе работы, а в обычных диалогах можно переключать сохранённые подключения.",
           "es": "Compatibilidad oficial nativa en Windows x64 para escritorio, navegador, terminal y modo sin interfaz (Preview); los comandos usan Git Bash. Los modelos pueden hacer preguntas durante el trabajo y las conversaciones ordinarias pueden cambiar de conexión guardada.",
-          "zh": "正式支持 Windows x64 原生桌面端、浏览器、终端和无头模式（Preview）；命令通过 Git Bash 执行。模型可在工作过程中主动提问，普通对话支持切换已保存的连接。"
+          "zh": "正式支持 Windows x64 原生桌面端、浏览器、终端和无头模式（Preview）；命令通过 Git Bash 执行。模型可在工作过程中主动提问，普通对话支持切换已保存的连接。",
+          "ko": "공식 Windows x64 네이티브 데스크톱, 브라우저, 터미널 및 헤드리스 지원(Preview); 명령은 Git Bash를 사용합니다. 모델이 작업 중 질문할 수 있으며 일반 대화에서 저장된 연결을 전환할 수 있습니다.",
+          "pt": "Suporte oficial nativo Windows x64 para desktop, navegador, terminal e modo headless (Preview); comandos usam Git Bash. Modelos podem fazer perguntas durante o trabalho e conversas comuns podem alternar conexões salvas.",
+          "pl": "Oficjalna natywna obsługa Windows x64 dla aplikacji desktopowej, przeglądarki, terminala i trybu headless (Preview); polecenia korzystają z Git Bash. Modele mogą zadawać pytania w trakcie pracy, a zwykłe rozmowy mogą przełączać zapisane połączenia.",
+          "nl": "Officiële native Windows x64-ondersteuning voor desktop, browser, terminal en headless (Preview); opdrachten gebruiken Git Bash. Modellen kunnen tijdens het werk vragen stellen en gewone gesprekken kunnen opgeslagen verbindingen wisselen."
         },
         {
           "kind": "added",
@@ -25,7 +29,11 @@
           "ja": "会話検索、未読マーカー、共有スキル、リモート MCP サインイン、および対応する通常の OpenAI API キーセッション向け Persistent reasoning を追加しました。",
           "ru": "Поиск по диалогам, отметки непрочитанного, общие навыки, вход в удалённые MCP-серверы и Persistent reasoning для поддерживаемых обычных сессий с API-ключом OpenAI.",
           "es": "Búsqueda en conversaciones, marcadores de no leídos, habilidades compartidas, inicio de sesión en MCP remotos y Persistent reasoning para las sesiones ordinarias compatibles con clave API de OpenAI.",
-          "zh": "新增对话搜索、未读标记、共享技能、远程 MCP 登录，以及面向受支持的普通 OpenAI API 密钥会话的 Persistent reasoning。"
+          "zh": "新增对话搜索、未读标记、共享技能、远程 MCP 登录，以及面向受支持的普通 OpenAI API 密钥会话的 Persistent reasoning。",
+          "ko": "대화 검색, 읽지 않음 표시, 공유 스킬, 원격 MCP 로그인 및 지원되는 일반 OpenAI API 키 세션용 Persistent reasoning이 추가되었습니다.",
+          "pt": "Busca em conversas, marcadores de não lidas, skills compartilhadas, login em MCP remoto e Persistent reasoning para sessões comuns compatíveis com chave de API da OpenAI.",
+          "pl": "Wyszukiwanie w rozmowach, oznaczenia nieprzeczytanych, współdzielone umiejętności, logowanie do zdalnego MCP oraz Persistent reasoning dla obsługiwanych zwykłych sesji z kluczem API OpenAI.",
+          "nl": "Zoeken in gesprekken, ongelezen-markeringen, gedeelde skills, externe MCP-aanmelding en Persistent reasoning voor ondersteunde gewone OpenAI API-sleutelsessies."
         },
         {
           "kind": "security",
@@ -37,7 +45,11 @@
           "ja": "モデル一覧取得時の認証情報転送を制限し、リンク先を上書きせずにシンボリックリンクを復元するように改善しました。デスクトップの plist 依存関係も更新しています。",
           "ru": "Ограничена передача учётных данных при получении списков моделей, восстановление символических ссылок больше не перезаписывает их цели, обновлена зависимость plist настольного приложения.",
           "es": "Restringe el reenvío de credenciales al listar modelos, restaura los enlaces simbólicos sin sobrescribir sus destinos y actualiza la dependencia plist de la aplicación de escritorio.",
-          "zh": "限制在获取模型列表时转发凭据，恢复符号链接时不再覆盖其目标，并更新了桌面端的 plist 依赖项。"
+          "zh": "限制在获取模型列表时转发凭据，恢复符号链接时不再覆盖其目标，并更新了桌面端的 plist 依赖项。",
+          "ko": "모델 목록 조회 시 자격 증명 전달을 제한하고, 대상을 덮어쓰지 않고 심볼릭 링크를 복원하며, 데스크톱 plist 종속성을 업데이트했습니다.",
+          "pt": "Restringe o encaminhamento de credenciais nas listagens de modelos, restaura links simbólicos sem sobrescrever seus destinos e atualiza a dependência plist do desktop.",
+          "pl": "Ogranicza przekazywanie poświadczeń w listach modeli, przywraca dowiązania symboliczne bez nadpisywania celów i aktualizuje zależność plist w aplikacji desktopowej.",
+          "nl": "Beperkt doorsturen van inloggegevens bij modellijsten, herstelt symbolische koppelingen zonder doelen te overschrijven en werkt de desktop-plist-afhankelijkheid bij."
         },
         {
           "kind": "fixed",
@@ -49,7 +61,11 @@
           "ja": "編集が拒否された後もキュー内のメッセージ、添付ファイル、ツール結果を保持し、接続と推論エフォートの選択を安定化させ、ストリーム再送後のコマンド重複実行を防止します。完全な一覧は固定されたアップストリームの変更履歴を参照してください。",
           "ru": "Сохраняются сообщения в очереди, вложения и результаты инструментов после отклонённых правок, стабилизирован выбор подключения и уровня усилий, устранены повторные команды после повтора потока. Полный список смотрите в закреплённом журнале изменений upstream.",
           "es": "Conserva los mensajes en cola, los archivos adjuntos y los resultados de herramientas tras ediciones rechazadas, estabiliza la selección de conexión y esfuerzo y evita comandos repetidos tras reproducciones de flujo. Consulta el registro de cambios de upstream fijado para ver la lista completa.",
-          "zh": "在修改被拒绝后保留排队消息、附件和工具结果，稳定连接和推理强度选择，并避免流重放后重复执行命令。完整列表请参阅已固定的上游变更日志。"
+          "zh": "在修改被拒绝后保留排队消息、附件和工具结果，稳定连接和推理强度选择，并避免流重放后重复执行命令。完整列表请参阅已固定的上游变更日志。",
+          "ko": "거부된 편집 이후 대기 중인 메시지, 첨부 파일 및 도구 결과를 유지하고, 연결 및 추론 강도 선택을 안정화하며, 스트림 재생 후 중복 명령 실행을 방지합니다. 전체 목록은 고정된 업스트림 변경 로그를 참조하세요.",
+          "pt": "Preserva mensagens na fila, anexos e resultados de ferramentas após edições rejeitadas, estabiliza a seleção de conexão e esforço e evita comandos repetidos após replays de stream. Consulte o changelog fixado do upstream para a lista completa.",
+          "pl": "Zachowuje kolejkowane wiadomości, załączniki i wyniki narzędzi po odrzuconych edycjach, stabilizuje wybór połączenia i poziomu wysiłku oraz zapobiega powtarzaniu poleceń po odtworzeniu strumienia. Pełną listę zawiera przypięty changelog upstream.",
+          "nl": "Behoudt wachtende berichten, bijlagen en toolresultaten na geweigerde bewerkingen, stabiliseert verbindings- en inspanningsselectie en voorkomt herhaalde opdrachten na stream-replays. Zie de vastgezette upstream-changelog voor de volledige lijst."
         }
       ]
     },
@@ -66,7 +82,11 @@
           "ja": "キーの使用を設定済みプロバイダーまたは明示的に指定されたゲートウェイキーに限定し、モデル/認証および HTTP MCP リクエストでリダイレクトを自動追従しないようにしました。",
           "ru": "Использование ключей ограничено настроенным провайдером или явно указанным ключом шлюза; запросы моделей/аутентификации и HTTP MCP больше не переходят по перенаправлениям автоматически.",
           "es": "Restringe el uso de claves al proveedor configurado o a la clave de pasarela explícitamente indicada; las solicitudes de modelos/autenticación y HTTP MCP ya no siguen redirecciones automáticamente.",
-          "zh": "将密钥使用范围限制在已配置的提供商或显式指定的网关密钥；模型/认证请求及 HTTP MCP 请求不再自动跟随重定向。"
+          "zh": "将密钥使用范围限制在已配置的提供商或显式指定的网关密钥；模型/认证请求及 HTTP MCP 请求不再自动跟随重定向。",
+          "ko": "키 사용을 구성된 공급자 또는 명시적으로 지정된 게이트웨이 키로 제한하며, 모델/인증 및 HTTP MCP 요청이 더 이상 자동으로 리디렉션을 따르지 않습니다.",
+          "pt": "Restringe o uso de chaves ao provedor configurado ou à chave de gateway explicitamente nomeada; solicitações de modelo/autenticação e MCP HTTP não seguem mais redirecionamentos automaticamente.",
+          "pl": "Ogranicza użycie klucza do skonfigurowanego dostawcy lub jawnie nazwanego klucza bramy; żądania modeli/uwierzytelniania oraz HTTP MCP nie podążają już automatycznie za przekierowaniami.",
+          "nl": "Beperkt sleutelgebruik tot de geconfigureerde provider of expliciet genoemde gatewaysleutel; model-/authenticatie- en HTTP-MCP-verzoeken volgen omleidingen niet langer automatisch."
         },
         {
           "kind": "security",
@@ -78,7 +98,11 @@
           "ja": "キー検証、Git およびローカルヘルパーの境界、デスクトップのバージョン解析を強化しました。",
           "ru": "Усилена проверка ключей, границы взаимодействия с Git и локальными помощниками, а также разбор версий настольного приложения.",
           "es": "Endurece la validación de claves, los límites de Git y de los auxiliares locales, así como el análisis de versiones de escritorio.",
-          "zh": "强化了密钥校验、Git 与本地辅助程序的边界隔离，以及桌面端版本号解析。"
+          "zh": "强化了密钥校验、Git 与本地辅助程序的边界隔离，以及桌面端版本号解析。",
+          "ko": "키 유효성 검사, Git 및 로컬 도우미 경계, 데스크톱 버전 구문 분석을 강화했습니다.",
+          "pt": "Endurece a validação de chaves, os limites do Git e de auxiliares locais e a análise de versão do desktop.",
+          "pl": "Wzmacnia walidację kluczy, granice Gita i lokalnych pomocników oraz parsowanie wersji aplikacji desktopowej.",
+          "nl": "Verhardt sleutelvalidatie, Git- en lokale helpergrenzen en desktop-versieparsing."
         },
         {
           "kind": "added",
@@ -90,7 +114,11 @@
           "ja": "より大きな画像添付、利用可能な環境でのローカルリサイズ、より分かりやすいモデル接続ラベルに対応しました。",
           "ru": "Поддержка более крупных вложений изображений, локального изменения размера при наличии возможности и более понятных подписей подключений моделей.",
           "es": "Admite imágenes adjuntas más grandes, redimensionado local cuando está disponible y etiquetas de conexión de modelos más claras.",
-          "zh": "支持更大尺寸的图片附件、在可用环境中进行本地缩放，以及更清晰的模型连接标签。"
+          "zh": "支持更大尺寸的图片附件、在可用环境中进行本地缩放，以及更清晰的模型连接标签。",
+          "ko": "더 큰 이미지 첨부 파일, 가능한 경우 로컬 크기 조정, 더 명확한 모델 연결 레이블을 지원합니다.",
+          "pt": "Suporta anexos de imagem maiores, redimensionamento local quando disponível e rótulos de conexão de modelo mais claros.",
+          "pl": "Obsługuje większe załączniki graficzne, lokalne skalowanie tam gdzie dostępne oraz czytelniejsze etykiety połączeń modeli.",
+          "nl": "Ondersteunt grotere afbeeldingsbijlagen, lokaal schalen waar beschikbaar en duidelijkere modelverbindingslabels."
         },
         {
           "kind": "fixed",
@@ -102,7 +130,11 @@
           "ja": "保存済みセッションの復元、停止・削除、予算チェック、拒否された要約や欠落画像の処理を改善しました。",
           "ru": "Улучшены восстановление сохранённых сессий, остановка и удаление, проверки бюджета и обработка отклонённых сводок или отсутствующих изображений.",
           "es": "Mejora la recuperación de sesiones guardadas, la detención y eliminación, las comprobaciones de presupuesto y el manejo de resúmenes rechazados o imágenes faltantes.",
-          "zh": "改进了已保存会话的恢复、停止与删除、预算检查，以及被拒绝的摘要或缺失图片的处理。"
+          "zh": "改进了已保存会话的恢复、停止与删除、预算检查，以及被拒绝的摘要或缺失图片的处理。",
+          "ko": "저장된 세션 복구, 중지 및 삭제, 예산 확인, 거부된 요약 또는 누락된 이미지 처리를 개선했습니다.",
+          "pt": "Melhora a recuperação, parada e exclusão de sessões salvas, verificações de orçamento e tratamento de resumos rejeitados ou imagens ausentes.",
+          "pl": "Usprawnia odzyskiwanie, zatrzymywanie i usuwanie zapisanych sesji, sprawdzanie budżetu oraz obsługę odrzuconych podsumowań lub brakujących obrazów.",
+          "nl": "Verbetert herstel, stoppen en verwijderen van opgeslagen sessies, budgetcontroles en afhandeling van afgewezen samenvattingen of ontbrekende afbeeldingen."
         }
       ]
     },
@@ -119,7 +151,11 @@
           "ja": "クラウドサービスプリセット（Amazon Bedrock、Azure OpenAI、Claude in Microsoft Foundry、Google Vertex AI）を CLI または「設定 → モデル」から利用できます。",
           "ru": "Предустановки облачных сервисов: Amazon Bedrock, Azure OpenAI, Claude в Microsoft Foundry и Google Vertex AI — из CLI или в разделе «Настройки → Модели».",
           "es": "Preajustes de servicios en la nube: Amazon Bedrock, Azure OpenAI, Claude en Microsoft Foundry y Google Vertex AI, desde la CLI o Ajustes → Modelos.",
-          "zh": "新增云服务预设：Amazon Bedrock、Azure OpenAI、Claude in Microsoft Foundry 和 Google Vertex AI，可通过 CLI 或“设置 → 模型”配置。"
+          "zh": "新增云服务预设：Amazon Bedrock、Azure OpenAI、Claude in Microsoft Foundry 和 Google Vertex AI，可通过 CLI 或“设置 → 模型”配置。",
+          "ko": "CLI 또는 설정 → 모델에서 사용할 수 있는 클라우드 서비스 프리셋 추가: Amazon Bedrock, Azure OpenAI, Microsoft Foundry의 Claude, Google Vertex AI.",
+          "pt": "Predefinições de serviços em nuvem: Amazon Bedrock, Azure OpenAI, Claude no Microsoft Foundry e Google Vertex AI, pela CLI ou em Configurações → Modelos.",
+          "pl": "Gotowe profile usług chmurowych: Amazon Bedrock, Azure OpenAI, Claude w Microsoft Foundry oraz Google Vertex AI — z CLI lub Ustawienia → Modele.",
+          "nl": "Cloudservice-presets: Amazon Bedrock, Azure OpenAI, Claude in Microsoft Foundry en Google Vertex AI, via de CLI of Instellingen → Modellen."
         },
         {
           "kind": "added",
@@ -131,7 +167,11 @@
           "ja": "接続ごとのモデル一覧：各接続で提供するモデルを選択でき、新しい会話では接続ごとにモデルがグループ表示されます。",
           "ru": "Списки моделей для каждого подключения: выбирайте, какие модели предлагает каждое подключение; в новых диалогах модели сгруппированы по подключениям.",
           "es": "Listas de modelos por conexión: elige qué modelos ofrece cada conexión; las nuevas conversaciones agrupan los modelos por conexión.",
-          "zh": "按连接自定义模型列表：可为每个连接选择提供的模型；新对话按连接对模型分组显示。"
+          "zh": "按连接自定义模型列表：可为每个连接选择提供的模型；新对话按连接对模型分组显示。",
+          "ko": "연결별 모델 목록: 각 연결이 제공할 모델을 선택할 수 있으며, 새 대화에서는 연결별로 모델이 그룹화됩니다.",
+          "pt": "Listas de modelos por conexão: escolha quais modelos cada conexão oferece; novas conversas agrupam os modelos por conexão.",
+          "pl": "Listy modeli dla każdego połączenia: wybierz, które modele udostępnia dane połączenie; nowe rozmowy grupują modele według połączenia.",
+          "nl": "Modellijsten per verbinding: kies welke modellen elke verbinding aanbiedt; nieuwe gesprekken groeperen modellen per verbinding."
         },
         {
           "kind": "added",
@@ -143,7 +183,11 @@
           "ja": "サービスに応じた推論コントロール：各モデルは、そのサービスがサポートする推論エフォートレベルを提示します。",
           "ru": "Элементы управления рассуждением под конкретный сервис: каждая модель предлагает уровни усилий, поддерживаемые её сервисом.",
           "es": "Controles de razonamiento adaptados al servicio: cada modelo ofrece los niveles de esfuerzo que admite su servicio.",
-          "zh": "与服务匹配的推理控制：每个模型仅提供其对应服务所支持的推理强度级别。"
+          "zh": "与服务匹配的推理控制：每个模型仅提供其对应服务所支持的推理强度级别。",
+          "ko": "서비스에 맞는 추론 제어: 각 모델이 해당 서비스에서 지원하는 추론 강도(effort) 수준을 제공합니다.",
+          "pt": "Controles de raciocínio compatíveis com o serviço: cada modelo oferece os níveis de esforço suportados pelo seu serviço.",
+          "pl": "Kontrolki rozumowania dopasowane do usługi: każdy model udostępnia poziomy wysiłku obsługiwane przez jego usługę.",
+          "nl": "Redeneerregelaars passend bij de dienst: elk model biedt de inspanningsniveaus die zijn dienst ondersteunt."
         },
         {
           "kind": "added",
@@ -155,7 +199,11 @@
           "ja": "ChatGPT プランの利用上限を「設定 → 使用状況」およびサイドバーのアクティブサービス横に表示します。",
           "ru": "Лимиты тарифного плана ChatGPT в разделе «Настройки → Использование» и рядом с активным сервисом на боковой панели.",
           "es": "Límites del plan de ChatGPT en Ajustes → Uso y junto al servicio activo en la barra lateral.",
-          "zh": "在“设置 → 使用情况”及侧边栏当前服务旁显示 ChatGPT 套餐额度限制。"
+          "zh": "在“设置 → 使用情况”及侧边栏当前服务旁显示 ChatGPT 套餐额度限制。",
+          "ko": "설정 → 사용량 및 사이드바의 활성 서비스 옆에 ChatGPT 요금제 한도가 표시됩니다.",
+          "pt": "Limites do plano ChatGPT em Configurações → Uso e ao lado do serviço ativo na barra lateral.",
+          "pl": "Limity planu ChatGPT w Ustawienia → Zużycie oraz obok aktywnej usługi na pasku bocznym.",
+          "nl": "ChatGPT-abonnementslimieten onder Instellingen → Gebruik en naast de actieve dienst in de zijbalk."
         },
         {
           "kind": "added",
@@ -167,7 +215,11 @@
           "ja": "検索機能を強化しました：「どこへでも移動」（Go anywhere）に会話内の一致行が表示され、サイドバー検索では一致した語句がハイライトされます。",
           "ru": "Улучшенный поиск: «Перейти куда угодно» (Go anywhere) показывает совпавшую строку диалога, а поиск на боковой панели подсвечивает слова.",
           "es": "Mejor búsqueda: Ir a cualquier parte (Go anywhere) muestra la línea coincidente de una conversación y la búsqueda de la barra lateral resalta las palabras.",
-          "zh": "搜索体验增强：“随处跳转”（Go anywhere）可显示对话中匹配的行，侧边栏搜索会高亮匹配的关键词。"
+          "zh": "搜索体验增强：“随处跳转”（Go anywhere）可显示对话中匹配的行，侧边栏搜索会高亮匹配的关键词。",
+          "ko": "검색 개선: 어디로든 이동(Go anywhere)에 대화의 일치하는 줄이 표시되고 사이드바 검색에서 단어가 강조 표시됩니다.",
+          "pt": "Busca aprimorada: Ir para qualquer lugar mostra a linha correspondente da conversa, e a busca na barra lateral destaca as palavras.",
+          "pl": "Lepsze wyszukiwanie: Przejdź dokądkolwiek pokazuje pasujący wiersz rozmowy, a wyszukiwanie na pasku bocznym wyróżnia słowa.",
+          "nl": "Beter zoeken: Ga overal toont de overeenkomende regel van een gesprek, en zoeken in de zijbalk markeert de woorden."
         },
         {
           "kind": "added",
@@ -179,7 +231,11 @@
           "ja": "スラッシュコマンド、スキル、/init、/review がヘッドレスモード（freehand -p）でも動作するようになりました。",
           "ru": "Слеш-команды, навыки, /init и /review теперь работают и в headless-режиме (freehand -p).",
           "es": "Los comandos con barra, las habilidades, /init y /review también funcionan en modo sin interfaz (freehand -p).",
-          "zh": "斜杠命令、技能、/init 与 /review 现同样支持无头模式（freehand -p）。"
+          "zh": "斜杠命令、技能、/init 与 /review 现同样支持无头模式（freehand -p）。",
+          "ko": "슬래시 명령, 스킬, /init 및 /review가 헤드리스 모드(freehand -p)에서도 작동합니다.",
+          "pt": "Comandos de barra, skills, /init e /review também funcionam no modo headless (freehand -p).",
+          "pl": "Polecenia ukośnikowe, umiejętności, /init i /review działają również w trybie headless (freehand -p).",
+          "nl": "Slash-opdrachten, skills, /init en /review werken ook in headless-modus (freehand -p)."
         },
         {
           "kind": "fixed",
@@ -191,7 +247,11 @@
           "ja": "セッションの堅牢性を向上しました：編集済みトランスクリプト、アトミック保存、入れ子の Git リポジトリ横での元に戻す操作、互換ゲートウェイ向け文字列ツール結果に対応しています。",
           "ru": "Более надёжные сессии: отредактированные транскрипты, атомарное сохранение, отмена рядом с вложенным репозиторием Git, строковые результаты инструментов для совместимых шлюзов.",
           "es": "Sesiones más robustas: transcripciones editadas, guardados atómicos, deshacer junto a un repositorio Git anidado y resultados de herramientas en cadena de texto para pasarelas compatibles.",
-          "zh": "会话更稳健：支持编辑后的记录、原子保存、嵌套 Git 仓库旁的撤销操作，以及面向兼容网关的字符串格式工具结果。"
+          "zh": "会话更稳健：支持编辑后的记录、原子保存、嵌套 Git 仓库旁的撤销操作，以及面向兼容网关的字符串格式工具结果。",
+          "ko": "세션 안정성 강화: 편집된 대화 기록, 원자적 저장, 중첩된 Git 저장소 옆에서의 undo, 호환 게이트웨이용 문자열 도구 결과.",
+          "pt": "Sessões mais robustas: transcrições editadas, salvamento atômico, undo próximo a um repositório Git aninhado e resultados de ferramenta em string para gateways compatíveis.",
+          "pl": "Stabilniejsze sesje: edytowane transkrypcje, atomowe zapisy, undo obok zagnieżdżonego repozytorium Git oraz tekstowe wyniki narzędzi dla zgodnych bram.",
+          "nl": "Stevigere sessies: bewerkte transcripties, atomisch opslaan, undo naast een geneste Git-repository en tekst-toolresultaten voor compatibele gateways."
         },
         {
           "kind": "fixed",
@@ -203,7 +263,11 @@
           "ja": "MCP、フック、Markdown エクスポート、非 ASCII 名のファイル候補、MiniMax および GLM モデルの推論設定を修正しました。",
           "ru": "Исправления для MCP, хуков, экспорта в Markdown, подсказок файлов с не-ASCII именами и настроек рассуждения для моделей MiniMax и GLM.",
           "es": "Correcciones para MCP, hooks, exportación a Markdown, sugerencias de archivos con nombres no ASCII y ajustes de razonamiento para los modelos MiniMax y GLM.",
-          "zh": "修复了 MCP、钩子、Markdown 导出、含非 ASCII 字符的文件建议，以及 MiniMax 和 GLM 模型的推理设置。"
+          "zh": "修复了 MCP、钩子、Markdown 导出、含非 ASCII 字符的文件建议，以及 MiniMax 和 GLM 模型的推理设置。",
+          "ko": "MCP, 훅, Markdown 내보내기, 비ASCII 이름 파일 제안, MiniMax 및 GLM 모델의 추론 설정을 수정했습니다.",
+          "pt": "Correções em MCP, hooks, exportação Markdown, sugestões de arquivo com nomes não ASCII e configurações de raciocínio para modelos MiniMax e GLM.",
+          "pl": "Poprawki dla MCP, hooków, eksportu Markdown, podpowiedzi plików z nazwami spoza ASCII oraz ustawień rozumowania modeli MiniMax i GLM.",
+          "nl": "Oplossingen voor MCP, hooks, Markdown-export, bestandssuggesties met niet-ASCII-namen en redeneerinstellingen voor MiniMax- en GLM-modellen."
         }
       ]
     },
@@ -220,7 +284,11 @@
           "ja": "ブラウザーインターフェースがトークンを Cookie に保存しないように変更し、127.0.0.1 上の他のサーバーから読み取られるリスクを解消しました。",
           "ru": "Веб-интерфейс больше не хранит свой токен в cookie, откуда его мог бы прочитать любой другой сервер на 127.0.0.1.",
           "es": "La interfaz del navegador ya no guarda su token en una cookie, donde cualquier otro servidor en 127.0.0.1 podría haberlo leído.",
-          "zh": "浏览器界面不再将令牌存放在 Cookie 中，防止 127.0.0.1 上的其他服务器读取该令牌。"
+          "zh": "浏览器界面不再将令牌存放在 Cookie 中，防止 127.0.0.1 上的其他服务器读取该令牌。",
+          "ko": "브라우저 인터페이스가 더 이상 127.0.0.1의 다른 서버가 읽을 수 있는 쿠키에 토큰을 저장하지 않습니다.",
+          "pt": "A interface do navegador não guarda mais seu token em um cookie, onde qualquer outro servidor em 127.0.0.1 poderia lê-lo.",
+          "pl": "Interfejs przeglądarkowy nie przechowuje już tokenu w pliku cookie, skąd mógłby go odczytać inny serwer na 127.0.0.1.",
+          "nl": "De browserinterface bewaart zijn token niet langer in een cookie, waar elke andere server op 127.0.0.1 het kon lezen."
         },
         {
           "kind": "security",
@@ -232,7 +300,11 @@
           "ja": "freehand doctor がプロキシアドレス内のユーザー名とパスワードをマスクするようになりました。",
           "ru": "freehand doctor скрывает имя пользователя и пароль в адресе прокси.",
           "es": "freehand doctor oculta el nombre de usuario y la contraseña de una dirección proxy.",
-          "zh": "freehand doctor 现会隐藏代理地址中的用户名和密码。"
+          "zh": "freehand doctor 现会隐藏代理地址中的用户名和密码。",
+          "ko": "freehand doctor가 프록시 주소의 사용자 이름과 비밀번호를 숨깁니다.",
+          "pt": "freehand doctor oculta o nome de usuário e a senha de um endereço de proxy.",
+          "pl": "freehand doctor ukrywa nazwę użytkownika i hasło w adresie proxy.",
+          "nl": "freehand doctor verbergt gebruikersnaam en wachtwoord van een proxyadres."
         },
         {
           "kind": "added",
@@ -244,7 +316,11 @@
           "ja": "ACP セッション：freehand acp により、Agent Client Protocol に対応したエディター内で Freehand を実行できます。",
           "ru": "Сессии ACP: freehand acp запускает Freehand внутри редактора с поддержкой Agent Client Protocol.",
           "es": "Sesiones ACP: freehand acp ejecuta Freehand dentro de un editor compatible con Agent Client Protocol.",
-          "zh": "ACP 会话：freehand acp 可在支持 Agent Client Protocol 的编辑器内运行 Freehand。"
+          "zh": "ACP 会话：freehand acp 可在支持 Agent Client Protocol 的编辑器内运行 Freehand。",
+          "ko": "ACP 세션: freehand acp로 Agent Client Protocol을 지원하는 편집기 내부에서 Freehand를 실행할 수 있습니다.",
+          "pt": "Sessões ACP: freehand acp executa o Freehand dentro de um editor compatível com o Agent Client Protocol.",
+          "pl": "Sesje ACP: freehand acp uruchamia Freehand wewnątrz edytora obsługującego Agent Client Protocol.",
+          "nl": "ACP-sessies: freehand acp draait Freehand in een editor die het Agent Client Protocol spreekt."
         },
         {
           "kind": "added",
@@ -256,7 +332,11 @@
           "ja": "画像プレビューで、一緒に表示された複数の画像を矢印ボタン、左右キー、またはスワイプで切り替えられます。",
           "ru": "Просмотр изображений позволяет листать совместно показанные картинки стрелками, клавишами «Влево» и «Вправо» или смахиванием.",
           "es": "La vista previa de imágenes recorre las imágenes mostradas juntas mediante flechas, las teclas Izquierda y Derecha o un deslizamiento.",
-          "zh": "图片预览支持通过箭头、左右方向键或滑动手势依次浏览同一组图片。"
+          "zh": "图片预览支持通过箭头、左右方向键或滑动手势依次浏览同一组图片。",
+          "ko": "이미지 미리 보기에서 화살표, 왼쪽/오른쪽 키 또는 스와이프로 함께 표시된 이미지를 넘겨볼 수 있습니다.",
+          "pt": "A pré-visualização de imagens navega entre imagens exibidas juntas com setas, teclas Esquerda e Direita ou gesto de deslizar.",
+          "pl": "Podgląd obrazów pozwala przełączać wyświetlane razem obrazy strzałkami, klawiszami Lewo/Prawo lub gestem przesunięcia.",
+          "nl": "Afbeeldingsvoorvertoning bladert door samen getoonde afbeeldingen met pijlen, links/rechts-toetsen of een veegbeweging."
         },
         {
           "kind": "fixed",
@@ -268,7 +348,11 @@
           "ja": "GitHub Copilot のサインインが完了できるようになり、User-Agent のないリクエストを拒否するゲートウェイ配下でもモデル一覧とサインインが動作します。",
           "ru": "Вход в GitHub Copilot теперь успешно завершается; списки моделей и вход работают за шлюзами, отклоняющими запросы без заголовка User-Agent.",
           "es": "El inicio de sesión en GitHub Copilot puede completarse; las listas de modelos y el inicio de sesión funcionan tras pasarelas que rechazan solicitudes sin User-Agent.",
-          "zh": "修复了 GitHub Copilot 登录无法完成的问题；在拒绝无 User-Agent 请求的网关后，模型列表和登录均可正常工作。"
+          "zh": "修复了 GitHub Copilot 登录无法完成的问题；在拒绝无 User-Agent 请求的网关后，模型列表和登录均可正常工作。",
+          "ko": "GitHub Copilot 로그인을 완료할 수 있으며, User-Agent 없는 요청을 거부하는 게이트웨이 뒤에서도 모델 목록 및 로그인이 작동합니다.",
+          "pt": "O login no GitHub Copilot pode ser concluído; listas de modelos e login funcionam atrás de gateways que recusam solicitações sem User-Agent.",
+          "pl": "Logowanie do GitHub Copilot kończy się poprawnie; listy modeli i logowanie działają za bramami odrzucającymi żądania bez nagłówka User-Agent.",
+          "nl": "Aanmelden bij GitHub Copilot kan worden voltooid; modellijsten en aanmelden werken achter gateways die verzoeken zonder User-Agent weigeren."
         },
         {
           "kind": "fixed",
@@ -280,7 +364,11 @@
           "ja": "元に戻す（Undo）と巻き戻し（rewind）はエージェントが変更した部分のみを取り消し、その後のユーザー自身の編集を保持します。",
           "ru": "Отмена (Undo) и откат (rewind) убирают только изменения агента и сохраняют ваши последующие правки.",
           "es": "Deshacer (Undo) y rebobinar (rewind) solo revierten lo que cambió el agente y conservan tus ediciones posteriores.",
-          "zh": "撤销（Undo）和回退（rewind）仅还原代理所做的更改，并保留您随后的手动编辑。"
+          "zh": "撤销（Undo）和回退（rewind）仅还原代理所做的更改，并保留您随后的手动编辑。",
+          "ko": "Undo 및 되감기(rewind)가 에이전트가 변경한 내용만 되돌리고 이후 사용자의 편집 내용은 유지합니다.",
+          "pt": "Undo e retroceder desfazem apenas o que o agente alterou e mantêm suas edições posteriores.",
+          "pl": "Undo i cofanie (rewind) cofają wyłącznie zmiany wprowadzone przez agenta, zachowując Twoje późniejsze edycje.",
+          "nl": "Undo en terugspoelen (rewind) draaien alleen terug wat de agent wijzigde en behouden je latere bewerkingen."
         },
         {
           "kind": "fixed",
@@ -292,7 +380,11 @@
           "ja": "通知カード表示後にウィンドウを閉じるとデスクトップアプリが終了するようになり、チャット内の数式対応が大幅に拡大し、他の worktree のファイルもプレビューできるようになりました。",
           "ru": "Настольное приложение завершается при закрытии окна после карточки уведомления; поддержка математики в чате значительно расширена; файлы из других worktree доступны для предпросмотра.",
           "es": "La aplicación de escritorio se cierra al cerrar su ventana tras una tarjeta de aviso; las fórmulas matemáticas en el chat cubren muchos más casos; los archivos de otros worktrees pueden previsualizarse.",
-          "zh": "在显示提示卡片后关闭窗口时桌面应用现可正常退出；聊天中的数学公式支持大幅扩展；支持预览其他 worktree 中的文件。"
+          "zh": "在显示提示卡片后关闭窗口时桌面应用现可正常退出；聊天中的数学公式支持大幅扩展；支持预览其他 worktree 中的文件。",
+          "ko": "알림 카드 이후 창을 닫을 때 데스크톱 앱이 정상 종료되며, 채팅의 수식 지원 범위가 크게 넓어졌고, 다른 worktree의 파일도 미리 볼 수 있습니다.",
+          "pt": "O aplicativo de desktop encerra ao fechar sua janela após um cartão de aviso; a renderização matemática no chat cobre muito mais casos; arquivos de outros worktrees podem ser pré-visualizados.",
+          "pl": "Aplikacja desktopowa zamyka się po zamknięciu okna po karcie powiadomienia; matematyka w czacie obejmuje znacznie więcej zapisów; możliwy jest podgląd plików z innych worktree.",
+          "nl": "De desktopapp sluit af wanneer het venster wordt gesloten na een meldingskaart; wiskunde in de chat dekt veel meer; bestanden uit andere worktrees kunnen worden bekeken."
         }
       ]
     },
@@ -309,7 +401,11 @@
           "ja": "ターミナルに表示されたテキストがターミナル自体を操作できないよう、応答・コマンド・出力から制御シーケンスを除去しました。",
           "ru": "Текст, отображаемый в терминале, больше не может воздействовать на него: управляющие последовательности удаляются из ответов, команд и их вывода.",
           "es": "El texto mostrado en el terminal ya no puede actuar sobre él: las secuencias de control se eliminan de las respuestas, los comandos y su salida.",
-          "zh": "终端中显示的文本不再能控制终端本身：回复、命令及其输出中的控制序列均会被移除。"
+          "zh": "终端中显示的文本不再能控制终端本身：回复、命令及其输出中的控制序列均会被移除。",
+          "ko": "터미널에 표시되는 텍스트가 더 이상 터미널을 제어할 수 없습니다: 응답, 명령 및 출력에서 제어 시퀀스가 제거됩니다.",
+          "pt": "O texto exibido no terminal não pode mais agir sobre ele: sequências de controle são removidas das respostas, comandos e suas saídas.",
+          "pl": "Tekst wyświetlany w terminalu nie może już na niego oddziaływać: sekwencje sterujące są usuwane z odpowiedzi, poleceń i ich wyjścia.",
+          "nl": "Tekst in de terminal kan er niet langer op inwerken: besturingstekens worden verwijderd uit antwoorden, opdrachten en hun uitvoer."
         },
         {
           "kind": "security",
@@ -321,7 +417,11 @@
           "ja": "~/.freehand（FREEHAND_HOME）はユーザーのアカウント専用として保護されます。",
           "ru": "Каталог ~/.freehand (FREEHAND_HOME) доступен только вашей учётной записи.",
           "es": "~/.freehand (FREEHAND_HOME) es privado y exclusivo de tu cuenta.",
-          "zh": "~/.freehand（FREEHAND_HOME）权限收紧为仅当前账户私有。"
+          "zh": "~/.freehand（FREEHAND_HOME）权限收紧为仅当前账户私有。",
+          "ko": "~/.freehand (FREEHAND_HOME)가 사용자 계정에 비공개로 보호됩니다.",
+          "pt": "~/.freehand (FREEHAND_HOME) é privado para a sua conta.",
+          "pl": "~/.freehand (FREEHAND_HOME) jest prywatny dla Twojego konta.",
+          "nl": "~/.freehand (FREEHAND_HOME) is privé voor jouw account."
         },
         {
           "kind": "changed",
@@ -333,7 +433,11 @@
           "ja": "自動要約がオフでコンテキストがモデルのウィンドウに収まらなくなる場合に、最終手段の要約を実行するようにしました。",
           "ru": "Добавлена резервная сводка на крайний случай, когда автоматическое суммирование отключено, а контекст больше не помещается в окно модели.",
           "es": "Un resumen de último recurso cuando los resúmenes automáticos están desactivados y el contexto ya no cabría en la ventana del modelo.",
-          "zh": "当关闭自动摘要且上下文即将超出模型窗口上限时，将触发兜底摘要。"
+          "zh": "当关闭自动摘要且上下文即将超出模型窗口上限时，将触发兜底摘要。",
+          "ko": "자동 요약이 꺼져 있고 컨텍스트가 모델 창에 더 이상 맞지 않을 때 최후의 요약(last-resort summary)을 수행합니다.",
+          "pt": "Um resumo de último recurso quando os resumos automáticos estão desativados e o contexto não cabe mais na janela do modelo.",
+          "pl": "Podsumowanie ostatniej szansy, gdy automatyczne podsumowania są wyłączone, a kontekst nie mieści się już w oknie modelu.",
+          "nl": "Een laatste-redmiddel-samenvatting wanneer automatische samenvattingen uit staan en de context niet meer in het modelvenster past."
         },
         {
           "kind": "fixed",
@@ -345,7 +449,11 @@
           "ja": "ターミナルでマウスを使ってコピーした際、表示された通りのテキストが保持されるようになりました。",
           "ru": "Копирование мышью в терминале сохраняет текст именно так, как он написан.",
           "es": "Copiar con el ratón en el terminal conserva el texto tal como está escrito.",
-          "zh": "在终端中使用鼠标复制时，会按原样保留文本内容。"
+          "zh": "在终端中使用鼠标复制时，会按原样保留文本内容。",
+          "ko": "터미널에서 마우스로 복사할 때 텍스트가 작성된 그대로 유지됩니다.",
+          "pt": "Copiar com o mouse no terminal mantém o texto exatamente como foi escrito.",
+          "pl": "Kopiowanie myszą w terminalu zachowuje tekst dokładnie tak, jak został zapisany.",
+          "nl": "Kopiëren met de muis in de terminal behoudt de tekst zoals geschreven."
         },
         {
           "kind": "fixed",
@@ -357,7 +465,11 @@
           "ja": "大文字・小文字のみを変更したリネームの取り消し、残存する index.lock、クラッシュした永続 MCP サーバーのすべてに対応し、config.json の send_reasoning が新しいセッションに反映されるようになりました。",
           "ru": "Теперь корректно обрабатываются отмена переименования с изменением только регистра, оставшийся файл index.lock и аварийно завершившиеся постоянные MCP-серверы; параметр send_reasoning в config.json передаётся в новые сессии.",
           "es": "Ahora se gestionan la anulación de un cambio de nombre solo de mayúsculas/minúsculas, un archivo index.lock residual y los servidores MCP persistentes que fallaron; send_reasoning en config.json llega a las nuevas sesiones.",
-          "zh": "已妥善处理仅更改大小写的重命名撤销、残留的 index.lock 以及崩溃的持久化 MCP 服务器；config.json 中的 send_reasoning 现可传递至新会话。"
+          "zh": "已妥善处理仅更改大小写的重命名撤销、残留的 index.lock 以及崩溃的持久化 MCP 服务器；config.json 中的 send_reasoning 现可传递至新会话。",
+          "ko": "대소문자만 변경된 이름 바꾸기의 Undo, 남은 index.lock, 충돌한 영구 MCP 서버가 모두 처리되며, config.json의 send_reasoning이 새 세션에 적용됩니다.",
+          "pt": "Undo de renomeação apenas de maiúsculas/minúsculas, um index.lock restante e servidores MCP persistentes que falharam são todos tratados; send_reasoning em config.json chega às novas sessões.",
+          "pl": "Obsłużono Undo zmiany samej wielkości liter w nazwie, pozostały plik index.lock oraz zawieszone trwałe serwery MCP; send_reasoning w config.json trafia do nowych sesji.",
+          "nl": "Undo van een naamswijziging met alleen hoofd-/kleine letters, een achtergebleven index.lock en vastgelopen persistente MCP-servers worden allemaal afgehandeld; send_reasoning in config.json bereikt nieuwe sessies."
         }
       ]
     }
@@ -379,7 +491,11 @@
           "ja": "アップグレード時の重要な注意: Freehand DG 0.2.0-win.1 は Microsoft FreeHand の `%USERPROFILE%\\.freehand` とは別の `%USERPROFILE%\\.freehand-dg` を使用します。新しいホームディレクトリがまだ存在しない場合、旧バージョンの DG からのアップグレードでは新しいデータプロファイルで開始されます。以前の会話、下書き、スキル、設定、サインインデータは移動も削除もされません。保存済みのデスクトップ言語とテーマのみが、未作成のデフォルト DG ホームに引き継がれます。新しいホームの既存設定や明示的な上書きプロファイルは上書きされません。会話一覧が空でもデータが失われたわけではありません。旧フォルダーとバックアップを保管してください。明示的な `FREEHAND_HOME` はデフォルトを上書きします。2 つのエディションで同じデータフォルダーを指定しないでください。アップグレード前に、HTML 形式の会話と封印済み証跡レポートをそれぞれ参照用にエクスポートし、旧プロファイルをバックアップしてください。自動インポートはありません。安全なロールバック手順はマニュアルを参照してください。",
           "ru": "Важно при обновлении: Freehand DG 0.2.0-win.1 использует каталог `%USERPROFILE%\\.freehand-dg`, отдельный от `%USERPROFILE%\\.freehand` в Microsoft FreeHand. Обновление со старых версий DG начинается с нового профиля данных, если новый домашний каталог ещё не существует. Старые диалоги, черновики, навыки, настройки и данные входа не переносятся и не удаляются. В отсутствующий домашний каталог DG по умолчанию переносятся только сохранённые язык и тема настольного приложения; существующие настройки в новом каталоге и явно переопределённые профили не перезаписываются. Пустой список диалогов не означает потерю данных. Сохраните прежнюю папку и резервную копию. Явно заданная переменная `FREEHAND_HOME` переопределяет каталог по умолчанию; не направляйте обе редакции в одну и ту же папку данных. Перед обновлением отдельно экспортируйте HTML-диалоги и запечатанные отчёты с доказательствами для справки и сделайте резервную копию старого профиля. Автоматического импорта нет. Инструкции по безопасному откату приведены в руководстве.",
           "es": "Importante para las actualizaciones: Freehand DG 0.2.0-win.1 utiliza `%USERPROFILE%\\.freehand-dg`, separado de `%USERPROFILE%\\.freehand` de Microsoft FreeHand. Al actualizar desde versiones anteriores de DG se inicia un perfil de datos nuevo, salvo que la nueva carpeta ya exista. Las conversaciones anteriores, los borradores, las habilidades, los ajustes y los datos de inicio de sesión no se mueven ni se eliminan. Solo se trasladan el idioma y el tema de escritorio guardados cuando la carpeta DG predeterminada aún no existe; los ajustes existentes en la nueva carpeta y los perfiles definidos mediante anulación explícita no se sobrescriben. Una lista de conversaciones vacía no significa que se hayan perdido datos. Conserva tu carpeta anterior y tu copia de seguridad. Una variable `FREEHAND_HOME` explícita anula la ubicación predeterminada; no hagas que ambas ediciones apunten a la misma carpeta de datos. Antes de actualizar, exporta por separado las conversaciones en HTML y los informes de evidencias sellados como referencia, y haz una copia de seguridad del perfil anterior. No hay importación automática. Consulta el manual para ver las indicaciones de reversión segura.",
-          "zh": "升级重要提示：Freehand DG 0.2.0-win.1 使用 `%USERPROFILE%\\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\\.freehand` 分离。除非新的主目录已存在，否则从旧版 DG 升级将使用全新的数据配置文件启动。旧的对话、草稿、技能、设置和登录数据不会被移动或删除。仅会将已保存的桌面语言和主题迁移到尚未创建的默认 DG 主目录中；不会覆盖新主目录中的现有设置或显式覆盖的配置文件。对话列表为空并不意味着数据丢失。请保留旧文件夹和备份。显式设置 `FREEHAND_HOME` 将覆盖默认路径；请勿让两个版本指向同一个数据文件夹。升级前，请分别导出 HTML 对话和已封存的证据报告以作参考，并备份旧配置文件。不提供自动导入功能。请参阅手册了解安全回滚指南。"
+          "zh": "升级重要提示：Freehand DG 0.2.0-win.1 使用 `%USERPROFILE%\\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\\.freehand` 分离。除非新的主目录已存在，否则从旧版 DG 升级将使用全新的数据配置文件启动。旧的对话、草稿、技能、设置和登录数据不会被移动或删除。仅会将已保存的桌面语言和主题迁移到尚未创建的默认 DG 主目录中；不会覆盖新主目录中的现有设置或显式覆盖的配置文件。对话列表为空并不意味着数据丢失。请保留旧文件夹和备份。显式设置 `FREEHAND_HOME` 将覆盖默认路径；请勿让两个版本指向同一个数据文件夹。升级前，请分别导出 HTML 对话和已封存的证据报告以作参考，并备份旧配置文件。不提供自动导入功能。请参阅手册了解安全回滚指南。",
+          "ko": "업그레이드 시 중요 사항: Freehand DG 0.2.0-win.1은 Microsoft FreeHand의 `%USERPROFILE%\\.freehand`와 분리된 `%USERPROFILE%\\.freehand-dg`를 사용합니다. 이전 DG 버전에서 업그레이드하면 새 홈 디렉터리가 아직 없는 경우 새 데이터 프로필로 시작됩니다. 기존 대화, 초안, 스킬, 설정 및 로그인 데이터는 이동되거나 삭제되지 않습니다. 기본 DG 홈이 없는 경우에만 저장된 데스크톱 언어와 테마가 이전되며, 새 홈의 기존 설정이나 명시적으로 재정의된 프로필은 덮어쓰지 않습니다. 대화 목록이 비어 있다고 해서 데이터가 손실된 것은 아닙니다. 기존 폴더와 백업을 보관하세요. 명시적 `FREEHAND_HOME`은 기본값을 재정의하므로 두 에디션을 같은 데이터 폴더로 지정하지 마세요. 업그레이드 전에 참고용으로 HTML 대화와 봉인된 증거 보고서를 별도로 내보내고 기존 프로필을 백업하세요. 자동 가져오기는 지원되지 않습니다. 안전한 롤백 안내를 위해 매뉴얼을 참조하세요.",
+          "pt": "Importante para atualizações: o Freehand DG 0.2.0-win.1 usa `%USERPROFILE%\\.freehand-dg`, separado do `%USERPROFILE%\\.freehand` do Microsoft FreeHand. Atualizar a partir de versões antigas do DG inicia um perfil de dados limpo, a menos que a nova pasta principal já exista. Conversas antigas, rascunhos, skills, configurações e dados de login não são movidos nem excluídos. Apenas o idioma e o tema salvos do aplicativo de desktop são levados para uma pasta principal padrão do DG ausente; configurações existentes na nova pasta e perfis com substituição explícita não são sobrescritos. Uma lista de conversas vazia não significa perda de dados. Mantenha sua pasta antiga e um backup. Uma variável `FREEHAND_HOME` explícita substitui o padrão; não aponte as duas edições para a mesma pasta de dados. Antes de atualizar, exporte separadamente conversas em HTML e relatórios de evidências selados para referência, e faça backup do perfil antigo. Não há importação automática. Consulte o manual para orientações seguras de reversão.",
+          "pl": "Ważne przy aktualizacji: Freehand DG 0.2.0-win.1 używa katalogu `%USERPROFILE%\\.freehand-dg`, oddzielnego od `%USERPROFILE%\\.freehand` w Microsoft FreeHand. Aktualizacja ze starszych wydań DG uruchamia świeży profil danych, o ile nowy katalog domowy jeszcze nie istnieje. Stare rozmowy, wersje robocze, umiejętności (skills), ustawienia i dane logowania nie są przenoszone ani usuwane. Do nieistniejącego domyślnego katalogu DG przenoszone są wyłącznie zapisany język i motyw aplikacji desktopowej; istniejące ustawienia nowego katalogu ani jawnie nadpisane profile nie są nadpisywane. Pusta lista rozmów nie oznacza utraty danych. Zachowaj stary folder i kopię zapasową. Jawna zmienna `FREEHAND_HOME` nadpisuje wartość domyślną; nie wskazuj obu edycji na ten sam folder danych. Przed aktualizacją wyeksportuj oddzielnie rozmowy do HTML oraz zapieczętowane raporty dowodów w celach archiwalnych i wykonaj kopię zapasową starego profilu. Automatyczny import nie istnieje. Instrukcje bezpiecznego cofnięcia znajdziesz w podręczniku.",
+          "nl": "Belangrijk voor upgrades: Freehand DG 0.2.0-win.1 gebruikt `%USERPROFILE%\\.freehand-dg`, gescheiden van `%USERPROFILE%\\.freehand` van Microsoft FreeHand. Upgraden vanaf oudere DG-versies start met een nieuw gegevensprofiel, tenzij de nieuwe thuismap al bestaat. Oude gesprekken, concepten, skills, instellingen en inloggegevens worden niet verplaatst of verwijderd. Alleen je opgeslagen desktoptaal en -thema worden meegenomen naar een nog ontbrekende standaard DG-thuismap; bestaande instellingen in de nieuwe map en expliciet overschreven profielen worden niet overschreven. Een lege gesprekkenlijst betekent geen gegevensverlies. Bewaar je oude map en back-up. Een expliciete `FREEHAND_HOME` overschrijft de standaard; laat de twee edities niet naar dezelfde gegevensmap wijzen. Exporteer vóór het upgraden HTML-gesprekken en verzegelde bewijsrapporten afzonderlijk ter referentie en maak een back-up van het oude profiel. Er is geen automatische import. Zie de handleiding voor veilige terugrolinstructies."
         },
         {
           "kind": "changed",
@@ -391,7 +507,11 @@
           "ja": "Microsoft FreeHand v0.2.0 Preview にリベースしました。独立した DG デスクトップのアイデンティティ、アップデーター、英語/ヘブライ語インターフェース、4 つのテーマを引き続き維持します。Git for Windows は引き続き必須で、ターミナルは pywinpty の代わりにアップストリームのネイティブ ConPTY を使用します。",
           "ru": "Перебазировано на Microsoft FreeHand v0.2.0 Preview. Сохранены независимая идентификация настольного приложения DG, система обновлений, интерфейс на английском и иврите и четыре темы оформления. Git for Windows по-прежнему обязателен; терминал использует нативный ConPTY из upstream вместо pywinpty.",
           "es": "Rebasado sobre Microsoft FreeHand v0.2.0 Preview. Mantiene la identidad de escritorio independiente de DG, el actualizador, la interfaz en inglés/hebreo y los cuatro temas. Git for Windows sigue siendo obligatorio; el terminal utiliza el ConPTY nativo de upstream en lugar de pywinpty.",
-          "zh": "基于 Microsoft FreeHand v0.2.0 Preview 重新构建。保留独立的 DG 桌面标识、更新程序、英语/希伯来语界面和四套主题。仍需安装 Git for Windows；终端改用上游原生的 ConPTY，而非 pywinpty。"
+          "zh": "基于 Microsoft FreeHand v0.2.0 Preview 重新构建。保留独立的 DG 桌面标识、更新程序、英语/希伯来语界面和四套主题。仍需安装 Git for Windows；终端改用上游原生的 ConPTY，而非 pywinpty。",
+          "ko": "Microsoft FreeHand v0.2.0 Preview 기반으로 리베이스되었습니다. 독립적인 DG 데스크톱 정체성, 업데이터, 영어/히브리어 인터페이스 및 4가지 테마를 유지합니다. Git for Windows는 여전히 필수이며, 터미널은 pywinpty 대신 업스트림 기본 ConPTY를 사용합니다.",
+          "pt": "Rebaseado no Microsoft FreeHand v0.2.0 Preview. Mantém a identidade independente do desktop DG, o atualizador, a interface em inglês/hebraico e os quatro temas. O Git for Windows continua obrigatório; o terminal usa o ConPTY nativo do upstream em vez de pywinpty.",
+          "pl": "Oparte na Microsoft FreeHand v0.2.0 Preview. Zachowuje niezależną tożsamość desktopową DG, mechanizm aktualizacji, interfejs angielski i hebrajski oraz cztery motywy. Git for Windows pozostaje wymagany; terminal korzysta z natywnego ConPTY z upstream zamiast pywinpty.",
+          "nl": "Gebaseerd op Microsoft FreeHand v0.2.0 Preview. Behoudt de onafhankelijke DG-desktopidentiteit, updater, Engels/Hebreeuwse interface en vier thema's. Git for Windows blijft vereist; de terminal gebruikt native upstream ConPTY in plaats van pywinpty."
         },
         {
           "kind": "changed",
@@ -403,7 +523,11 @@
           "ja": "Delivery Guard 0.3.0 は引き続きオプションでデフォルト無効となっており、範囲限定 Review、決定論的なインライン Work/Verify、ローカル証跡を備えています。Persistent reasoning は範囲限定 Review ではサポートされません。有料の Anthropic キャッシュ更新は引き続きデフォルト無効で、Delivery Guard からは除外されます。",
           "ru": "Delivery Guard 0.3.0 остаётся опциональным и по умолчанию отключён, включая ограниченный Review, детерминированные встроенные Work/Verify и локальные доказательства. Persistent reasoning не поддерживается для ограниченного Review. Платное обновление кэша Anthropic по-прежнему отключено по умолчанию и исключено из Delivery Guard.",
           "es": "Delivery Guard 0.3.0 sigue siendo opcional y está desactivado por defecto, con Review acotado, Work/Verify deterministas en línea y evidencias locales. Persistent reasoning no es compatible con Review acotado. La renovación de pago de la caché de Anthropic sigue desactivada por defecto y queda excluida de Delivery Guard.",
-          "zh": "Delivery Guard 0.3.0 仍为可选功能且默认关闭，提供受限的 Review、确定性的内联 Work/Verify 以及本地证据。受限 Review 不支持 Persistent reasoning。付费的 Anthropic 缓存刷新默认保持关闭，并排除在 Delivery Guard 之外。"
+          "zh": "Delivery Guard 0.3.0 仍为可选功能且默认关闭，提供受限的 Review、确定性的内联 Work/Verify 以及本地证据。受限 Review 不支持 Persistent reasoning。付费的 Anthropic 缓存刷新默认保持关闭，并排除在 Delivery Guard 之外。",
+          "ko": "Delivery Guard 0.3.0은 기본적으로 비활성화된 선택 기능으로 유지되며, 범위가 제한된 Review, 결정론적 인라인 Work/Verify 및 로컬 증거를 지원합니다. 범위 제한 Review에서는 Persistent reasoning이 지원되지 않습니다. 유료 Anthropic 캐시 새로 고침은 기본적으로 비활성화되어 있으며 Delivery Guard에서 제외됩니다.",
+          "pt": "O Delivery Guard 0.3.0 continua opcional e desativado por padrão, com Review limitado, Work/Verify determinístico inline e evidências locais. O Persistent reasoning não é suportado no Review limitado. A atualização paga de cache da Anthropic continua desativada por padrão e é excluída do Delivery Guard.",
+          "pl": "Delivery Guard 0.3.0 pozostaje opcjonalny i domyślnie wyłączony, oferując ograniczony Review, deterministyczne inline Work/Verify oraz lokalne dowody. Persistent reasoning nie jest obsługiwane w ograniczonym Review. Płatne odświeżanie pamięci podręcznej Anthropic pozostaje domyślnie wyłączone i jest wykluczone z Delivery Guard.",
+          "nl": "Delivery Guard 0.3.0 blijft optioneel en staat standaard uit, met begrensde Review, deterministische inline Work/Verify en lokaal bewijs. Persistent reasoning wordt niet ondersteund voor begrensde Review. Betaalde Anthropic-cacheverversing blijft standaard uitgeschakeld en is uitgesloten van Delivery Guard."
         },
         {
           "kind": "fixed",
@@ -415,7 +539,11 @@
           "ja": "Windows の会話検出、ワークスペースの Changes と Undo、Git、添付ファイル、ウェルカム画面の準備状態、ローカライズ、デスクトップヘルパー、およびアップストリームのセキュリティ変更を統合しました。証跡テストにおける常に真となる 2 つのアサーションを修正しました。ヘブライ語のウェルカムアートワークでは Gveret Levin を使用し、AI を左から右の順序で表示します。",
           "ru": "Согласованы обнаружение диалогов в Windows, разделы Changes и Undo рабочей области, Git, вложения, готовность экрана приветствия, локализация, вспомогательные компоненты настольного приложения и изменения безопасности из upstream. Исправлены два всегда истинных утверждения в тестах доказательств. На экране приветствия на иврите используется шрифт Gveret Levin, а AI отображается в порядке слева направо.",
           "es": "Concilia la detección de conversaciones en Windows, las vistas Changes y Undo del espacio de trabajo, Git, los archivos adjuntos, la preparación de la pantalla de bienvenida, la localización, los auxiliares de escritorio y los cambios de seguridad de upstream. Corrige dos aserciones siempre verdaderas en las pruebas de evidencias. La ilustración de bienvenida en hebreo utiliza Gveret Levin con AI en orden de izquierda a derecha.",
-          "zh": "统一协调了 Windows 对话发现、工作区 Changes 与 Undo、Git、附件、欢迎页就绪状态、本地化、桌面辅助程序及上游安全变更。修复了证据测试中两处恒为真的断言。希伯来语欢迎页插图使用 Gveret Levin 字体，并以从左到右的顺序显示 AI。"
+          "zh": "统一协调了 Windows 对话发现、工作区 Changes 与 Undo、Git、附件、欢迎页就绪状态、本地化、桌面辅助程序及上游安全变更。修复了证据测试中两处恒为真的断言。希伯来语欢迎页插图使用 Gveret Levin 字体，并以从左到右的顺序显示 AI。",
+          "ko": "Windows 대화 검색, 작업 공간 Changes 및 Undo, Git, 첨부 파일, 시작 화면 준비 상태, 현지화, 데스크톱 도우미 및 업스트림 보안 변경 사항을 조정했습니다. 항상 참(always-true)인 두 개의 증거 테스트 어설션을 수정했습니다. 히브리어 시작 화면 아트워크는 AI를 왼쪽에서 오른쪽 순서로 표시하는 Gveret Levin 글꼴을 사용합니다.",
+          "pt": "Harmoniza a descoberta de conversas no Windows, Changes e Undo do espaço de trabalho, Git, anexos, prontidão da tela inicial, localização, auxiliares de desktop e alterações de segurança do upstream. Corrige duas asserções de teste de evidência sempre verdadeiras. A arte de boas-vindas em hebraico usa Gveret Levin com AI na ordem da esquerda para a direita.",
+          "pl": "Ujednolica wykrywanie rozmów w Windows, Changes i Undo w obszarze roboczym, Git, załączniki, gotowość ekranu powitalnego, lokalizację, narzędzia pomocnicze desktopu oraz poprawki bezpieczeństwa z upstream. Poprawia dwie zawsze prawdziwe asercje w testach dowodów. Hebrajska grafika powitalna używa kroju Gveret Levin z napisem AI w kolejności od lewej do prawej.",
+          "nl": "Brengt Windows-gespreksdetectie, werkruimte-Changes en Undo, Git, bijlagen, welkomstgereedheid, lokalisatie, desktophelpers en upstream-beveiligingswijzigingen op één lijn. Corrigeert twee altijd-ware asserties in bewijstests. De Hebreeuwse welkomstafbeelding gebruikt Gveret Levin met AI in links-naar-rechtsvolgorde."
         }
       ]
     },
@@ -435,7 +563,11 @@
           "ja": "ウェルカムページに 2 行のタグライン「Give your AI agents a free hand.」/「Keep the final say.」が表示されます。ヘブライ語では対応するヘブライ語のレタリングが表示されます。",
           "ru": "На странице приветствия отображается двухстрочный слоган «Give your AI agents a free hand.» / «Keep the final say.». В интерфейсе на иврите отображается соответствующая надпись на иврите.",
           "es": "La página de bienvenida muestra el lema en dos líneas «Give your AI agents a free hand.» / «Keep the final say.». En hebreo muestra la rotulación correspondiente en hebreo.",
-          "zh": "欢迎页现显示两行标语“Give your AI agents a free hand.” / “Keep the final say.”。希伯来语界面则显示对应的希伯来语艺术字。"
+          "zh": "欢迎页现显示两行标语“Give your AI agents a free hand.” / “Keep the final say.”。希伯来语界面则显示对应的希伯来语艺术字。",
+          "ko": "시작 페이지에 두 줄 슬로건 \"Give your AI agents a free hand.\" / \"Keep the final say.\"가 표시됩니다. 히브리어에서는 이에 상응하는 히브리어 문구가 표시됩니다.",
+          "pt": "A página de boas-vindas exibe o slogan em duas linhas \"Give your AI agents a free hand.\" / \"Keep the final say.\" Em hebraico, exibe o texto correspondente em hebraico.",
+          "pl": "Strona powitalna wyświetla dwuwierszowe hasło \"Give your AI agents a free hand.\" / \"Keep the final say.\" W wersji hebrajskiej widoczny jest odpowiadający napis po hebrajsku.",
+          "nl": "De welkomstpagina toont de tweeregelige slogan \"Give your AI agents a free hand.\" / \"Keep the final say.\" In het Hebreeuws wordt de bijbehorende Hebreeuwse belettering getoond."
         },
         {
           "kind": "changed",
@@ -447,7 +579,11 @@
           "ja": "Windows のセットアップファイル名が Freehand-DG-Windows-<version>-x64-Setup.exe に変更されました。アップグレード: 0.1.6-win.3 は自動的に 0.1.6-win.4 へ更新されます。0.1.6-win.2 以前はファイル名変更をまたぐ自動更新ができないため、Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe を手動で実行する（上書きアップグレードでインストール先フォルダーと設定は保持されます）か、先に 0.1.6-win.3 へ更新してください。",
           "ru": "Файл установщика Windows теперь называется Freehand-DG-Windows-<version>-x64-Setup.exe. Обновление: версия 0.1.6-win.3 автоматически обновляется до 0.1.6-win.4. Версии 0.1.6-win.2 и ниже не могут обновиться автоматически из-за переименования: запустите Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe вручную (обновление поверх сохраняет папку установки и настройки) или сначала обновитесь до 0.1.6-win.3.",
           "es": "El archivo de instalación de Windows ahora se llama Freehand-DG-Windows-<version>-x64-Setup.exe. Actualización: 0.1.6-win.3 se actualiza automáticamente a 0.1.6-win.4. Las versiones 0.1.6-win.2 y anteriores no pueden actualizarse automáticamente tras el cambio de nombre: ejecuta manualmente Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe (la actualización in situ conserva la carpeta de instalación y los ajustes) o actualiza primero a 0.1.6-win.3.",
-          "zh": "Windows 安装程序文件现已更名为 Freehand-DG-Windows-<version>-x64-Setup.exe。升级说明：0.1.6-win.3 可自动更新至 0.1.6-win.4。0.1.6-win.2 及更早版本无法跨此次更名自动更新：请手动运行 Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe（就地升级会保留安装文件夹和设置），或先更新至 0.1.6-win.3。"
+          "zh": "Windows 安装程序文件现已更名为 Freehand-DG-Windows-<version>-x64-Setup.exe。升级说明：0.1.6-win.3 可自动更新至 0.1.6-win.4。0.1.6-win.2 及更早版本无法跨此次更名自动更新：请手动运行 Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe（就地升级会保留安装文件夹和设置），或先更新至 0.1.6-win.3。",
+          "ko": "Windows 설치 파일 이름이 이제 Freehand-DG-Windows-<version>-x64-Setup.exe입니다. 업그레이드: 0.1.6-win.3은 0.1.6-win.4로 자동 업데이트됩니다. 0.1.6-win.2 이하 버전은 파일명 변경을 거쳐 자동 업데이트할 수 없으므로 Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe를 수동 실행하거나(제자리 업그레이드 시 설치 폴더와 설정 유지) 먼저 0.1.6-win.3으로 업데이트하세요.",
+          "pt": "O arquivo do instalador do Windows agora é Freehand-DG-Windows-<version>-x64-Setup.exe. Atualização: a 0.1.6-win.3 atualiza automaticamente para a 0.1.6-win.4. A 0.1.6-win.2 e anteriores não conseguem atualizar automaticamente após a renomeação: execute Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe manualmente (a atualização no local mantém a pasta de instalação e as configurações) ou atualize primeiro para a 0.1.6-win.3.",
+          "pl": "Plik instalatora Windows nazywa się teraz Freehand-DG-Windows-<version>-x64-Setup.exe. Aktualizacja: 0.1.6-win.3 aktualizuje się automatycznie do 0.1.6-win.4. Wersje 0.1.6-win.2 i starsze nie potrafią zaktualizować się automatycznie po zmianie nazwy: uruchom ręcznie Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe (aktualizacja w miejscu zachowuje folder instalacji i ustawienia) albo zaktualizuj najpierw do 0.1.6-win.3.",
+          "nl": "Het Windows-installatiebestand heet nu Freehand-DG-Windows-<version>-x64-Setup.exe. Upgraden: 0.1.6-win.3 werkt automatisch bij naar 0.1.6-win.4. Versies 0.1.6-win.2 en eerder kunnen niet automatisch bijwerken over de naamswijziging heen: voer Freehand-DG-Windows-0.1.6-win.4-x64-Setup.exe handmatig uit (een upgrade ter plaatse behoudt de installatiemap en instellingen) of werk eerst bij naar 0.1.6-win.3."
         },
         {
           "kind": "added",
@@ -459,7 +595,11 @@
           "ja": "Delivery Guard にオプションのローカル証跡コマンドと、会話の横に折りたたみ可能な「デリバリー証跡」（Delivery evidence）ドロワーを追加しました。レシートの SHA-256 フィンガープリント、ホスト結果とは別に記録されるあなた自身の判断、古い・不完全な証跡のマーキング、共有前プレビュー付きのローカル PR 用レポート、ローカルのテスト整合性チェック（実験的）、およびオペレーター提供のオプション OffScript レコードを備えています。シールは Delivery Guard のレビューレシートに紐付けることができ、そうでない場合は状態キャプチャ（CAPTURED）になります。これらはモデルを一切呼び出しません。",
           "ru": "Delivery Guard добавляет опциональные команды локальных доказательств и сворачиваемую панель «Доказательства поставки» (Delivery evidence) рядом с диалогом: SHA-256-отпечатки квитанций, запись вашего решения отдельно от результата хоста, отметки устаревших и неполных доказательств, локальный отчёт, готовый для PR, с предпросмотром перед публикацией, локальные проверки целостности тестов (экспериментально) и опциональные записи OffScript, предоставляемые оператором. Печать может быть привязана к квитанции проверки Delivery Guard; в противном случае это снимок состояния (CAPTURED). Они никогда не вызывают модель.",
           "es": "Delivery Guard añade comandos opcionales de evidencias locales y un panel desplegable de Evidencias de entrega (Delivery evidence) junto a la conversación: huellas SHA-256 de los recibos, registro de tu decisión separado del resultado del host, marcado de evidencias obsoletas e incompletas, un informe local listo para PR con vista previa antes de compartir, comprobaciones locales de integridad de pruebas (experimental) y registros OffScript opcionales aportados por el operador. Un sello puede vincularse a un recibo de revisión de Delivery Guard; de lo contrario, es una captura de estado (CAPTURED). Nunca invocan a un modelo.",
-          "zh": "Delivery Guard 新增可选的本地证据命令以及对话旁可折叠的“交付证据”（Delivery evidence）抽屉：SHA-256 回执指纹、与宿主结果分开记录的个人决策、过期和不完整证据标记、分享前可预览的本地 PR 就绪报告、本地测试完整性检查（实验性）以及可选的操作员提供 OffScript 记录。封存可绑定至 Delivery Guard 评审回执；否则为状态捕获（CAPTURED）。这些操作绝不会调用任何模型。"
+          "zh": "Delivery Guard 新增可选的本地证据命令以及对话旁可折叠的“交付证据”（Delivery evidence）抽屉：SHA-256 回执指纹、与宿主结果分开记录的个人决策、过期和不完整证据标记、分享前可预览的本地 PR 就绪报告、本地测试完整性检查（实验性）以及可选的操作员提供 OffScript 记录。封存可绑定至 Delivery Guard 评审回执；否则为状态捕获（CAPTURED）。这些操作绝不会调用任何模型。",
+          "ko": "Delivery Guard에 선택형 로컬 증거 명령과 대화 옆 접이식 Delivery evidence 패널이 추가되었습니다: SHA-256 영수증 지문, 호스트 결과와 분리된 사용자 결정 기록, 오래된(stale) 및 불완전한(incomplete) 증거 표시, 공유 전 미리 보기를 지원하는 로컬 PR용 보고서, 로컬 테스트 무결성 검사(실험적) 및 운영자가 제공하는 선택형 OffScript 기록. 봉인(seal)은 Delivery Guard 검토 영수증에 바인딩할 수 있으며, 그렇지 않으면 상태 캡처(CAPTURED)가 됩니다. 이 기능들은 모델을 호출하지 않습니다.",
+          "pt": "O Delivery Guard adiciona comandos locais opcionais de evidências e um painel recolhível Delivery evidence ao lado da conversa: impressões digitais SHA-256 de recibos, registro da sua decisão separado do resultado do host, marcação de evidências obsoletas e incompletas, relatório local pronto para PR com pré-visualização antes de compartilhar, verificações locais de integridade de testes (experimental) e registros opcionais do OffScript fornecidos pelo operador. Um selo pode vincular-se a um recibo de revisão do Delivery Guard; caso contrário, é uma captura de estado (CAPTURED). Nunca chamam um modelo.",
+          "pl": "Delivery Guard dodaje opcjonalne lokalne polecenia dowodowe oraz zwijany panel Delivery evidence obok rozmowy: odciski SHA-256 potwierdzeń, zapis Twojej decyzji niezależnie od wyniku hosta, oznaczanie dowodów nieaktualnych i niekompletnych, lokalny raport gotowy pod PR z podglądem przed udostępnieniem, lokalne kontrole integralności testów (eksperymentalne) oraz opcjonalne zapisy OffScript dostarczane przez operatora. Pieczęć może wiązać się z potwierdzeniem przeglądu Delivery Guard; w przeciwnym razie jest przechwyceniem stanu (CAPTURED). Nigdy nie wywołują modelu.",
+          "nl": "Delivery Guard voegt optionele lokale bewijsopdrachten en een inklapbaar Delivery evidence-paneel naast het gesprek toe: SHA-256-vingerafdrukken van ontvangstbewijzen, vastlegging van jouw beslissing los van het hostresultaat, markering van verouderd en onvolledig bewijs, een lokaal PR-klaar rapport met voorbeeld vóór delen, lokale testintegriteitscontroles (experimenteel) en optionele door de operator aangeleverde OffScript-records. Een zegel kan binden aan een Delivery Guard-reviewontvangstbewijs; anders is het een statusvastlegging (CAPTURED). Ze roepen nooit een model aan."
         }
       ]
     },
@@ -479,7 +619,11 @@
           "ja": "Delivery Guard Review のオフラインプレビューで、設定と同様に保存済みで更新可能な ChatGPT サインインを受け入れるようになりました。明示的な送信（Send）を実行すると期限切れのアクセストークンが更新されます。更新に失敗した場合、レビューは停止し、再試行または再サインインを求めます。",
           "ru": "Delivery Guard Review теперь принимает в офлайн-предпросмотре сохранённый обновляемый вход в ChatGPT, как и в Настройках. При явной отправке (Send) просроченный токен доступа обновляется; если обновление не удаётся, проверка останавливается и предлагает повторить попытку или войти снова.",
           "es": "Delivery Guard Review acepta un inicio de sesión de ChatGPT guardado y renovable en su vista previa sin conexión, al igual que en Ajustes. Un envío explícito (Send) renueva un token de acceso caducado; si la renovación falla, la revisión se detiene y te pide reintentar o iniciar sesión de nuevo.",
-          "zh": "Delivery Guard Review 在离线预览中现支持已保存且可刷新的 ChatGPT 登录凭据，与设置页保持一致。显式点击发送（Send）时会续期过期的访问令牌；若续期失败，评审将停止并提示重试或重新登录。"
+          "zh": "Delivery Guard Review 在离线预览中现支持已保存且可刷新的 ChatGPT 登录凭据，与设置页保持一致。显式点击发送（Send）时会续期过期的访问令牌；若续期失败，评审将停止并提示重试或重新登录。",
+          "ko": "Delivery Guard Review가 오프라인 미리 보기에서 저장된 갱신 가능 ChatGPT 로그인을 설정과 동일하게 허용합니다. 명시적 Send 시 만료된 액세스 토큰을 갱신하며, 갱신에 실패하면 검토를 중단하고 재시도하거나 다시 로그인하도록 요청합니다.",
+          "pt": "O Delivery Guard Review aceita um login salvo e renovável do ChatGPT em sua pré-visualização offline, correspondendo às Configurações. Um Send explícito renova um token de acesso expirado; se a renovação falhar, a revisão para e pede que você tente novamente ou faça login outra vez.",
+          "pl": "Delivery Guard Review akceptuje zapisane, odnawialne logowanie ChatGPT w podglądzie offline zgodnie z Ustawieniami. Jawne Send odnawia wygasły token dostępu; w razie niepowodzenia odnowienia przegląd zatrzymuje się i prosi o ponowną próbę lub ponowne logowanie.",
+          "nl": "Delivery Guard Review accepteert een opgeslagen, vernieuwbare ChatGPT-aanmelding in de offline voorvertoning, overeenkomstig Instellingen. Een expliciete Send vernieuwt een verlopen toegangstoken; als vernieuwen mislukt, stopt de review en vraagt om opnieuw te proberen of opnieuw aan te melden."
         },
         {
           "kind": "fixed",
@@ -491,7 +635,11 @@
           "ja": "レビューはプレビューに表示された接続とアカウントを維持します。プレビューと Send の間にサインアウト、アカウント切り替え、または接続設定の変更が行われた場合、別の認証情報を使う代わりにレビューを停止します。",
           "ru": "Проверка сохраняет подключение и учётную запись, показанные в предпросмотре. Выход из учётной записи, смена аккаунта или изменение параметров подключения между предпросмотром и Send останавливают проверку вместо использования других учётных данных.",
           "es": "Una revisión mantiene la conexión y la cuenta mostradas en su vista previa. Cerrar sesión, cambiar de cuenta o modificar los ajustes de conexión entre la vista previa y Send detiene la revisión en lugar de usar otra credencial.",
-          "zh": "评审会保持其预览中显示的连接和账户。若在预览与 Send 之间退出登录、切换账户或修改连接设置，评审将会停止，而不会改用其他凭据。"
+          "zh": "评审会保持其预览中显示的连接和账户。若在预览与 Send 之间退出登录、切换账户或修改连接设置，评审将会停止，而不会改用其他凭据。",
+          "ko": "검토는 미리 보기에 표시된 연결과 계정을 유지합니다. 미리 보기와 Send 사이에 로그아웃하거나 계정 또는 연결 설정을 변경하면 다른 자격 증명을 사용하는 대신 검토를 중단합니다.",
+          "pt": "Uma revisão mantém a conexão e a conta mostradas em sua pré-visualização. Sair da conta, trocar de conta ou alterar as configurações de conexão entre a pré-visualização e o Send interrompe a revisão em vez de usar outra credencial.",
+          "pl": "Przegląd zachowuje połączenie i konto pokazane w podglądzie. Wylogowanie, zmiana konta lub zmiana ustawień połączenia między podglądem a Send zatrzymuje przegląd zamiast użycia innych poświadczeń.",
+          "nl": "Een review behoudt de verbinding en het account uit de voorvertoning. Uitloggen, van account wisselen of verbindingsinstellingen wijzigen tussen voorvertoning en Send stopt de review in plaats van andere inloggegevens te gebruiken."
         },
         {
           "kind": "changed",
@@ -503,7 +651,11 @@
           "ja": "セットアップのウェルカム画面、完了画面、ヘッダー領域に Freehand DG の Ribbon アートワークが表示され、セットアップとアンインストーラーの両方に Ribbon アイコンが使用されます。ユーザー単位の新規インストール先はデフォルトで %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG になりました。インストール識別子、ショートカット、セットアップファイル名は変更されず、アップグレード時は既存のインストール先フォルダーが維持されます。",
           "ru": "Установщик отображает оформление Freehand DG Ribbon на экранах приветствия, завершения и в заголовке, а программы установки и удаления используют значок Ribbon. Новая установка для текущего пользователя теперь по умолчанию размещается в %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. Идентификатор установки, ярлыки и имя файла Setup не изменились, а обновление сохраняет папку существующей установки.",
           "es": "El instalador muestra la ilustración Ribbon de Freehand DG en las pantallas de bienvenida, finalización y encabezado, y tanto el instalador como el desinstalador llevan el icono Ribbon. Una nueva instalación por usuario ahora usa por defecto %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. La identidad de la instalación, los accesos directos y el nombre del archivo Setup no cambian, y una actualización conserva la carpeta de la instalación existente.",
-          "zh": "安装程序在欢迎页、完成页和顶部标题区域展示 Freehand DG Ribbon 视觉图形，安装程序与卸载程序均采用 Ribbon 图标。全新的单用户安装现默认安装至 %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG。安装标识、快捷方式和 Setup 文件名保持不变，升级时会保留现有安装文件夹。"
+          "zh": "安装程序在欢迎页、完成页和顶部标题区域展示 Freehand DG Ribbon 视觉图形，安装程序与卸载程序均采用 Ribbon 图标。全新的单用户安装现默认安装至 %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG。安装标识、快捷方式和 Setup 文件名保持不变，升级时会保留现有安装文件夹。",
+          "ko": "Setup의 시작, 완료 및 헤더 영역에 Freehand DG Ribbon 아트워크가 표시되며, Setup 및 제거 프로그램에 Ribbon 아이콘이 적용됩니다. 신규 사용자별 설치의 기본 경로는 이제 %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG입니다. 설치 식별자, 바로 가기 및 Setup 파일 이름은 변경되지 않으며, 업그레이드 시 기존 설치 폴더가 유지됩니다.",
+          "pt": "O instalador exibe a arte Freehand DG Ribbon nas áreas de boas-vindas, conclusão e cabeçalho, e os programas Setup e desinstalador trazem o ícone Ribbon. Uma nova instalação por usuário agora usa por padrão %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. A identidade da instalação, os atalhos e o nome do arquivo Setup não mudam, e a atualização mantém a pasta da instalação existente.",
+          "pl": "Instalator wyświetla grafikę Freehand DG Ribbon na ekranie powitalnym, końcowym i w nagłówkach, a programy Setup oraz dezinstalator noszą ikonę Ribbon. Nowa instalacja dla bieżącego użytkownika domyślnie trafia teraz do %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. Identyfikator instalacji, skróty i nazwa pliku Setup pozostają bez zmian, a aktualizacja zachowuje dotychczasowy folder instalacji.",
+          "nl": "Setup toont de Freehand DG Ribbon-afbeelding op de welkomst-, voltooiings- en koptekstgebieden, en Setup en het verwijderprogramma dragen het Ribbon-pictogram. Een nieuwe installatie per gebruiker gebruikt nu standaard %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG. Installatie-identiteit, snelkoppelingen en Setup-bestandsnaam blijven ongewijzigd en een upgrade behoudt de bestaande installatiemap."
         },
         {
           "kind": "changed",
@@ -515,7 +667,11 @@
           "ja": "Windows インストーラーは、Microsoft Azure Artifact Signing の検証と確認が完了するまで未署名のままです。Setup を実行する前に、リリースの配布元と SHA-256 を確認してください。",
           "ru": "Установщик Windows остаётся неподписанным до прохождения проверки и валидации Microsoft Azure Artifact Signing. Перед запуском Setup проверьте источник релиза и контрольную сумму SHA-256.",
           "es": "El instalador de Windows sigue sin firmar hasta que Microsoft Azure Artifact Signing esté validado y verificado. Comprueba el origen de la versión y el SHA-256 antes de ejecutar Setup.",
-          "zh": "在 Microsoft Azure Artifact Signing 完成验证并投入使用之前，Windows 安装程序仍保持未签名状态。运行 Setup 前请核对发布来源和 SHA-256 校验值。"
+          "zh": "在 Microsoft Azure Artifact Signing 完成验证并投入使用之前，Windows 安装程序仍保持未签名状态。运行 Setup 前请核对发布来源和 SHA-256 校验值。",
+          "ko": "Windows 설치 프로그램은 Microsoft Azure Artifact Signing이 검증 및 확인될 때까지 미서명 상태로 유지됩니다. Setup 실행 전에 릴리스 출처와 SHA-256을 확인하세요.",
+          "pt": "O instalador do Windows permanece sem assinatura digital até que o Microsoft Azure Artifact Signing seja validado e verificado. Verifique a origem do lançamento e o SHA-256 antes de executar o Setup.",
+          "pl": "Instalator Windows pozostaje niepodpisany do czasu zatwierdzenia i zweryfikowania Microsoft Azure Artifact Signing. Przed uruchomieniem Setup sprawdź źródło wydania i sumę SHA-256.",
+          "nl": "Het Windows-installatieprogramma blijft ongesigneerd totdat Microsoft Azure Artifact Signing is gevalideerd en geverifieerd. Controleer de releasebron en SHA-256 voordat je Setup uitvoert."
         }
       ]
     },
@@ -535,7 +691,11 @@
           "ja": "Delivery Guard のスラッシュコマンドを入力すると、送信せずにコマンドヘルプが開きます。新しい会話も送信前に名前を付けて保存できます。",
           "ru": "Ввод слеш-команды Delivery Guard открывает справку по команде без отправки; новый диалог можно назвать и сохранить ещё до отправки сообщения.",
           "es": "Escribir el comando con barra de Delivery Guard abre la ayuda del comando sin enviar nada; una nueva conversación puede nombrarse y guardarse antes de enviar.",
-          "zh": "输入 Delivery Guard 斜杠命令时仅打开命令帮助而不会发送；新对话可在发送前命名并保存。"
+          "zh": "输入 Delivery Guard 斜杠命令时仅打开命令帮助而不会发送；新对话可在发送前命名并保存。",
+          "ko": "Delivery Guard 슬래시 명령을 입력하면 전송하지 않고 명령 도움말이 열립니다. 새 대화는 메시지를 보내기 전에 이름을 지정해 저장할 수 있습니다.",
+          "pt": "Digitar o comando de barra do Delivery Guard abre a ajuda do comando sem enviar; uma nova conversa pode ser nomeada e salva antes do envio.",
+          "pl": "Wpisanie polecenia ukośnikowego Delivery Guard otwiera pomoc polecenia bez wysyłania; nową rozmowę można nazwać i zapisać przed wysłaniem.",
+          "nl": "Het typen van het Delivery Guard-slashcommando opent opdrachthulp zonder te verzenden; een nieuw gesprek kan vóór verzending worden benoemd en opgeslagen."
         },
         {
           "kind": "changed",
@@ -547,7 +707,11 @@
           "ja": "Delivery Guard のシールドは推論を行わない Probe 画面で開きます。コンポーザーには実際のルーティングと送信内容の明示的な確認が表示されます。",
           "ru": "Щит Delivery Guard открывается на проверке Probe без вызова модели. Поле ввода показывает фактический маршрут и явный предпросмотр того, что будет отправлено.",
           "es": "El escudo de Delivery Guard se abre en el Probe sin inferencia. El compositor muestra la ruta real y una revisión explícita de lo que se enviará.",
-          "zh": "Delivery Guard 盾牌图标默认打开无推理的 Probe 视图。输入框会显示实际路由以及将要发送内容的明确预览。"
+          "zh": "Delivery Guard 盾牌图标默认打开无推理的 Probe 视图。输入框会显示实际路由以及将要发送内容的明确预览。",
+          "ko": "Delivery Guard 방패 아이콘이 추론 없는 Probe 탭으로 열립니다. 작성기에는 실제 경로와 전송될 내용에 대한 명시적 미리 보기가 표시됩니다.",
+          "pt": "O escudo do Delivery Guard abre no Probe sem inferência. O compositor exibe a rota real e uma revisão explícita do que será enviado.",
+          "pl": "Tarcza Delivery Guard otwiera się na trybie Probe bez inferencji. Pole tworzenia pokazuje rzeczywistą ścieżkę oraz jawny podgląd tego, co zostanie wysłane.",
+          "nl": "Het Delivery Guard-schild opent op de Probe zonder modelaanroep. Het invoerveld toont de werkelijke route en een expliciete controle van wat wordt verzonden."
         },
         {
           "kind": "added",
@@ -559,7 +723,11 @@
           "ja": "構造化されたホストレシートと明示的な「選択した diff をレビュー」（Review selected diff）アクションにより、ローカル証跡とモデル出力を明確に区別します。",
           "ru": "Структурированные квитанции хоста и явное действие «Проверить выбранный diff» (Review selected diff) отделяют локальные доказательства от вывода модели.",
           "es": "Los recibos estructurados del host y una acción explícita Revisar diff seleccionado (Review selected diff) distinguen las evidencias locales de la salida del modelo.",
-          "zh": "结构化的宿主回执以及显式的“评审所选差异”（Review selected diff）操作将本地证据与模型输出清晰区分开来。"
+          "zh": "结构化的宿主回执以及显式的“评审所选差异”（Review selected diff）操作将本地证据与模型输出清晰区分开来。",
+          "ko": "구조화된 호스트 영수증과 명시적인 Review selected diff 작업으로 로컬 증거와 모델 출력을 구분합니다.",
+          "pt": "Recibos estruturados do host e uma ação explícita Review selected diff diferenciam evidências locais da saída do modelo.",
+          "pl": "Ustrukturyzowane potwierdzenia hosta i jawna akcja Review selected diff odróżniają lokalne dowody od odpowiedzi modelu.",
+          "nl": "Gestructureerde hostontvangstbewijzen en een expliciete actie Review selected diff onderscheiden lokaal bewijs van modeluitvoer."
         },
         {
           "kind": "fixed",
@@ -571,7 +739,11 @@
           "ja": "Git は更新をまたいでも選択中のファイルを維持します。チェックポイントの Changes は Git の変更と区別され、利用不可および空の状態も含めて明確に表示されます。",
           "ru": "Git сохраняет выбранные файлы при обновлении списка; изменения контрольных точек (Changes) отделены от изменений Git, включая состояния «недоступно» и «пусто».",
           "es": "Git conserva los archivos seleccionados entre actualizaciones; los Changes de puntos de control se distinguen de los cambios de Git, incluidos los estados no disponible y vacío.",
-          "zh": "Git 在刷新后仍保持已选文件；检查点 Changes 与 Git 变更相互区分，包括不可用和空状态。"
+          "zh": "Git 在刷新后仍保持已选文件；检查点 Changes 与 Git 变更相互区分，包括不可用和空状态。",
+          "ko": "Git이 새로 고침 후에도 선택한 파일을 유지하며, 체크포인트 Changes를 사용할 수 없음/비어 있음 상태를 포함해 Git 변경 사항과 구분합니다.",
+          "pt": "O Git mantém os arquivos selecionados entre atualizações; as Changes de ponto de controle são diferenciadas das alterações do Git, incluindo estados indisponíveis e vazios.",
+          "pl": "Git zachowuje wybrane pliki po odświeżeniu; Changes punktów kontrolnych są odróżniane od zmian Git, w tym dla stanów niedostępnych i pustych.",
+          "nl": "Git behoudt geselecteerde bestanden bij vernieuwen; controlepunt-Changes worden onderscheiden van Git-wijzigingen, inclusief niet-beschikbare en lege statussen."
         },
         {
           "kind": "changed",
@@ -583,7 +755,11 @@
           "ja": "プロジェクトとファイルの動作仕様はそのままに、コピーおよび移動のラベルをより分かりやすくしました。",
           "ru": "Более понятные подписи для операций копирования и перемещения при сохранении прежней семантики проектов и файлов.",
           "es": "Etiquetas más claras para copiar y mover, manteniendo la misma semántica de proyectos y archivos.",
-          "zh": "优化了复制与移动操作的标签表述，同时保持项目与文件的语义不变。"
+          "zh": "优化了复制与移动操作的标签表述，同时保持项目与文件的语义不变。",
+          "ko": "동일한 프로젝트 및 파일 동작을 유지하면서 복사 및 이동 레이블을 더 명확하게 개선했습니다.",
+          "pt": "Rótulos de cópia e movimentação mais claros, mantendo a mesma semântica de projetos e arquivos.",
+          "pl": "Czytelniejsze etykiety kopiowania i przenoszenia przy zachowaniu dotychczasowej semantyki projektów i plików.",
+          "nl": "Duidelijkere kopieer- en verplaatslabels met dezelfde project- en bestandssemantiek."
         },
         {
           "kind": "changed",
@@ -595,7 +771,11 @@
           "ja": "Freehand DG に新しい Ribbon アイコンと表示アイデンティティを採用しました。既存のインストール識別子は維持され、関係のないリンクを上書きすることなく対象の管理ショートカットを移行します。",
           "ru": "Freehand DG получил новый значок Ribbon и обновлённый фирменный стиль, сохранил прежний идентификатор установки и переносит подходящие управляемые ярлыки, не перезаписывая посторонние ссылки.",
           "es": "Freehand DG estrena el icono Ribbon y una nueva identidad visual, conserva la identidad de instalación existente y migra los accesos directos gestionados elegibles sin sobrescribir enlaces ajenos.",
-          "zh": "Freehand DG 启用了全新的 Ribbon 图标和展示标识，保留现有安装标识，并迁移符合条件的受管快捷方式而不覆盖无关链接。"
+          "zh": "Freehand DG 启用了全新的 Ribbon 图标和展示标识，保留现有安装标识，并迁移符合条件的受管快捷方式而不覆盖无关链接。",
+          "ko": "Freehand DG에 새 Ribbon 아이콘과 표시 정체성이 적용되었으며, 기존 설치 식별자를 유지하고 관련 없는 링크를 덮어쓰지 않고 대상 관리형 바로 가기를 마이그레이션합니다.",
+          "pt": "O Freehand DG ganha um novo ícone Ribbon e identidade visual, mantém a identidade de instalação existente e migra atalhos gerenciados elegíveis sem sobrescrever links não relacionados.",
+          "pl": "Freehand DG otrzymuje nową ikonę Ribbon i tożsamość wizualną, zachowuje istniejący identyfikator instalacji oraz migruje kwalifikujące się zarządzane skróty bez nadpisywania niepowiązanych odnośników.",
+          "nl": "Freehand DG krijgt een nieuw Ribbon-pictogram en weergave-identiteit, behoudt de bestaande installatie-identiteit en migreert geschikte beheerde snelkoppelingen zonder niet-gerelateerde koppelingen te overschrijven."
         },
         {
           "kind": "added",
@@ -607,7 +787,11 @@
           "ja": "Git が見つからない場合、新規インストール時に Git for Windows のオプトインセットアップを提案します。推奨設定はバイリンガルマニュアルで解説しています。Git と Git Bash は必須ですが、サイレントインストールやアップデートが Git のダウンロードを開始することはありません。",
           "ru": "При новой установке предлагается опциональная установка Git for Windows, если Git отсутствует. Рекомендуемые параметры описаны в двуязычных руководствах. Git и Git Bash обязательны; тихие установки и обновления никогда не запускают загрузку Git.",
           "es": "Las nuevas instalaciones ofrecen una configuración opcional de Git for Windows cuando falta Git. Los manuales bilingües explican las opciones recomendadas. Git y Git Bash son obligatorios; las instalaciones silenciosas y las actualizaciones nunca inician la descarga de Git.",
-          "zh": "全新安装时若缺少 Git，会提供可选的 Git for Windows 安装引导。双语手册详细说明了推荐选项。Git 和 Git Bash 为必需组件；静默安装和更新绝不会自动触发 Git 下载。"
+          "zh": "全新安装时若缺少 Git，会提供可选的 Git for Windows 安装引导。双语手册详细说明了推荐选项。Git 和 Git Bash 为必需组件；静默安装和更新绝不会自动触发 Git 下载。",
+          "ko": "신규 설치 시 Git이 없는 경우 선택형 Git for Windows 설정을 제공합니다. 이중 언어 매뉴얼에서 권장 옵션을 설명합니다. Git과 Git Bash는 필수이며, 자동 설치 및 업데이트에서는 Git 다운로드를 시작하지 않습니다.",
+          "pt": "Novas instalações oferecem uma configuração opcional do Git for Windows quando o Git está ausente. Os manuais bilíngues explicam as escolhas recomendadas. Git e Git Bash são obrigatórios; instalações silenciosas e atualizações nunca iniciam o download do Git.",
+          "pl": "Nowe instalacje oferują opcjonalną konfigurację Git for Windows, gdy Git jest nieobecny. Dwujęzyczne podręczniki opisują zalecane wybory. Git i Git Bash są wymagane; ciche instalacje i aktualizacje nigdy nie pobierają Gita.",
+          "nl": "Nieuwe installaties bieden een optionele Git for Windows-installatie wanneer Git ontbreekt. De tweetalige handleidingen leggen aanbevolen keuzes uit. Git en Git Bash zijn vereist; stille installaties en updates starten nooit een Git-download."
         },
         {
           "kind": "changed",
@@ -619,7 +803,11 @@
           "ja": "元の FreeHand のレタリングとアニメーションを復元し、色と傾きが滑らかに Ribbon とシールドへ移行します。新着情報ウィンドウは起動アニメーションの後に開きます。",
           "ru": "Восстановлены оригинальная надпись и анимация FreeHand с плавным переходом цвета и наклона в Ribbon и щит. Окно новостей открывается после стартовой анимации.",
           "es": "Restaura la rotulación y la animación originales de FreeHand, con una transición suave de color e inclinación hacia el Ribbon y el escudo. La ventana de novedades se abre después de la animación de inicio.",
-          "zh": "恢复了原有的 FreeHand 艺术字与动画效果，并平滑过渡色彩与倾角至 Ribbon 和盾牌图形。新功能窗口将在启动动画结束后打开。"
+          "zh": "恢复了原有的 FreeHand 艺术字与动画效果，并平滑过渡色彩与倾角至 Ribbon 和盾牌图形。新功能窗口将在启动动画结束后打开。",
+          "ko": "원래의 FreeHand 레터링과 애니메이션을 복원하여 Ribbon 및 방패 아이콘으로 부드럽게 색상 및 기울기 전환됩니다. 새 소식 창은 시작 애니메이션 후에 열립니다.",
+          "pt": "Restaura as letras e a animação originais do FreeHand, com uma transição suave de cor e inclinação para o Ribbon e o escudo. A janela de novidades abre após a animação de inicialização.",
+          "pl": "Przywraca oryginalny napis i animację FreeHand z płynnym przejściem koloru i nachylenia w ikonę Ribbon i tarczę. Okno nowości otwiera się po animacji startowej.",
+          "nl": "Herstelt de oorspronkelijke FreeHand-belettering en -animatie met een vloeiende kleur- en kantelovergang naar het Ribbon-pictogram en het schild. Het nieuwsoverzicht opent na de opstartanimatie."
         },
         {
           "kind": "changed",
@@ -631,7 +819,11 @@
           "ja": "リポジトリとアップデーターが adadp/freehand-dg へ移行しました。アップグレードのため、既存のインストール識別子、プロファイル識別子、およびセットアップファイル名は維持されます。",
           "ru": "Репозиторий и система обновлений перенесены в adadp/freehand-dg. Существующие идентификаторы установки и профиля, а также имя файла Setup сохранены для обновлений.",
           "es": "El repositorio y el actualizador se trasladan a adadp/freehand-dg. Se conservan las identidades de instalación y perfil existentes, así como el nombre del archivo Setup, para las actualizaciones.",
-          "zh": "代码仓库和更新程序已迁移至 adadp/freehand-dg。为保障升级兼容，保留了现有的安装标识、配置文件标识和 Setup 文件名。"
+          "zh": "代码仓库和更新程序已迁移至 adadp/freehand-dg。为保障升级兼容，保留了现有的安装标识、配置文件标识和 Setup 文件名。",
+          "ko": "저장소와 업데이터가 adadp/freehand-dg로 이전되었습니다. 업그레이드를 위해 기존 설치 및 프로필 식별자와 Setup 파일 이름은 유지됩니다.",
+          "pt": "O repositório e o atualizador passam para adadp/freehand-dg. As identidades existentes de instalação e perfil e o nome do arquivo Setup são mantidos para atualizações.",
+          "pl": "Repozytorium i system aktualizacji przenoszą się do adadp/freehand-dg. Dotychczasowe identyfikatory instalacji i profilu oraz nazwa pliku Setup zostają zachowane dla aktualizacji.",
+          "nl": "De repository en updater verhuizen naar adadp/freehand-dg. Bestaande installatie- en profielidentiteiten en de Setup-bestandsnaam blijven behouden voor upgrades."
         }
       ]
     },
@@ -651,7 +843,11 @@
           "ja": "「作業フォルダーを開く」（Open working folder）で、現在の会話の作業フォルダーを Windows エクスプローラーで開きます。",
           "ru": "Команда «Открыть рабочую папку» (Open working folder) открывает рабочую папку текущего диалога в Проводнике Windows.",
           "es": "Abrir carpeta de trabajo (Open working folder) muestra la carpeta de trabajo de la conversación actual en el Explorador de archivos de Windows.",
-          "zh": "“打开工作文件夹”（Open working folder）会在 Windows 文件资源管理器中显示当前对话的工作文件夹。"
+          "zh": "“打开工作文件夹”（Open working folder）会在 Windows 文件资源管理器中显示当前对话的工作文件夹。",
+          "ko": "작업 폴더 열기(Open working folder)가 현재 대화의 작업 폴더를 Windows 파일 탐색기에서 엽니다.",
+          "pt": "Abrir pasta de trabalho (Open working folder) mostra a pasta de trabalho da conversa atual no Explorador de Arquivos do Windows.",
+          "pl": "Otwórz folder roboczy (Open working folder) pokazuje folder roboczy bieżącej rozmowy w Eksploratorze plików Windows.",
+          "nl": "Werkmap openen (Open working folder) toont de werkmap van het huidige gesprek in Windows Verkenner."
         },
         {
           "kind": "fixed",
@@ -663,7 +859,11 @@
           "ja": "名前を付けた会話やピン留めした会話は履歴に保持され、メッセージを送信しなくても検索できます。既存の保存済み名称にも適用されます。",
           "ru": "Названные или закреплённые диалоги сохраняются в истории и доступны для поиска даже без отправки сообщения. Это касается и ранее сохранённых названий.",
           "es": "Las conversaciones que nombras o fijas se conservan en el historial y pueden encontrarse sin necesidad de enviar un mensaje. Esto también se aplica a los nombres guardados anteriormente.",
-          "zh": "命名或置顶的对话会保留在历史记录中，无需发送消息即可查找。此项改进同样适用于此前已保存的名称。"
+          "zh": "命名或置顶的对话会保留在历史记录中，无需发送消息即可查找。此项改进同样适用于此前已保存的名称。",
+          "ko": "이름을 지정하거나 고정한 대화가 메시지를 보내지 않아도 기록에 유지되며 검색할 수 있습니다. 기존에 저장된 이름에도 적용됩니다.",
+          "pt": "Conversas que você nomeia ou fixa são mantidas no histórico e podem ser encontradas sem enviar uma mensagem. Isso também se aplica a nomes salvos anteriormente.",
+          "pl": "Rozmowy, które nazwiesz lub przypniesz, pozostają w historii i można je wyszukać bez wysyłania wiadomości. Dotyczy to także wcześniej zapisanych nazw.",
+          "nl": "Gesprekken die je een naam geeft of vastmaakt blijven in de geschiedenis bewaard en zijn vindbaar zonder een bericht te sturen. Dit geldt ook voor eerder opgeslagen namen."
         },
         {
           "kind": "fixed",
@@ -675,7 +875,11 @@
           "ja": "Git Changes は未追跡のテキストをインライン表示し、直近のファイルおよび diff の選択状態を保持します。",
           "ru": "Git Changes отображает текст неотслеживаемых файлов встроенно и сохраняет последний выбранный файл и diff.",
           "es": "Git Changes muestra en línea el texto de los archivos sin seguimiento y conserva la selección más reciente de archivo y diff.",
-          "zh": "Git Changes 现以内联方式显示未跟踪的文本内容，并保留最近的文件与差异选择。"
+          "zh": "Git Changes 现以内联方式显示未跟踪的文本内容，并保留最近的文件与差异选择。",
+          "ko": "Git Changes에서 추적되지 않는(untracked) 텍스트를 인라인으로 표시하고 가장 최근의 파일 및 diff 선택을 유지합니다.",
+          "pt": "Git Changes exibe texto não rastreado inline e mantém a seleção mais recente de arquivo e diff.",
+          "pl": "Git Changes wyświetla nieśledzony tekst bezpośrednio w widoku i zachowuje ostatni wybór pliku oraz diffu.",
+          "nl": "Git Changes toont niet-gevolgde tekst inline en behoudt de meest recente bestands- en diff-selectie."
         },
         {
           "kind": "fixed",
@@ -687,7 +891,11 @@
           "ja": "「コピーを保存」（Save a Copy）、プロジェクトのコピー（Copy）、および確認済みの移動（Move）が、空白やヘブライ語文字を含む Windows の絶対ドライブパスに対応しました。",
           "ru": "«Сохранить копию» (Save a Copy), копирование проекта (Copy) и подтверждённое перемещение (Move) принимают абсолютные пути Windows с буквой диска, включая пробелы и символы иврита.",
           "es": "Guardar una copia (Save a Copy), Copiar (Copy) proyecto y Mover (Move) confirmado aceptan rutas absolutas de unidad de Windows, incluidos espacios y caracteres hebreos.",
-          "zh": "“保存副本”（Save a Copy）、项目“复制”（Copy）及确认后的“移动”（Move）现均支持 Windows 绝对盘符路径，包括空格和希伯来语字符。"
+          "zh": "“保存副本”（Save a Copy）、项目“复制”（Copy）及确认后的“移动”（Move）现均支持 Windows 绝对盘符路径，包括空格和希伯来语字符。",
+          "ko": "사본 저장(Save a Copy), 프로젝트 복사(Copy) 및 확인된 이동(Move)에서 공백과 히브리어가 포함된 절대 Windows 드라이브 경로를 지원합니다.",
+          "pt": "Salvar uma Cópia (Save a Copy), Copiar projeto (Copy) e Mover confirmado (Move) aceitam caminhos absolutos de unidade do Windows, incluindo espaços e hebraico.",
+          "pl": "Zapisz kopię (Save a Copy), Kopiuj projekt (Copy) i potwierdzone Przenieś (Move) obsługują bezwzględne ścieżki dysków Windows, w tym ze spacjami i znakami hebrajskimi.",
+          "nl": "Kopie opslaan (Save a Copy), project kopiëren (Copy) en bevestigd verplaatsen (Move) accepteren absolute Windows-schijfpaden, inclusief spaties en Hebreeuws."
         },
         {
           "kind": "security",
@@ -699,7 +907,11 @@
           "ja": "Windows のスナップショット分離を維持しつつ、アップストリーム v0.1.6 の認証情報、リダイレクト、Git、依存関係のセキュリティ強化を引き継ぎます。",
           "ru": "Сохранено усиление безопасности из upstream v0.1.6 для учётных данных, перенаправлений, Git и зависимостей при сохранении изоляции снимков в Windows.",
           "es": "Mantiene el endurecimiento de upstream v0.1.6 en credenciales, redirecciones, Git y dependencias, preservando al mismo tiempo el aislamiento de instantáneas en Windows.",
-          "zh": "保留上游 v0.1.6 在凭据、重定向、Git 和依赖项方面的安全加固，同时维持 Windows 快照隔离。"
+          "zh": "保留上游 v0.1.6 在凭据、重定向、Git 和依赖项方面的安全加固，同时维持 Windows 快照隔离。",
+          "ko": "Windows 스냅샷 격리를 유지하면서 업스트림 v0.1.6의 자격 증명, 리디렉션, Git 및 종속성 보안 강화를 유지합니다.",
+          "pt": "Mantém o endurecimento de credenciais, redirecionamentos, Git e dependências do upstream v0.1.6 preservando o isolamento de snapshots no Windows.",
+          "pl": "Zachowuje wzmocnienia bezpieczeństwa z upstream v0.1.6 w zakresie poświadczeń, przekierowań, Gita i zależności przy jednoczesnym zachowaniu izolacji migawek w Windows.",
+          "nl": "Behoudt de upstream v0.1.6-verharding voor inloggegevens, omleidingen, Git en afhankelijkheden met behoud van Windows-snapshotisolatie."
         },
         {
           "kind": "added",
@@ -711,7 +923,11 @@
           "ja": "Delivery Guard 0.3.0 は引き続きデフォルト無効で、明示的な Probe、範囲限定 Review、決定論的なインライン Work および Verify を備えています。",
           "ru": "Delivery Guard 0.3.0 по-прежнему отключён по умолчанию и включает явный Probe, ограниченный Review и детерминированные встроенные Work и Verify.",
           "es": "Delivery Guard 0.3.0 sigue desactivado por defecto, con Probe explícito, Review acotado y Work y Verify deterministas en línea.",
-          "zh": "Delivery Guard 0.3.0 默认保持关闭，提供显式 Probe、受限 Review 以及确定性的内联 Work 与 Verify。"
+          "zh": "Delivery Guard 0.3.0 默认保持关闭，提供显式 Probe、受限 Review 以及确定性的内联 Work 与 Verify。",
+          "ko": "Delivery Guard 0.3.0은 기본적으로 비활성화되어 있으며, 명시적 Probe, 범위 제한 Review 및 결정론적 인라인 Work/Verify를 제공합니다.",
+          "pt": "O Delivery Guard 0.3.0 permanece desativado por padrão, com Probe explícito, Review limitado e Work e Verify determinísticos inline.",
+          "pl": "Delivery Guard 0.3.0 pozostaje domyślnie wyłączony, z jawnym Probe, ograniczonym Review oraz deterministycznym inline Work i Verify.",
+          "nl": "Delivery Guard 0.3.0 blijft standaard uitgeschakeld, met expliciete Probe, begrensde Review en deterministische inline Work en Verify."
         },
         {
           "kind": "changed",
@@ -723,7 +939,11 @@
           "ja": "Windows では有料の Anthropic キャッシュ更新がデフォルトで無効です。通常セッションでは設定からオプトインできますが、ガード付きターンでは一切使用されません。",
           "ru": "Платное обновление кэша Anthropic отключено по умолчанию в Windows. Обычные сессии могут включить его через конфигурацию; защищённые ходы Delivery Guard никогда его не используют.",
           "es": "La renovación de pago de la caché de Anthropic está desactivada por defecto en Windows. Las sesiones ordinarias pueden habilitarla mediante configuración; los turnos protegidos nunca la utilizan.",
-          "zh": "Windows 下默认关闭付费的 Anthropic 缓存刷新。普通会话可通过配置选择开启；受护轮次绝不会使用该功能。"
+          "zh": "Windows 下默认关闭付费的 Anthropic 缓存刷新。普通会话可通过配置选择开启；受护轮次绝不会使用该功能。",
+          "ko": "Windows에서 유료 Anthropic 캐시 새로 고침은 기본적으로 꺼져 있습니다. 일반 세션은 설정을 통해 선택 활성화할 수 있으며, 보호된 턴에서는 절대 사용되지 않습니다.",
+          "pt": "A atualização paga de cache da Anthropic fica desativada por padrão no Windows. Sessões comuns podem ativá-la por configuração; turnos protegidos nunca a utilizam.",
+          "pl": "Płatne odświeżanie pamięci podręcznej Anthropic jest domyślnie wyłączone w Windows. Zwykłe sesje mogą je włączyć w konfiguracji; chronione tury nigdy z niego nie korzystają.",
+          "nl": "Betaalde Anthropic-cacheverversing staat standaard uit op Windows. Gewone sessies kunnen deze via configuratie inschakelen; beveiligde beurten gebruiken haar nooit."
         },
         {
           "kind": "fixed",
@@ -735,7 +955,11 @@
           "ja": "Changes、個別ファイルの Revert、および Undo がアクティブな会話を保持し、更新エラーと空の一覧を明確に区別するようになりました。",
           "ru": "Changes, откат отдельного файла (Revert) и Undo сохраняют активный диалог и отличают ошибки обновления от пустого списка.",
           "es": "Changes, la reversión de archivos individuales (Revert) y Undo preservan la conversación activa y distinguen los errores de actualización de una lista vacía.",
-          "zh": "Changes、单文件还原（Revert）及 Undo 现会保留当前活跃对话，并将刷新错误与空列表区分开来。"
+          "zh": "Changes、单文件还原（Revert）及 Undo 现会保留当前活跃对话，并将刷新错误与空列表区分开来。",
+          "ko": "Changes, 개별 파일 되돌리기(Revert) 및 Undo가 활성 대화를 유지하며 새로 고침 오류와 빈 목록을 구분합니다.",
+          "pt": "Changes, Revert de arquivo individual e Undo preservam a conversa ativa e diferenciam erros de atualização de uma lista vazia.",
+          "pl": "Changes, przywracanie pojedynczego pliku (Revert) oraz Undo zachowują aktywną rozmowę i odróżniają błędy odświeżania od pustej listy.",
+          "nl": "Changes, individueel bestand herstellen (Revert) en Undo behouden het actieve gesprek en onderscheiden vernieuwingsfouten van een lege lijst."
         },
         {
           "kind": "fixed",
@@ -747,7 +971,11 @@
           "ja": "接続準備状態とバックグラウンド更新で保留中のプロジェクト移動が維持されるようになりました。英語とヘブライ語の切り替え時に外観設定も更新されます。",
           "ru": "Проверка готовности подключений и фоновое обновление сохраняют отложенный переход к проекту; раздел «Внешний вид» обновляется при переключении между английским и ивритом.",
           "es": "La preparación de conexiones y la actualización en segundo plano conservan la navegación de proyectos pendiente; Apariencia se actualiza al cambiar entre inglés y hebreo.",
-          "zh": "连接就绪检测与后台刷新现会保留待处理的项目导航；在英语和希伯来语之间切换时，外观设置页会即时更新。"
+          "zh": "连接就绪检测与后台刷新现会保留待处理的项目导航；在英语和希伯来语之间切换时，外观设置页会即时更新。",
+          "ko": "연결 준비 상태 및 백그라운드 새로 고침 시 대기 중인 프로젝트 탐색이 유지되며, 영어와 히브리어 전환 시 모양(Appearance)이 즉시 갱신됩니다.",
+          "pt": "A prontidão da conexão e a atualização em segundo plano preservam a navegação pendente de projetos; Aparência atualiza ao alternar entre inglês e hebraico.",
+          "pl": "Gotowość połączenia i odświeżanie w tle zachowują oczekującą nawigację projektu; Wygląd aktualizuje się przy przełączaniu między angielskim a hebrajskim.",
+          "nl": "Verbindingsgereedheid en achtergrondvernieuwing behouden openstaande projectnavigatie; Weergave wordt bijgewerkt bij wisselen tussen Engels en Hebreeuws."
         },
         {
           "kind": "changed",
@@ -759,7 +987,11 @@
           "ja": "Windows のコンテキストメニュー、統一されたスリムなスクロールバー、更新された英語およびヘブライ語ガイドを含みます。",
           "ru": "Добавлены контекстные меню Windows, единообразные тонкие полосы прокрутки и обновлённые руководства на английском и иврите.",
           "es": "Incluye menús contextuales de Windows, barras de desplazamiento delgadas uniformes y las guías actualizadas en inglés y hebreo.",
-          "zh": "包含 Windows 右键上下文菜单、统一风格的纤细滚动条以及更新后的英语和希伯来语指南。"
+          "zh": "包含 Windows 右键上下文菜单、统一风格的纤细滚动条以及更新后的英语和希伯来语指南。",
+          "ko": "Windows 컨텍스트 메뉴, 일관된 슬림 스크롤바, 업데이트된 영어 및 히브리어 가이드가 포함되었습니다.",
+          "pt": "Inclui menus de contexto do Windows, barras de rolagem finas consistentes e guias atualizados em inglês e hebraico.",
+          "pl": "Zawiera menu kontekstowe Windows, spójne cienkie paski przewijania oraz zaktualizowane przewodniki po angielsku i hebrajsku.",
+          "nl": "Bevat Windows-contextmenu's, consistente slanke schuifbalken en bijgewerkte Engelse en Hebreeuwse gidsen."
         },
         {
           "kind": "added",
@@ -771,7 +1003,11 @@
           "ja": "添付（Attach）の横にある Delivery Guard シールドをクリックすると、使用例、制限事項、下書きを壊さずにコピーまたは挿入できるパネルが開きます。メッセージが送信されることはありません。",
           "ru": "Щит Delivery Guard рядом с кнопкой «Прикрепить» (Attach) открывает панель с примерами, ограничениями и безопасными для черновика действиями «Копировать» или «Вставить». Он никогда не отправляет сообщение.",
           "es": "El escudo de Delivery Guard junto a Adjuntar (Attach) abre un panel con ejemplos, límites y las opciones Copiar o Insertar seguras para el borrador. Nunca envía un mensaje.",
-          "zh": "位于“附加”（Attach）旁的 Delivery Guard 盾牌按钮可打开面板，提供示例、限制说明以及对草稿安全的“复制”或“插入”操作，绝不会发送消息。"
+          "zh": "位于“附加”（Attach）旁的 Delivery Guard 盾牌按钮可打开面板，提供示例、限制说明以及对草稿安全的“复制”或“插入”操作，绝不会发送消息。",
+          "ko": "첨부(Attach) 옆 Delivery Guard 방패 아이콘을 누르면 예제, 제한 사항 및 초안을 보존하는 복사/삽입 기능이 있는 패널이 열립니다. 메시지를 전송하지 않습니다.",
+          "pt": "O escudo do Delivery Guard ao lado de Anexar abre um painel com exemplos, limites e Copiar ou Inserir seguros para rascunhos. Ele nunca envia uma mensagem.",
+          "pl": "Tarcza Delivery Guard obok Załącz otwiera panel z przykładami, limitami oraz bezpiecznym dla wersji roboczej Kopiuj lub Wstaw. Nigdy nie wysyła wiadomości.",
+          "nl": "Het Delivery Guard-schild naast Bijvoegen opent een paneel met voorbeelden, limieten en conceptveilig Kopiëren of Invoegen. Het verstuurt nooit een bericht."
         },
         {
           "kind": "fixed",
@@ -783,7 +1019,11 @@
           "ja": "履歴ページ全体での Guard レシート配置、およびヘブライ語における画像・Git コントロールの反転表示を修正しました。アップデートウィンドウはリリースノートのスリムなスクロールバーと閲覧位置を維持します。",
           "ru": "Исправлено расположение квитанций Guard на страницах истории и зеркальное отображение элементов управления изображениями и Git на иврите. Окно обновления сохраняет тонкую полосу прокрутки примечаний к выпуску и позицию чтения.",
           "es": "Corrige la ubicación de los recibos de Guard en las páginas del historial y los controles reflejados de imágenes y Git en hebreo. La ventana de actualización conserva la barra de desplazamiento delgada de las notas de la versión y la posición de lectura.",
-          "zh": "修复了历史页面中 Guard 回执的显示位置以及希伯来语下图像和 Git 控件的镜像问题。更新窗口现可保持发布说明的纤细滚动条和阅读位置。"
+          "zh": "修复了历史页面中 Guard 回执的显示位置以及希伯来语下图像和 Git 控件的镜像问题。更新窗口现可保持发布说明的纤细滚动条和阅读位置。",
+          "ko": "기록 페이지 전반의 Guard 영수증 배치와 히브리어에서 반전되던 이미지 및 Git 컨트롤을 수정했습니다. 업데이트 창은 슬림 릴리스 노트 스크롤바와 읽기 위치를 유지합니다.",
+          "pt": "Corrigido o posicionamento dos recibos do Guard nas páginas de histórico e os controles de imagem e Git espelhados em hebraico. A janela de atualização mantém a barra de rolagem fina das notas de versão e a posição de leitura.",
+          "pl": "Poprawiono położenie potwierdzeń Guard na stronach historii oraz odbite kontrolki obrazów i Git w języku hebrajskim. Okno aktualizacji zachowuje cienki pasek przewijania opisu zmian i pozycję czytania.",
+          "nl": "Plaatsing van Guard-ontvangstbewijzen over geschiedenispagina's en gespiegelde afbeeldings- en Git-bedieningselementen in het Hebreeuws opgelost. Het updatevenster behoudt de slanke schuifbalk van de releasenotities en de leespositie."
         }
       ]
     },
@@ -803,7 +1043,11 @@
           "ja": "Freehand 全体および各ウィンドウのスクロールバーがよりスリムになり、矢印ボタンがなくなりました。Windows のコントラストテーマではネイティブのスクロールバーが維持されます。",
           "ru": "Полосы прокрутки во всём Freehand и его собственных окнах стали тоньше и без кнопок со стрелками. Контрастные темы Windows сохраняют системные полосы прокрутки.",
           "es": "Las barras de desplazamiento en todo Freehand y en sus propias ventanas son ahora más delgadas y no tienen botones de flecha. Los temas de contraste de Windows conservan sus barras nativas.",
-          "zh": "Freehand 及其所有自有窗口中的滚动条现已变得更纤细且移除了箭头按钮。Windows 高对比度主题仍保留系统原生滚动条。"
+          "zh": "Freehand 及其所有自有窗口中的滚动条现已变得更纤细且移除了箭头按钮。Windows 高对比度主题仍保留系统原生滚动条。",
+          "ko": "Freehand 전체와 자체 창의 스크롤바가 더 얇아지고 화살표 버튼이 제거되었습니다. Windows 고대비 테마는 기본 시스템 스크롤바를 유지합니다.",
+          "pt": "As barras de rolagem em todo o Freehand e em suas próprias janelas ficaram mais finas e sem botões de seta. Temas de alto contraste do Windows mantêm as barras nativas.",
+          "pl": "Paski przewijania w całym Freehand i jego własnych oknach są teraz cieńsze i bez przycisków strzałek. Motywy wysokiego kontrastu Windows zachowują systemowe paski przewijania.",
+          "nl": "Schuifbalken in heel Freehand en de eigen vensters zijn nu slanker en zonder pijltjesknoppen. Windows-contrastthema's behouden hun eigen schuifbalken."
         },
         {
           "kind": "changed",
@@ -815,7 +1059,11 @@
           "ja": "「新着情報」（What's new）で、詳細欄のスクロールバーがウィンドウ端に配置され、リリース一覧とそのスクロールバーの間の余白が広がりました。",
           "ru": "В окне «Что нового» (What's new) полоса прокрутки подробностей прилегает к краю окна, а между списком выпусков и его полосой прокрутки добавлено больше отступа.",
           "es": "En Novedades (What's new), la barra de desplazamiento de los detalles queda pegada al borde de la ventana, con más espacio entre la lista de versiones y su barra de desplazamiento.",
-          "zh": "在“新功能”（What's new）窗口中，详情栏的滚动条紧贴窗口边缘，同时增加了版本列表与其滚动条之间的间距。"
+          "zh": "在“新功能”（What's new）窗口中，详情栏的滚动条紧贴窗口边缘，同时增加了版本列表与其滚动条之间的间距。",
+          "ko": "새 소식(What's new)에서 세부 정보 스크롤바가 창 가장자리에 맞춰지고, 릴리스 목록과 스크롤바 사이에 여백이 늘어났습니다.",
+          "pt": "Em Novidades (What's new), a barra de rolagem de detalhes encosta na borda da janela, com mais espaço entre a lista de versões e sua barra de rolagem.",
+          "pl": "W oknie Co nowego (What's new) pasek przewijania szczegółów przylega do krawędzi okna, a między listą wydań a jej paskiem przewijania jest więcej odstępu.",
+          "nl": "In Wat is nieuw (What's new) sluit de detailschuifbalk aan tegen de vensterrand, met meer ruimte tussen de releasenlijst en de schuifbalk."
         }
       ]
     },
@@ -835,7 +1083,11 @@
           "ja": "アップデート後に開く「新着情報」ウィンドウが、「ヘルプ → 新着情報」と同じ完全版ウィンドウになりました。左側にすべてのリリースが一覧表示され、最新版が選択された状態で開きます。",
           "ru": "Окно «Что нового», открывающееся после обновления, теперь совпадает с полным окном «Справка → Что нового»: слева перечислены все выпуски, и выбран самый новый.",
           "es": "La ventana de Novedades que se abre tras una actualización es ahora la misma ventana completa de Ayuda → Novedades: todas las versiones aparecen a la izquierda, con la más reciente seleccionada.",
-          "zh": "更新后弹出的“新功能”窗口现与“帮助 → 新功能”为同一完整窗口：左侧列出所有版本，默认选中最新版本。"
+          "zh": "更新后弹出的“新功能”窗口现与“帮助 → 新功能”为同一完整窗口：左侧列出所有版本，默认选中最新版本。",
+          "ko": "업데이트 후 열리는 새 소식 창이 이제 도움말 → 새 소식과 동일한 전체 창으로 통일되어 왼쪽에 모든 릴리스가 나열되고 최신 버전이 선택됩니다.",
+          "pt": "A janela Novidades que abre após uma atualização agora é a mesma janela completa de Ajuda → Novidades: todas as versões aparecem à esquerda, com a mais recente selecionada.",
+          "pl": "Okno Co nowego otwierane po aktualizacji jest teraz tym samym pełnym oknem co Pomoc → Co nowego: po lewej widoczne są wszystkie wydania, z zaznaczonym najnowszym.",
+          "nl": "Het venster Wat is nieuw dat na een update opent is nu hetzelfde volledige venster als Help → Wat is nieuw: elke release staat links, met de nieuwste geselecteerd."
         },
         {
           "kind": "changed",
@@ -847,7 +1099,11 @@
           "ja": "アプリ本体と各ウィンドウのすべてのスクロールバーが、設定ナビゲーションと同様の細く控えめなスタイル（矢印ボタンなし）に統一されました。",
           "ru": "Все полосы прокрутки в приложении и его окнах теперь выглядят как тонкая аккуратная полоса в навигации Настроек, без кнопок со стрелками.",
           "es": "Todas las barras de desplazamiento de la aplicación y sus ventanas tienen ahora el mismo estilo fino y discreto de la navegación de Ajustes, sin botones de flecha.",
-          "zh": "应用及其所有窗口中的滚动条现已统一为类似设置导航栏的纤细简约样式，且不带箭头按钮。"
+          "zh": "应用及其所有窗口中的滚动条现已统一为类似设置导航栏的纤细简约样式，且不带箭头按钮。",
+          "ko": "앱과 자체 창의 모든 스크롤바가 설정 탐색 창의 얇고 절제된 스타일로 통일되었으며 화살표 버튼이 제거되었습니다.",
+          "pt": "Todas as barras de rolagem no aplicativo e em suas janelas agora têm o mesmo visual fino e discreto da navegação de Configurações, sem botões de seta.",
+          "pl": "Wszystkie paski przewijania w aplikacji i jej oknach wyglądają teraz jak cienki, dyskretny pasek w nawigacji Ustawień, bez przycisków strzałek.",
+          "nl": "Elke schuifbalk in de app en haar vensters ziet er nu uit als de dunne, subtiele schuifbalk in de Instellingen-navigatie, zonder pijltjesknoppen."
         },
         {
           "kind": "changed",
@@ -859,7 +1115,11 @@
           "ja": "プロジェクトが github.com/adadp/freehand-windows に移行しました。リンク、バージョン情報、アップデート先アドレスも移行先を指すようになり、インストール済みの環境も操作なしで引き続き更新されます。",
           "ru": "Проект переехал на github.com/adadp/freehand-windows. Ссылки, окно «О программе» и адрес обновлений указывают туда; уже установленные копии продолжают обновляться без каких-либо действий.",
           "es": "El proyecto se ha trasladado a github.com/adadp/freehand-windows. Los enlaces, Acerca de y la dirección de actualización apuntan allí; las copias instaladas siguen actualizándose sin ninguna acción.",
-          "zh": "项目已迁移至 github.com/adadp/freehand-windows。相关链接、“关于”页面和更新地址均已指向新地址；已安装的副本无需任何操作即可继续正常更新。"
+          "zh": "项目已迁移至 github.com/adadp/freehand-windows。相关链接、“关于”页面和更新地址均已指向新地址；已安装的副本无需任何操作即可继续正常更新。",
+          "ko": "프로젝트가 github.com/adadp/freehand-windows로 이전되었습니다. 링크, 정보 및 업데이트 주소가 이를 가리키며 설치된 사본은 별도 조치 없이 계속 업데이트됩니다.",
+          "pt": "O projeto mudou para github.com/adadp/freehand-windows. Links, Sobre e o endereço de atualizações apontam para lá; cópias instaladas continuam atualizando sem nenhuma ação.",
+          "pl": "Projekt przeniósł się na github.com/adadp/freehand-windows. Linki, okno O programie i adres aktualizacji wskazują nowe miejsce; zainstalowane kopie aktualizują się bez dodatkowych działań.",
+          "nl": "Het project is verhuisd naar github.com/adadp/freehand-windows. Links, Over en het updateadres wijzen daarheen; geïnstalleerde kopieën blijven zonder actie bijwerken."
         }
       ]
     },
@@ -879,7 +1139,11 @@
           "ja": "リモート MCP サーバーが別アドレスで認証情報を受け取れないようになりました。メッセージ送信先とリダイレクトは設定済みサーバー上に限定され、認証情報を含む接続には HTTPS が必須となります（ローカルアドレスを除く）。エラーやログにアドレスやシークレットは表示されなくなります。",
           "ru": "Удалённые MCP-серверы больше не могут получать ваши учётные данные по другому адресу: адреса сообщений и перенаправления должны оставаться на настроенном сервере, а соединения с учётными данными должны использовать HTTPS (кроме локальных адресов). В ошибках и журналах больше не отображаются адреса и секреты.",
           "es": "Los servidores MCP remotos ya no pueden recibir tus credenciales en otra dirección: las direcciones de mensajes y las redirecciones deben permanecer en el servidor configurado, y las conexiones con credenciales deben usar HTTPS (salvo direcciones locales). Los errores y registros ya no muestran direcciones ni secretos.",
-          "zh": "远程 MCP 服务器不再能在其他地址接收您的凭据：消息地址和重定向必须保持在已配置的服务器上，且携带凭据的连接必须使用 HTTPS（本地地址除外）。错误提示和日志不再显示地址或密钥。"
+          "zh": "远程 MCP 服务器不再能在其他地址接收您的凭据：消息地址和重定向必须保持在已配置的服务器上，且携带凭据的连接必须使用 HTTPS（本地地址除外）。错误提示和日志不再显示地址或密钥。",
+          "ko": "원격 MCP 서버가 다른 주소로 자격 증명을 받을 수 없게 되었습니다: 메시지 주소와 리디렉션은 설정된 서버에 유지되어야 하며, 자격 증명이 포함된 연결은 HTTPS를 사용해야 합니다(로컬 주소 제외). 오류 및 로그에 주소나 비밀이 더 이상 표시되지 않습니다.",
+          "pt": "Servidores MCP remotos não podem mais receber suas credenciais em outro endereço: endereços de mensagens e redirecionamentos devem permanecer no servidor configurado, e conexões com credenciais exigem HTTPS (exceto endereços locais). Erros e logs não exibem mais endereços nem segredos.",
+          "pl": "Zdalne serwery MCP nie mogą już otrzymywać poświadczeń pod innym adresem: adresy komunikatów i przekierowania muszą pozostać na skonfigurowanym serwerze, a połączenia z poświadczeniami muszą używać HTTPS (poza adresami lokalnymi). Błędy i logi nie pokazują już adresów ani sekretów.",
+          "nl": "Externe MCP-servers kunnen je inloggegevens niet meer op een ander adres ontvangen: berichtadressen en omleidingen moeten op de geconfigureerde server blijven en verbindingen met inloggegevens vereisen HTTPS (lokale adressen uitgezonderd). Fouten en logboeken tonen geen adressen of geheimen meer."
         },
         {
           "kind": "security",
@@ -891,7 +1155,11 @@
           "ja": "MCP サーバーの追加時には、確認画面に表示された内容がそのままインストールされます。確認後に内容が変更されていた場合は、再度確認を求めます。",
           "ru": "При добавлении MCP-сервера устанавливается именно то, что было показано в окне подтверждения; если с момента проверки что-то изменилось, вам предложат проверить снова.",
           "es": "Añadir un servidor MCP instala exactamente lo que mostró la confirmación; si algo cambió desde que lo revisaste, se te pedirá revisarlo de nuevo.",
-          "zh": "添加 MCP 服务器时将严格安装确认窗口中所展示的内容；若自您审核后发生任何变更，系统会要求您重新审核。"
+          "zh": "添加 MCP 服务器时将严格安装确认窗口中所展示的内容；若自您审核后发生任何变更，系统会要求您重新审核。",
+          "ko": "MCP 서버 추가 시 확인 화면에 표시된 내용 그대로 설치되며, 검토 이후 변경 사항이 있으면 다시 검토하도록 요청합니다.",
+          "pt": "Adicionar um servidor MCP instala exatamente o que a confirmação exibiu; se algo mudou desde a revisão, você será solicitado a revisar novamente.",
+          "pl": "Dodanie serwera MCP instaluje dokładnie to, co pokazano na ekranie potwierdzenia; jeśli od chwili przeglądu coś się zmieniło, zostaniesz poproszony o ponowną weryfikację.",
+          "nl": "Een MCP-server toevoegen installeert precies wat de bevestiging toonde; als er sinds je controle iets is veranderd, wordt je gevraagd opnieuw te controleren."
         },
         {
           "kind": "security",
@@ -903,7 +1171,11 @@
           "ja": "スキルのインポートが厳格化されました。危険または曖昧なファイル名、重複、リンク、特殊エントリは展開前に拒否され、置き換えに失敗しても既存のスキルは保持されます。",
           "ru": "Импорт навыков (skills) стал строже: небезопасные или неоднозначные имена файлов, дубликаты, ссылки и специальные записи отклоняются до распаковки, а при неудачной замене сохраняется существующий навык.",
           "es": "La importación de habilidades (skills) es más estricta: los nombres de archivo inseguros o ambiguos, los duplicados, los enlaces y las entradas especiales se rechazan antes de extraer nada, y una sustitución fallida conserva tu habilidad existente.",
-          "zh": "技能导入校验更加严格：在解压前即拒绝不安全或存在歧义的文件名、重复项、链接和特殊条目；若替换失败，原有技能将被完好保留。"
+          "zh": "技能导入校验更加严格：在解压前即拒绝不安全或存在歧义的文件名、重复项、链接和特殊条目；若替换失败，原有技能将被完好保留。",
+          "ko": "스킬 가져오기가 더 엄격해졌습니다: 안전하지 않거나 모호한 파일 이름, 중복, 링크 및 특수 항목은 압축 해제 전에 거부되며, 교체에 실패해도 기존 스킬이 보존됩니다.",
+          "pt": "A importação de skills ficou mais rigorosa: nomes de arquivo inseguros ou ambíguos, duplicatas, links e entradas especiais são recusados antes de qualquer extração, e uma substituição malsucedida preserva sua skill existente.",
+          "pl": "Import umiejętności jest bardziej restrykcyjny: niebezpieczne lub niejednoznaczne nazwy plików, duplikaty, dowiązania i wpisy specjalne są odrzucane przed rozpakowaniem, a nieudane zastąpienie zachowuje dotychczasową umiejętność.",
+          "nl": "Skill-import is strenger: onveilige of dubbelzinnige bestandsnamen, duplicaten, koppelingen en speciale vermeldingen worden geweigerd voordat iets wordt uitgepakt, en bij een mislukte vervanging blijft je bestaande skill behouden."
         },
         {
           "kind": "security",
@@ -915,7 +1187,11 @@
           "ja": "Windows ではシークレットは Windows 資格情報マネージャーに保管されます。平文ファイル保存は明示的なテスト専用であり、暗黙的に置き換わることはありません。",
           "ru": "В Windows секреты хранятся в Диспетчере учётных данных Windows. Хранение в текстовом файле предназначено только для явных тестов и никогда не подменяет его незаметно.",
           "es": "En Windows, los secretos permanecen en el Administrador de credenciales de Windows. El almacenamiento en archivos de texto sin formato es solo para pruebas explícitas y nunca lo sustituye silenciosamente.",
-          "zh": "在 Windows 上，密钥始终保存在 Windows 凭据管理器中。明文文件存储仅供显式测试使用，绝不会静默替代凭据管理器。"
+          "zh": "在 Windows 上，密钥始终保存在 Windows 凭据管理器中。明文文件存储仅供显式测试使用，绝不会静默替代凭据管理器。",
+          "ko": "Windows에서 비밀 정보는 Windows 자격 증명 관리자에 유지됩니다. 일반 텍스트 파일 저장은 명시적 테스트 전용이며 이를 자동으로 대체하지 않습니다.",
+          "pt": "No Windows, os segredos permanecem no Gerenciador de Credenciais do Windows. O armazenamento em arquivo de texto simples destina-se apenas a testes explícitos e nunca o substitui silenciosamente.",
+          "pl": "W Windows sekrety pozostają w Menedżerze poświadczeń Windows. Zapis w pliku tekstowym służy wyłącznie do jawnych testów i nigdy nie zastępuje go po cichu.",
+          "nl": "Op Windows blijven geheimen in Windows Referentiebeheer. Opslag in platte tekst is uitsluitend voor expliciete tests en vervangt dit nooit stilzwijgend."
         },
         {
           "kind": "security",
@@ -927,7 +1203,11 @@
           "ja": "メタデータが想定されるインストーラーを正確なサイズとチェックサムで記述している場合にのみ、アップデートが提示されます。インストーラーはまだコード署名されていません。",
           "ru": "Обновления предлагаются только тогда, когда их метаданные точно описывают ожидаемый установщик с корректным размером и контрольной суммой. Установщики по-прежнему не имеют цифровой подписи.",
           "es": "Las actualizaciones solo se ofrecen cuando sus metadatos describen exactamente el instalador esperado con un tamaño y una suma de comprobación válidos. Los instaladores siguen sin firma de código.",
-          "zh": "仅当更新元数据准确描述预期安装程序且大小和校验和均有效时，才会提示更新。安装程序目前仍未进行代码签名。"
+          "zh": "仅当更新元数据准确描述预期安装程序且大小和校验和均有效时，才会提示更新。安装程序目前仍未进行代码签名。",
+          "ko": "메타데이터가 유효한 크기와 체크섬을 갖춘 예상 설치 프로그램과 정확히 일치할 때만 업데이트가 제공됩니다. 설치 프로그램은 여전히 코드 서명되지 않았습니다.",
+          "pt": "Atualizações só são oferecidas quando seus metadados descrevem exatamente o instalador esperado, com tamanho e soma de verificação válidos. Os instaladores ainda não possuem assinatura de código.",
+          "pl": "Aktualizacje są oferowane tylko wtedy, gdy ich metadane dokładnie opisują oczekiwany instalator z prawidłowym rozmiarem i sumą kontrolną. Instalatory nadal nie są podpisane cyfrowo.",
+          "nl": "Updates worden alleen aangeboden wanneer hun metadata exact het verwachte installatieprogramma met geldige grootte en controlesom beschrijven. De installatieprogramma's zijn nog steeds niet digitaal ondertekend."
         },
         {
           "kind": "changed",
@@ -939,7 +1219,11 @@
           "ja": "README、ガイド、SECURITY.md、およびインストーラーの注意事項において、インストーラーが未署名であること、エージェントコマンドがサンドボックスなしでユーザーのアカウント権限で実行されること、自動アップデートの仕組み、および脆弱性の非公開報告方法が明確に説明されるようになりました。内部的なリリース検証も強化されています。",
           "ru": "В README, Руководстве, SECURITY.md и уведомлении установщика теперь чётко указано, что установщики не подписаны, команды агента выполняются с правами вашей учётной записи без песочницы, как работают автоматические обновления и как приватно сообщить об уязвимости. Внутренние проверки релизов также стали строже.",
           "es": "El README, la Guía, SECURITY.md y el aviso del instalador indican ahora claramente que los instaladores no están firmados, que los comandos del agente se ejecutan con los permisos de tu cuenta sin entorno aislado, cómo funcionan las actualizaciones automáticas y cómo informar de una vulnerabilidad en privado. Internamente, las comprobaciones de lanzamiento son más estrictas.",
-          "zh": "README、指南、SECURITY.md 及安装程序提示现已明确说明安装程序未签名、代理命令在无沙箱环境下以当前账户权限运行、自动更新机制以及如何私下报告漏洞。幕后发布校验也已进一步收紧。"
+          "zh": "README、指南、SECURITY.md 及安装程序提示现已明确说明安装程序未签名、代理命令在无沙箱环境下以当前账户权限运行、自动更新机制以及如何私下报告漏洞。幕后发布校验也已进一步收紧。",
+          "ko": "README, 가이드, SECURITY.md 및 설치 프로그램 안내에 설치 프로그램이 미서명이라는 점, 에이전트 명령이 샌드박스 없이 사용자 계정 권한으로 실행된다는 점, 자동 업데이트 작동 방식 및 취약점 비공개 보고 방법이 명확히 명시되었습니다. 내부적으로 릴리스 검증도 강화되었습니다.",
+          "pt": "O README, o Guia, SECURITY.md e o aviso do instalador agora informam claramente que os instaladores não são assinados, que os comandos do agente rodam com os direitos da sua conta sem sandbox, como funcionam as atualizações automáticas e como relatar vulnerabilidades de forma privada. Nos bastidores, as verificações de lançamento ficaram mais rigorosas.",
+          "pl": "README, Przewodnik, SECURITY.md i komunikat instalatora jasno informują, że instalatory nie są podpisane, polecenia agenta działają z uprawnieniami Twojego konta bez piaskownicy, jak działają automatyczne aktualizacje oraz jak prywatnie zgłaszać podatności. Za kulisami kontrole wydań są surowsze.",
+          "nl": "De README, Gids, SECURITY.md en de installatiemelding vermelden nu duidelijk dat installatieprogramma's ongesigneerd zijn, dat agentopdrachten met de rechten van je account zonder sandbox draaien, hoe automatische updates werken en hoe je een kwetsbaarheid privé meldt. Achter de schermen zijn de releasecontroles strenger."
         }
       ]
     },
@@ -959,7 +1243,11 @@
           "ja": "起動中のアップデート確認間隔が 4 時間ごとから 1 時間ごとになり、スリープ復帰時にも確認するようになったため、再起動せずに新バージョンを確認できます。",
           "ru": "Freehand теперь проверяет обновления каждый час, пока открыт (ранее — раз в четыре часа), а также после выхода компьютера из сна, чтобы вы видели новые версии без перезапуска.",
           "es": "Freehand ahora comprueba si hay actualizaciones cada hora mientras está abierto (antes era cada cuatro horas) y al despertar el equipo de la suspensión, para que veas las nuevas versiones sin reiniciar.",
-          "zh": "Freehand 在打开期间现改为每小时检查一次更新（原为每四小时一次），并在电脑从休眠唤醒后进行检查，无需重启即可看到新版本。"
+          "zh": "Freehand 在打开期间现改为每小时检查一次更新（原为每四小时一次），并在电脑从休眠唤醒后进行检查，无需重启即可看到新版本。",
+          "ko": "Freehand가 열려 있는 동안 이제 매시간(기존 4시간마다) 및 컴퓨터가 절전 모드에서 깨어난 후 업데이트를 확인하므로 재시작 없이 새 버전을 확인할 수 있습니다.",
+          "pt": "O Freehand agora verifica atualizações a cada hora enquanto estiver aberto (antes era a cada quatro horas) e após o computador sair da suspensão, para que você veja novas versões sem reiniciar.",
+          "pl": "Freehand sprawdza teraz aktualizacje co godzinę, gdy jest otwarty (wcześniej co cztery godziny), oraz po wybudzeniu komputera ze snu, dzięki czemu nowe wersje pojawiają się bez restartu.",
+          "nl": "Freehand controleert nu elk uur op updates terwijl de app openstaat (voorheen elke vier uur) en na ontwaken uit de slaapstand, zodat nieuwe versies zonder herstart verschijnen."
         },
         {
           "kind": "changed",
@@ -971,7 +1259,11 @@
           "ja": "アップデートのビルドと公開処理に関する内部的な改善を行いました。アプリのその他の動作に変更はありません。",
           "ru": "Внутренние улучшения сборки и публикации обновлений; других изменений в работе приложения нет.",
           "es": "Mejoras internas en cómo se compilan y publican las actualizaciones; sin otros cambios en el funcionamiento de la aplicación.",
-          "zh": "优化了更新的构建与发布底层流程；应用其余功能无其他变更。"
+          "zh": "优化了更新的构建与发布底层流程；应用其余功能无其他变更。",
+          "ko": "업데이트 빌드 및 배포 방식의 내부 개선이 이루어졌으며, 앱의 다른 동작에는 변경이 없습니다.",
+          "pt": "Melhorias internas na forma como as atualizações são compiladas e publicadas; nenhuma outra alteração no funcionamento do aplicativo.",
+          "pl": "Wewnętrzne usprawnienia sposobu budowania i publikowania aktualizacji; brak innych zmian w działaniu aplikacji.",
+          "nl": "Verbeteringen achter de schermen in hoe updates worden gebouwd en gepubliceerd; geen andere wijzigingen in de werking van de app."
         }
       ]
     },
@@ -991,7 +1283,11 @@
           "ja": "設定 → 一般 → 起動：「Freehand を最大化して起動」および「Freehand を全画面表示で起動」（いずれもデフォルト無効）。両方有効な場合は全画面表示が優先され、一方を有効にすると他方は無効になります。",
           "ru": "Настройки → Общие → Запуск: «Запускать Freehand развёрнутым» и «Запускать Freehand в полноэкранном режиме» (обе опции отключены по умолчанию). Если включены обе, приоритет у полноэкранного режима; включение одной отключает другую.",
           "es": "Ajustes → General → Inicio: Iniciar Freehand maximizado e Iniciar Freehand en pantalla completa, ambos desactivados por defecto. Si ambos están activados, prevalece la pantalla completa; activar uno desactiva el otro.",
-          "zh": "设置 → 常规 → 启动：新增“最大化启动 Freehand”和“全屏启动 Freehand”，默认均关闭。若两者同时开启则全屏优先；开启其中一项会自动关闭另一项。"
+          "zh": "设置 → 常规 → 启动：新增“最大化启动 Freehand”和“全屏启动 Freehand”，默认均关闭。若两者同时开启则全屏优先；开启其中一项会自动关闭另一项。",
+          "ko": "설정 → 일반 → 시작: 최대화하여 Freehand 시작 및 전체 화면으로 Freehand 시작(둘 다 기본 꺼짐). 둘 다 켜져 있으면 전체 화면이 우선하며, 하나를 켜면 다른 하나가 꺼집니다.",
+          "pt": "Configurações → Geral → Inicialização: Iniciar Freehand maximizado e Iniciar Freehand em tela cheia, ambos desativados por padrão. Se ambos estiverem ligados, tela cheia prevalece; ativar um desativa o outro.",
+          "pl": "Ustawienia → Ogólne → Uruchamianie: Uruchamiaj Freehand zmaksymalizowany oraz Uruchamiaj Freehand na pełnym ekranie — obie opcje domyślnie wyłączone. Gdy obie są włączone, wygrywa pełny ekran; włączenie jednej wyłącza drugą.",
+          "nl": "Instellingen → Algemeen → Opstarten: Freehand gemaximaliseerd starten en Freehand op volledig scherm starten, beide standaard uit. Als beide aan staan, wint volledig scherm; één aanzetten schakelt de andere uit."
         },
         {
           "kind": "added",
@@ -1003,7 +1299,11 @@
           "ja": "アップデート後や「ヘルプ → 新着情報」から開くこの「新着情報」ウィンドウでは、移行元のバージョン以降の各リリースについて、オリジナル版 Freehand とこの Windows ビルドの変更点をまとめて確認できます。",
           "ru": "Новое окно «Что нового» (What's new), открывающееся после обновления и через «Справка → Что нового», показывает изменения оригинального Freehand и этой сборки для Windows для каждого выпуска с момента вашей предыдущей версии.",
           "es": "Esta ventana de Novedades (What's new), tras una actualización y desde Ayuda → Novedades, muestra los cambios del Freehand original y de esta compilación para Windows de cada versión posterior a la que tenías.",
-          "zh": "新增“新功能”（What's new）窗口，可在更新后或通过“帮助 → 新功能”打开，汇总展示自您先前版本以来每个版本中原始 Freehand 与此 Windows 构建的变更。"
+          "zh": "新增“新功能”（What's new）窗口，可在更新后或通过“帮助 → 新功能”打开，汇总展示自您先前版本以来每个版本中原始 Freehand 与此 Windows 构建的变更。",
+          "ko": "업데이트 후 및 도움말 → 새 소식에서 열리는 새 소식 창이 추가되어 이전 버전 이후 각 릴리스의 원본 FreeHand 및 이 Windows 빌드의 변경 사항을 보여줍니다.",
+          "pt": "Esta janela Novidades, após uma atualização e em Ajuda → Novidades, mostra as mudanças do FreeHand original e desta compilação para Windows em cada versão desde a anterior.",
+          "pl": "Nowe okno Co nowego, otwierane po aktualizacji oraz z Pomoc → Co nowego, prezentuje zmiany oryginalnego FreeHand i tej kompilacji Windows dla każdego wydania od poprzedniej wersji.",
+          "nl": "Dit venster Wat is nieuw, na een update en via Help → Wat is nieuw, toont de wijzigingen van het oorspronkelijke FreeHand en van deze Windows-build voor elke release sinds je vorige versie."
         },
         {
           "kind": "changed",
@@ -1015,7 +1315,11 @@
           "ja": "ウィンドウ位置の記憶精度が向上しました。全画面表示や最大化の後も元の位置に戻り、接続中のモニター上に留まります。",
           "ru": "Положение окна запоминается надёжнее: оно возвращается на прежнее место после полноэкранного режима или разворачивания и остаётся на подключённом экране.",
           "es": "La posición de la ventana se recuerda mejor: vuelve a su lugar tras salir de pantalla completa o maximizar, y permanece en una pantalla que siga conectada.",
-          "zh": "窗口位置记忆更加准确：退出全屏或最大化后会回到原位，并始终保持在当前仍连接的显示器范围内。"
+          "zh": "窗口位置记忆更加准确：退出全屏或最大化后会回到原位，并始终保持在当前仍连接的显示器范围内。",
+          "ko": "창 위치 기억이 개선되었습니다: 전체 화면이나 최대화 이후 이전 위치로 돌아오며, 연결이 유지된 모니터에 표시됩니다.",
+          "pt": "A posição da janela é lembrada com mais precisão: volta para onde estava após sair de tela cheia ou maximizado e permanece em uma tela ainda conectada.",
+          "pl": "Położenie okna jest lepiej zapamiętywane: po wyjściu z pełnego ekranu lub maksymalizacji wraca na poprzednie miejsce i pozostaje na podłączonym ekranie.",
+          "nl": "De vensterpositie wordt beter onthouden: het venster keert terug naar zijn vorige plek na volledig scherm of maximaliseren en blijft op een nog aangesloten beeldscherm."
         },
         {
           "kind": "changed",
@@ -1027,7 +1331,11 @@
           "ja": "英語およびヘブライ語の Freehand ガイドに、アップデート設定とウィンドウ、モデルピッカー、バージョン情報、起動オプション、新着情報の説明を追加しました。",
           "ru": "Руководство Freehand на английском и иврите теперь описывает настройки и окно обновлений, выбор модели, окно «О программе», параметры запуска и «Что нового».",
           "es": "La Guía de Freehand, en inglés y hebreo, cubre los ajustes y la ventana de actualización, el selector de modelos, Acerca de, las opciones de inicio y Novedades.",
-          "zh": "英语和希伯来语版 Freehand 指南现已涵盖更新设置与更新窗口、模型选择器、“关于”、启动选项以及“新功能”。"
+          "zh": "英语和希伯来语版 Freehand 指南现已涵盖更新设置与更新窗口、模型选择器、“关于”、启动选项以及“新功能”。",
+          "ko": "영어 및 히브리어 Freehand 가이드에 업데이트 설정 및 창, 모델 선택기, 정보, 시작 옵션 및 새 소식이 추가되었습니다.",
+          "pt": "O Guia do Freehand, em inglês e hebraico, aborda as configurações e a janela de atualização, o seletor de modelos, Sobre, as opções de inicialização e Novidades.",
+          "pl": "Przewodnik Freehand po angielsku i hebrajsku obejmuje ustawienia i okno aktualizacji, wybór modelu, okno O programie, opcje uruchamiania oraz Co nowego.",
+          "nl": "De Freehand-gids in het Engels en Hebreeuws behandelt de update-instellingen en het updatevenster, de modelkiezer, Over, de opstartopties en Wat is nieuw."
         }
       ]
     },
@@ -1047,7 +1355,11 @@
           "ja": "他のデスクトップアプリと同様の静かなアップデートに対応しました。起動時と 4 時間ごとの確認、バックグラウンドダウンロード、控えめな「再起動して更新」通知を備え、再起動または終了時にインストールされます。",
           "ru": "Тихие обновления, как в других настольных приложениях: проверка при запуске и каждые четыре часа, фоновая загрузка и компактное уведомление «Перезапустите для обновления». Установка выполняется при перезапуске или выходе.",
           "es": "Actualizaciones silenciosas como en otras aplicaciones de escritorio: comprobación al iniciar y cada cuatro horas, descarga en segundo plano y un pequeño aviso Reiniciar para actualizar. La actualización se instala al reiniciar o salir.",
-          "zh": "像其他桌面应用一样支持静默更新：启动时及每四小时检查一次、后台静默下载，并显示小巧的“重启以更新”提示，重启或退出时自动安装。"
+          "zh": "像其他桌面应用一样支持静默更新：启动时及每四小时检查一次、后台静默下载，并显示小巧的“重启以更新”提示，重启或退出时自动安装。",
+          "ko": "다른 데스크톱 앱처럼 조용한 업데이트를 지원합니다: 시작 시 및 4시간마다 확인, 백그라운드 다운로드, 작은 '재시작하여 업데이트' 알림. 재시작하거나 종료할 때 업데이트가 설치됩니다.",
+          "pt": "Atualizações silenciosas como em outros aplicativos de desktop: verificação na inicialização e a cada quatro horas, download em segundo plano e um aviso discreto Reiniciar para atualizar. A atualização é instalada ao reiniciar ou sair.",
+          "pl": "Ciche aktualizacje jak w innych aplikacjach desktopowych: sprawdzanie przy starcie i co cztery godziny, pobieranie w tle oraz dyskretne powiadomienie Uruchom ponownie, aby zaktualizować. Aktualizacja instaluje się przy restarcie lub zamknięciu.",
+          "nl": "Stille updates zoals bij andere desktopapps: controle bij opstarten en elke vier uur, download op de achtergrond en een subtiele melding Opnieuw opstarten om bij te werken. De update wordt geïnstalleerd bij herstarten of afsluiten."
         },
         {
           "kind": "added",
@@ -1059,7 +1371,11 @@
           "ja": "設定 → 一般 → アップデート：「アップデートを自動的に確認」および「バックグラウンドでアップデートを自動ダウンロード」（いずれもデフォルト有効）。",
           "ru": "Настройки → Общие → Обновления: «Автоматически проверять обновления» и «Автоматически загружать обновления в фоне» (обе опции включены по умолчанию).",
           "es": "Ajustes → General → Actualizaciones: Buscar actualizaciones automáticamente y Descargar actualizaciones automáticamente en segundo plano, ambas activadas por defecto.",
-          "zh": "设置 → 常规 → 更新：新增“自动检查更新”和“在后台自动下载更新”，默认均开启。"
+          "zh": "设置 → 常规 → 更新：新增“自动检查更新”和“在后台自动下载更新”，默认均开启。",
+          "ko": "설정 → 일반 → 업데이트: 자동으로 업데이트 확인 및 백그라운드에서 자동으로 업데이트 다운로드(둘 다 기본 켜짐).",
+          "pt": "Configurações → Geral → Atualizações: Verificar atualizações automaticamente e Baixar atualizações automaticamente em segundo plano, ambos ativados por padrão.",
+          "pl": "Ustawienia → Ogólne → Aktualizacje: Automatycznie sprawdzaj aktualizacje oraz Automatycznie pobieraj aktualizacje w tle — obie opcje domyślnie włączone.",
+          "nl": "Instellingen → Algemeen → Updates: Automatisch op updates controleren en Updates automatisch op de achtergrond downloaden, beide standaard aan."
         },
         {
           "kind": "added",
@@ -1071,7 +1387,11 @@
           "ja": "メッセージボックスの代わりに、テーマ対応（ヘブライ語では右から左のレイアウト）の専用アップデートウィンドウ（確認中、最新、利用可能、進行状況、準備完了、エラー）を追加しました。",
           "ru": "Отдельное оформленное окно обновлений (с поддержкой темы и направления справа налево для иврита) вместо системных диалогов: проверка, актуально, доступно, ход загрузки, готово и ошибки.",
           "es": "Una ventana de actualización diseñada (con tema y de derecha a izquierda en hebreo) en lugar de cuadros de mensaje: comprobando, actualizado, disponible, progreso, listo y errores.",
-          "zh": "采用全新设计的更新窗口（适配主题、希伯来语支持从右向左布局）替代系统弹窗，涵盖检查中、已是最新、有可用更新、进度、就绪及错误状态。"
+          "zh": "采用全新设计的更新窗口（适配主题、希伯来语支持从右向左布局）替代系统弹窗，涵盖检查中、已是最新、有可用更新、进度、就绪及错误状态。",
+          "ko": "메시지 상자 대신 전용 디자인의 업데이트 창(테마 적용, 히브리어 RTL)이 추가되었습니다: 확인 중, 최신 상태, 업데이트 가능, 진행률, 준비 완료 및 오류 표시.",
+          "pt": "Uma janela de atualização dedicada (com tema e RTL em hebraico) substitui caixas de mensagem: verificando, atualizado, disponível, progresso, pronto e erros.",
+          "pl": "Dedykowane okno aktualizacji (z motywem i RTL dla hebrajskiego) zastępuje systemowe komunikaty: sprawdzanie, aktualna wersja, dostępna aktualizacja, postęp, gotowość i błędy.",
+          "nl": "Een eigen updatevenster (met thema en RTL in het Hebreeuws) vervangt berichtvensters: controleren, up-to-date, beschikbaar, voortgang, gereed en fouten."
         },
         {
           "kind": "fixed",
@@ -1083,7 +1403,11 @@
           "ja": "ヘブライ語：モデルセレクターでモデルのアイコンと名前の間にスペースを保つようにしました。",
           "ru": "Иврит: в списке выбора моделей сохранён отступ между значком модели и её названием.",
           "es": "Hebreo: el selector de modelos mantiene un espacio entre el icono de un modelo y su nombre.",
-          "zh": "希伯来语：模型选择器在模型图标与名称之间保留了间距。"
+          "zh": "希伯来语：模型选择器在模型图标与名称之间保留了间距。",
+          "ko": "히브리어: 모델 선택기에서 모델 아이콘과 이름 사이에 간격이 유지됩니다.",
+          "pt": "Hebraico: o seletor de modelos mantém um espaço entre o ícone do modelo e seu nome.",
+          "pl": "Hebrajski: wybór modelu zachowuje odstęp między ikoną modelu a jego nazwą.",
+          "nl": "Hebreeuws: de modelkiezer behoudt een spatie tussen het pictogram en de naam van een model."
         },
         {
           "kind": "changed",
@@ -1095,7 +1419,11 @@
           "ja": "「バージョン情報」ウィンドウを広くし、「閉じる」ボタンをなくしました。Esc キーまたはタイトルバーから閉じられます。",
           "ru": "Окно «О программе» стало шире, без кнопки «Закрыть»; его можно закрыть клавишей Esc или через строку заголовка.",
           "es": "La ventana Acerca de es más ancha, sin botón Cerrar; se cierra con Esc y desde la barra de título.",
-          "zh": "“关于”窗口加宽并移除了“关闭”按钮；可通过 Esc 键或标题栏关闭。"
+          "zh": "“关于”窗口加宽并移除了“关闭”按钮；可通过 Esc 键或标题栏关闭。",
+          "ko": "정보(About) 창이 더 넓어지고 닫기 버튼이 제거되었습니다. Esc 및 제목 표시줄로 닫을 수 있습니다.",
+          "pt": "A janela Sobre ficou mais larga e sem botão Fechar; Esc e a barra de título a fecham.",
+          "pl": "Okno O programie jest szersze i nie ma przycisku Zamknij; zamyka się klawiszem Esc lub przyciskiem na pasku tytułu.",
+          "nl": "Over is breder en heeft geen knop Sluiten; Esc en de titelbalk sluiten het venster."
         }
       ]
     },
@@ -1115,7 +1443,11 @@
           "ja": "Freehand ガイド、バージョン情報、メインウィンドウが白いちらつきなしにテーマカラーで開くようになりました。",
           "ru": "Руководство Freehand, окно «О программе» и главное окно открываются в цвете выбранной темы без белой вспышки.",
           "es": "La Guía de Freehand, Acerca de y la ventana principal se abren con el color del tema, sin destello blanco.",
-          "zh": "Freehand 指南、“关于”及主窗口打开时直接以主题色呈现，不再出现白色闪烁。"
+          "zh": "Freehand 指南、“关于”及主窗口打开时直接以主题色呈现，不再出现白色闪烁。",
+          "ko": "Freehand 가이드, 정보 및 기본 창이 흰 화면 깜빡임 없이 테마 색상으로 열립니다.",
+          "pt": "O Guia do Freehand, Sobre e a janela principal abrem na cor do tema sem piscar em branco.",
+          "pl": "Przewodnik Freehand, okno O programie i główne okno otwierają się w kolorze motywu bez białego mignięcia.",
+          "nl": "De Freehand-gids, Over en het hoofdvenster openen in de themakleur zonder witte flits."
         },
         {
           "kind": "added",
@@ -1127,7 +1459,11 @@
           "ja": "ヘブライ語向けにインターフェース全体の右から左レイアウトを導入し、長い説明文を含むすべての文字列をヘブライ語化しました。",
           "ru": "Разметка справа налево для всего интерфейса на иврите и перевод на иврит всех строк, включая подробные пояснения.",
           "es": "Diseño de derecha a izquierda en hebreo para toda la interfaz, y hebreo para todas las cadenas, incluidas las explicaciones largas.",
-          "zh": "希伯来语界面全面支持从右向左布局，并为全部界面文本（包括长段说明）提供希伯来语翻译。"
+          "zh": "希伯来语界面全面支持从右向左布局，并为全部界面文本（包括长段说明）提供希伯来语翻译。",
+          "ko": "히브리어에서 전체 인터페이스에 오른쪽에서 왼쪽(RTL) 레이아웃이 적용되고, 긴 설명을 포함한 모든 문자열이 히브리어로 번역되었습니다.",
+          "pt": "Layout da direita para a esquerda (RTL) em hebraico para toda a interface e tradução para hebraico em todas as strings, incluindo explicações longas.",
+          "pl": "Układ od prawej do lewej (RTL) w języku hebrajskim dla całego interfejsu oraz tłumaczenie wszystkich tekstów na hebrajski, w tym długich opisów.",
+          "nl": "Rechts-naar-links-indeling (RTL) in het Hebreeuws voor de hele interface, en Hebreeuws voor elke tekst, inclusief lange uitleg."
         },
         {
           "kind": "added",
@@ -1139,7 +1475,11 @@
           "ja": "ADADP CAB アプリケーションの配色を採用した 2 つのテーマ（CAB Parchment と Omarchy (Tokyo Night)）を「設定 → 外観」に追加しました。",
           "ru": "Две темы в цветах приложения ADADP CAB — CAB Parchment и Omarchy (Tokyo Night) — в разделе «Настройки → Внешний вид».",
           "es": "Dos temas con los colores de la aplicación ADADP CAB: CAB Parchment y Omarchy (Tokyo Night), en Ajustes → Apariencia.",
-          "zh": "在“设置 → 外观”中新增两套采用 ADADP CAB 应用配色的主题：CAB Parchment 与 Omarchy (Tokyo Night)。"
+          "zh": "在“设置 → 外观”中新增两套采用 ADADP CAB 应用配色的主题：CAB Parchment 与 Omarchy (Tokyo Night)。",
+          "ko": "설정 → 모양에 ADADP CAB 애플리케이션 색상을 적용한 두 가지 테마(CAB Parchment 및 Omarchy (Tokyo Night))가 추가되었습니다.",
+          "pt": "Dois temas com as cores do aplicativo ADADP CAB: CAB Parchment e Omarchy (Tokyo Night), em Configurações → Aparência.",
+          "pl": "Dwa motywy w kolorach aplikacji ADADP CAB: CAB Parchment oraz Omarchy (Tokyo Night) w Ustawienia → Wygląd.",
+          "nl": "Twee thema's in de kleuren van de ADADP CAB-applicatie: CAB Parchment en Omarchy (Tokyo Night), onder Instellingen → Weergave."
         },
         {
           "kind": "added",
@@ -1151,7 +1491,11 @@
           "ja": "「バージョン情報」がガイドと同じデザインの独立したウィンドウになりました。",
           "ru": "«О программе» теперь открывается в отдельном окне, оформленном в стиле Руководства.",
           "es": "Acerca de tiene ahora su propia ventana, diseñada con el mismo estilo que la Guía.",
-          "zh": "“关于”改为独立窗口，采用与指南一致的界面设计。"
+          "zh": "“关于”改为独立窗口，采用与指南一致的界面设计。",
+          "ko": "정보(About)가 가이드와 동일한 디자인의 독립 창으로 변경되었습니다.",
+          "pt": "Sobre ganhou janela própria, desenhada no mesmo estilo do Guia.",
+          "pl": "O programie ma teraz własne okno zaprojektowane w stylu Przewodnika.",
+          "nl": "Over heeft een eigen venster, vormgegeven zoals de Gids."
         }
       ]
     },
@@ -1171,7 +1515,11 @@
           "ja": "Freehand v0.1.5 をベースとし、Windows パッチを移植しました。",
           "ru": "Основано на Freehand v0.1.5; патч для Windows портирован на эту версию.",
           "es": "Basado en Freehand v0.1.5; el parche de Windows se ha portado a esta versión.",
-          "zh": "基于 Freehand v0.1.5，已将 Windows 补丁移植至该版本。"
+          "zh": "基于 Freehand v0.1.5，已将 Windows 补丁移植至该版本。",
+          "ko": "FreeHand v0.1.5를 기반으로 하며 Windows 패치가 이에 맞춰 포팅되었습니다.",
+          "pt": "Baseado no FreeHand v0.1.5; o patch para Windows foi portado para ele.",
+          "pl": "Oparte na FreeHand v0.1.5; łatka Windows została na niego przeniesiona.",
+          "nl": "Gebaseerd op FreeHand v0.1.5; de Windows-patch is hiernaar geporteerd."
         }
       ]
     },
@@ -1191,7 +1539,11 @@
           "ja": "ACP：アップストリームの ACP テストを Windows で実行して発見された 3 件の不具合（読み取りを停止したクライアントがエージェントを開いたままにする問題を含む）を修正しました。",
           "ru": "ACP: исправлены три ошибки, выявленные при запуске upstream-тестов ACP в Windows, включая ситуацию, когда прекративший чтение клиент удерживал агента открытым.",
           "es": "ACP: corregidos tres errores encontrados al ejecutar las pruebas ACP de upstream en Windows, incluido un cliente que deja de leer manteniendo abierto al agente.",
-          "zh": "ACP：修复了在 Windows 上运行上游 ACP 测试时发现的三个问题，包括客户端停止读取后导致代理保持打开状态的问题。"
+          "zh": "ACP：修复了在 Windows 上运行上游 ACP 测试时发现的三个问题，包括客户端停止读取后导致代理保持打开状态的问题。",
+          "ko": "ACP: 업스트림 ACP 테스트를 Windows에서 실행해 발견한 세 가지 버그(읽기를 중단한 클라이언트가 에이전트를 열린 상태로 붙잡는 문제 포함)를 수정했습니다.",
+          "pt": "ACP: três bugs encontrados ao executar os testes ACP do upstream no Windows, incluindo um cliente que para de ler mantendo o agente aberto.",
+          "pl": "ACP: naprawiono trzy błędy wykryte przez testy ACP z upstream na Windows, w tym blokowanie agenta przez klienta, który przestał czytać.",
+          "nl": "ACP: drie bugs opgelost die werden gevonden door upstream ACP-tests op Windows uit te voeren, waaronder een client die stopt met lezen en de agent openhoudt."
         }
       ]
     },
@@ -1211,7 +1563,11 @@
           "ja": "ACP が Windows で動作するようになりました。",
           "ru": "ACP работает в Windows.",
           "es": "ACP funciona en Windows.",
-          "zh": "ACP 现已支持在 Windows 上运行。"
+          "zh": "ACP 现已支持在 Windows 上运行。",
+          "ko": "Windows에서 ACP가 작동합니다.",
+          "pt": "O ACP funciona no Windows.",
+          "pl": "ACP działa w systemie Windows.",
+          "nl": "ACP werkt op Windows."
         },
         {
           "kind": "added",
@@ -1223,7 +1579,11 @@
           "ja": "ヘブライ語対応を拡充しました：メニュー、トレイ、ダイアログ、およびヘブライ語ガイドを追加しています。",
           "ru": "Перевод на иврит стал полнее: меню, значок в трее, диалоговые окна и руководство на иврите.",
           "es": "El hebreo está más completo: los menús, la bandeja del sistema, los cuadros de diálogo y una Guía en hebreo.",
-          "zh": "希伯来语本地化更加完善，涵盖菜单、系统托盘、对话框及希伯来语指南。"
+          "zh": "希伯来语本地化更加完善，涵盖菜单、系统托盘、对话框及希伯来语指南。",
+          "ko": "히브리어 지원이 더욱 완성되었습니다: 메뉴, 트레이, 대화 상자 및 히브리어 가이드.",
+          "pt": "O hebraico está mais completo: menus, bandeja, diálogos e um Guia em hebraico.",
+          "pl": "Język hebrajski jest pełniejszy: menu, zasobnik, okna dialogowe oraz hebrajski Przewodnik.",
+          "nl": "Hebreeuws is completer: de menu's, het systeemvak, de dialoogvensters en een Hebreeuwse Gids."
         }
       ]
     },
@@ -1243,7 +1603,11 @@
           "ja": "Freehand v0.1.4 をベースとし、Windows パッチを移植しました。",
           "ru": "Основано на Freehand v0.1.4; патч для Windows портирован на эту версию.",
           "es": "Basado en Freehand v0.1.4; el parche de Windows se ha portado a esta versión.",
-          "zh": "基于 Freehand v0.1.4，已将 Windows 补丁移植至该版本。"
+          "zh": "基于 Freehand v0.1.4，已将 Windows 补丁移植至该版本。",
+          "ko": "FreeHand v0.1.4를 기반으로 하며 Windows 패치가 이에 맞춰 포팅되었습니다.",
+          "pt": "Baseado no FreeHand v0.1.4; o patch para Windows foi portado para ele.",
+          "pl": "Oparte na FreeHand v0.1.4; łatka Windows została na niego przeniesiona.",
+          "nl": "Gebaseerd op FreeHand v0.1.4; de Windows-patch is hiernaar geporteerd."
         }
       ]
     },
@@ -1263,7 +1627,11 @@
           "ja": "ヘルプ → Freehand マニュアル（F1）：オフラインで閲覧できる独立ウィンドウのガイドを追加しました。",
           "ru": "Справка → Руководство Freehand (F1): руководство в отдельном окне, доступное офлайн.",
           "es": "Ayuda → Manual de Freehand (F1): la Guía en su propia ventana, sin conexión.",
-          "zh": "帮助 → Freehand 手册（F1）：在独立窗口中离线查看指南。"
+          "zh": "帮助 → Freehand 手册（F1）：在独立窗口中离线查看指南。",
+          "ko": "도움말 → Freehand 매뉴얼(F1): 오프라인 독립 창에서 가이드를 엽니다.",
+          "pt": "Ajuda → Manual do Freehand (F1): o Guia em sua própria janela, offline.",
+          "pl": "Pomoc → Podręcznik Freehand (F1): Przewodnik w osobnym oknie, w trybie offline.",
+          "nl": "Help → Freehand-handleiding (F1): de Gids in een eigen venster, offline."
         },
         {
           "kind": "added",
@@ -1275,7 +1643,11 @@
           "ja": "「設定 → 外観 → 言語」にヘブライ語を追加しました。",
           "ru": "Иврит добавлен в раздел «Настройки → Внешний вид → Язык».",
           "es": "Hebreo disponible en Ajustes → Apariencia → Idioma.",
-          "zh": "在“设置 → 外观 → 语言”中新增希伯来语。"
+          "zh": "在“设置 → 外观 → 语言”中新增希伯来语。",
+          "ko": "설정 → 모양 → 언어에 히브리어가 추가되었습니다.",
+          "pt": "Hebraico em Configurações → Aparência → Idioma.",
+          "pl": "Język hebrajski w Ustawienia → Wygląd → Język.",
+          "nl": "Hebreeuws onder Instellingen → Weergave → Taal."
         }
       ]
     },
@@ -1295,7 +1667,11 @@
           "ja": "「設定 → スキル → インポート…」で .zip ファイルをテキストとして読み込まず、スキルインストーラーに渡すように修正しました。",
           "ru": "«Настройки → Навыки → Импорт…» больше не загружает файл .zip как текст, а передаёт его установщику навыков.",
           "es": "Ajustes → Habilidades → Importar… ya no carga un archivo .zip como texto; lo envía al instalador de habilidades.",
-          "zh": "“设置 → 技能 → 导入…”不再将 .zip 文件当作文本加载，而是交由技能安装程序处理。"
+          "zh": "“设置 → 技能 → 导入…”不再将 .zip 文件当作文本加载，而是交由技能安装程序处理。",
+          "ko": "설정 → 스킬 → 가져오기…가 더 이상 .zip 파일을 텍스트로 불러오지 않고 스킬 설치 프로그램으로 전달합니다.",
+          "pt": "Configurações → Skills → Importar… não carrega mais um .zip como texto; ele abre o instalador de skills.",
+          "pl": "Ustawienia → Umiejętności → Importuj… nie wczytuje już pliku .zip jako tekstu, lecz przekazuje go do instalatora umiejętności.",
+          "nl": "Instellingen → Skills → Importeren… laadt een .zip niet langer als tekst; deze gaat nu naar de skill-installer."
         }
       ]
     },
@@ -1315,7 +1691,11 @@
           "ja": "閉じた際のトレイ最小化、「ヘルプ → バージョン情報」、「設定 → GitHub」、レジストリやリポジトリからの MCP サーバー追加、およびスキルのインストールに対応しました。",
           "ru": "Сворачивание в трей при закрытии, «Справка → О программе», «Настройки → GitHub», добавление MCP-серверов из реестра или репозитория и установка навыков.",
           "es": "Minimizar a la bandeja al cerrar, Ayuda → Acerca de, Ajustes → GitHub, servidores MCP desde el registro o un repositorio e instalación de habilidades.",
-          "zh": "新增关闭时最小化到系统托盘、“帮助 → 关于”、“设置 → GitHub”、从注册表或代码仓库添加 MCP 服务器以及技能安装功能。"
+          "zh": "新增关闭时最小化到系统托盘、“帮助 → 关于”、“设置 → GitHub”、从注册表或代码仓库添加 MCP 服务器以及技能安装功能。",
+          "ko": "닫을 때 트레이로 최소화, 도움말 → 정보, 설정 → GitHub, 레지스트리 또는 저장소에서 MCP 서버 추가 및 스킬 설치 기능이 추가되었습니다.",
+          "pt": "Minimizar para a bandeja ao fechar, Ajuda → Sobre, Configurações → GitHub, servidores MCP pelo registro ou repositório e instalação de skills.",
+          "pl": "Minimalizowanie do zasobnika przy zamknięciu, Pomoc → O programie, Ustawienia → GitHub, serwery MCP z rejestru lub repozytorium oraz instalowanie umiejętności.",
+          "nl": "Minimaliseren naar systeemvak bij sluiten, Help → Over, Instellingen → GitHub, MCP-servers uit het register of een repository en skills installeren."
         },
         {
           "kind": "fixed",
@@ -1327,7 +1707,11 @@
           "ja": "起動時のコンソールウィンドウのちらつきを解消し、モデルピッカーでの重複表示を修正しました。ダークテーマでのドロップダウンの視認性も改善しています。",
           "ru": "При запуске больше не мелькает окно консоли; в списке выбора моделей исчезли дубликаты; выпадающие списки хорошо читаются в тёмной теме.",
           "es": "Ya no parpadea ninguna ventana de consola al iniciar; el selector de modelos ya no lista modelos duplicados; los desplegables son legibles en el tema oscuro.",
-          "zh": "启动时不再闪现控制台窗口；模型选择器不再重复列出模型；深色主题下的下拉菜单清晰可读。"
+          "zh": "启动时不再闪现控制台窗口；模型选择器不再重复列出模型；深色主题下的下拉菜单清晰可读。",
+          "ko": "시작 시 콘솔 창이 깜빡이지 않고, 모델 선택기에서 모델이 중복 나열되지 않으며, 다크 테마에서 드롭다운이 선명하게 표시됩니다.",
+          "pt": "Nenhuma janela de console pisca na inicialização; o seletor de modelos não lista mais modelos duplicados; menus suspensos ficam legíveis no tema escuro.",
+          "pl": "Koniec z mignięciem okna konsoli przy starcie; wybór modelu nie dubluje już pozycji; listy rozwijane są czytelne w ciemnym motywie.",
+          "nl": "Geen consolevenster flitst meer bij opstarten; de modelkiezer vermeldt modellen niet meer dubbel; uitklapmenu's zijn goed leesbaar in het donkere thema."
         }
       ]
     },
@@ -1347,7 +1731,11 @@
           "ja": "WSL なしで動作する Freehand 初のネイティブ Windows ビルド（CLI、バックグラウンドサーバー、デスクトップアプリ）。",
           "ru": "Первая нативная сборка Freehand для Windows: CLI, фоновый сервер и настольное приложение без WSL.",
           "es": "La primera compilación nativa de Freehand para Windows: la CLI, el servidor en segundo plano y la aplicación de escritorio, sin WSL.",
-          "zh": "Freehand 首个原生 Windows 构建版本：包含 CLI、后台服务和桌面应用，无需 WSL。"
+          "zh": "Freehand 首个原生 Windows 构建版本：包含 CLI、后台服务和桌面应用，无需 WSL。",
+          "ko": "FreeHand의 첫 번째 네이티브 Windows 빌드: WSL 없이 CLI, 백그라운드 서버 및 데스크톱 앱을 지원합니다.",
+          "pt": "A primeira compilação nativa do FreeHand para Windows: CLI, servidor em segundo plano e aplicativo de desktop, sem WSL.",
+          "pl": "Pierwsza natywna kompilacja FreeHand dla Windows: CLI, serwer w tle oraz aplikacja desktopowa bez WSL.",
+          "nl": "De eerste native Windows-build van FreeHand: de CLI, achtergrondserver en desktopapp, zonder WSL."
         }
       ]
     }
