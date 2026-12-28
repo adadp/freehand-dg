@@ -20,6 +20,7 @@ function tables() {
     NodeFilter: {}, requestAnimationFrame: () => {}, console };
   ctx.window = ctx;
   vm.createContext(ctx);
+  vm.runInContext(read(WEB, "locale-registry.js"), ctx);
   vm.runInContext(read(WEB, "i18n-he.js"), ctx);
   vm.runInContext(read(WEB, "i18n.js"), ctx);
   return ctx.freehandI18n;
@@ -48,7 +49,7 @@ function webStrings() {
   const ui = (s) => /^[A-Z“"(]/.test(s) && /[a-z]{2}/.test(s) && !/[{}<>=;]|^[A-Z_][A-Z0-9_]+$|^M[\d.]/.test(s);
   const prose = (s) => ui(s) && /\s/.test(s) && !/=>|\bfunction\b|\\n/.test(s);
   const found = new Map();
-  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && !["i18n.js", "i18n-he.js", "file-icons.js"].includes(n))) {
+  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && !["i18n.js", "i18n-he.js", "i18n-pilot.js", "file-icons.js"].includes(n))) {
     const text = read(WEB, file);
     const at = (i) => `${file}:${text.slice(0, i).split("\n").length}`;
     for (const re of contexts) {
@@ -111,7 +112,7 @@ test("every English string of the desktop shell has Hebrew (menus, tray, dialogs
   const ctxs = [new RegExp(String.raw`\bt\(\s*` + S, "g"), new RegExp(String.raw`\brole\(\s*"\w+"\s*,\s*` + S, "g"),
     new RegExp(String.raw`\b(?:message|detail|title|label|body|checkboxLabel)\s*:\s*` + S, "g"),
     new RegExp(String.raw`new Error\(\s*` + S, "g")];
-  const files = ["main.js", ...fs.readdirSync(path.join(DESK, "windows")).filter((f) => f.endsWith(".js") && f !== "language.js")
+  const files = ["main.js", ...fs.readdirSync(path.join(DESK, "windows")).filter((f) => f.endsWith(".js") && f !== "language.js" && f !== "locale-pilot.js")
     .map((f) => `windows/${f}`), ...fs.readdirSync(DESK).filter((f) => /^(updates|recovery|notice|development)[\w-]*\.js$/.test(f))];
   let total = 0;
   const missing = [];

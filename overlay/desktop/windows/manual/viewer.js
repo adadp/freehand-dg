@@ -8,11 +8,8 @@
   const tocList = document.getElementById("toc-list");
   const lib = window.manualLib;
   let payload = null;
-  // the viewer's own few words, in the manual's language
-  const WORDS = { he: { contents: "תוכן העניינים", loading: "טוען את המדריך…", diagram: "לא ניתן היה לצייר את התרשים הזה.",
-    missing: "קובץ המדריך חסר בהתקנה הזאת. התקינו מחדש את Freehand DG, או קראו את docs/FREEHAND-MANUAL.he.md במאגר.",
-    failed: "לא ניתן היה לפתוח את המדריך: ", title: "המדריך של Freehand DG" } };
-  const word = (key, english) => (payload && payload.rtl && WORDS.he[key]) || english;
+  // Viewer labels come from the actual document locale, not the requested locale.
+  const word = (key, english) => payload?.words?.[key] || english;
   let sources = [];                                  // the Mermaid text of each diagram, to draw it again after a theme change
   let drawing = 0;
 
@@ -70,6 +67,13 @@
 
   async function render() {
     const raw = payload.markdown;
+    document.documentElement.lang = payload.lang;
+    for (const node of [doc, document.getElementById("toc")]) node.dir = payload.rtl ? "rtl" : "ltr";
+    document.documentElement.dataset.dir = payload.rtl ? "rtl" : "ltr";
+    document.documentElement.dir = payload.rtl ? "rtl" : "ltr";
+    const tocTitle = word("contents", "Contents");
+    document.querySelector(".toc-title").textContent = tocTitle;
+    document.getElementById("toc").setAttribute("aria-label", tocTitle);
     if (raw === null) {
       const missing = document.createElement("p");
       missing.className = "status";
@@ -78,14 +82,17 @@
       doc.replaceChildren(missing);
       return;
     }
-    // the Hebrew manual reads right to left in this window only; code and diagrams stay left to right (viewer.css)
-    document.documentElement.lang = payload.rtl ? "he" : "en";
-    for (const node of [doc, document.getElementById("toc")]) node.dir = payload.rtl ? "rtl" : "ltr";
-    document.documentElement.dataset.dir = payload.rtl ? "rtl" : "ltr";
-    document.documentElement.dir = payload.rtl ? "rtl" : "ltr";
-    document.querySelector(".toc-title").textContent = word("contents", "Contents");
     marked.setOptions({ async: false, breaks: false, gfm: true });
     doc.innerHTML = sanitize(marked.parse(raw.replace(/^[\u200B\u200C\u200D\u200E\u200F\uFEFF]/, "")));
+    if (payload.fallback) {
+      const notice = document.createElement("p");
+      notice.className = "status manual-fallback";
+      notice.lang = payload.requestedLang;
+      notice.dir = payload.requestedDir;
+      notice.setAttribute("role", "status");
+      notice.textContent = payload.fallback;
+      doc.prepend(notice);
+    }
     const next = lib.slugger();
     for (const heading of doc.querySelectorAll("h1, h2, h3, h4, h5, h6")) heading.id = next(heading.textContent);
     sources = [];

@@ -4,11 +4,15 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const { resolveTheme, themeQuery } = require("./themes");
+const { resolveTheme } = require("./themes");
+const locales = require("./locales");
+const WORDS = require("./manual/words");
 
 const MANUAL_DIR = path.join(__dirname, "manual");
 const MANUAL_FILE = path.join(MANUAL_DIR, "FREEHAND-MANUAL.md");
-const MANUAL_FILE_HE = path.join(MANUAL_DIR, "FREEHAND-MANUAL.he.md");   // used when the page is in Hebrew
+const manualFileName = (id) => id === "en" ? "FREEHAND-MANUAL.md" : `FREEHAND-MANUAL.${id}.md`;
+const MANUAL_FILE_HE = path.join(MANUAL_DIR, manualFileName("he"));
+const manualPath = (locale) => path.join(MANUAL_DIR, manualFileName(locale.id));
 
 // Only web pages and mail links leave the viewer, and they open in the default browser, never in the viewer.
 function externalUrl(value) {
@@ -22,15 +26,16 @@ function externalUrl(value) {
 // (light, dark, cab-parchment, omarchy); otherwise ("system") the operating system decides.
 function manualPayload(readFile, theme, systemDark, language = "en") {
   const look = resolveTheme(theme, systemDark);
-  let markdown = null, shown = "en";
-  if (language === "he") {                           // the Hebrew manual, or the English one when it is missing
-    try { markdown = readFile(MANUAL_FILE_HE, "utf8"); shown = "he"; } catch (error) { markdown = null; }
-  }
-  if (markdown === null) {
-    try { markdown = readFile(MANUAL_FILE, "utf8"); } catch (error) { markdown = null; }
+  const requested = locales.resolve(language);
+  let shown = requested, markdown = null;
+  try { markdown = readFile(manualPath(requested), "utf8"); } catch { /* try English below */ }
+  if (markdown === null && requested.id !== "en") {
+    shown = locales.resolve("en");
+    try { markdown = readFile(MANUAL_FILE, "utf8"); } catch { shown = requested; }
   }
   return { markdown, theme: look.base, palette: look.palette, followSystem: look.followSystem,
-    lang: language === "he" ? "he" : "en", rtl: shown === "he" };
+    lang: shown.tag, rtl: shown.dir === "rtl", requestedLang: requested.tag, requestedDir: requested.dir,
+    words: WORDS[shown.id], fallback: shown.id === requested.id ? "" : WORDS[requested.id].fallback };
 }
 
 // Creates the handlers once; open() shows the manual, or brings the open one to the front.
@@ -58,9 +63,10 @@ function createManual({ BrowserWindow, ipcMain, shell, nativeTheme, getParent, p
       }
       // the theme is known before the window is made: it opens in its colours, shown once its first frame is drawn
       const look = resolveTheme(await pageTheme(), Boolean(nativeTheme?.shouldUseDarkColors));
-      const hebrew = language() === "he";
+      const requested = locales.resolve(language());
+      const shownLocale = fs.existsSync(manualPath(requested)) ? requested : locales.resolve("en");
       window = new BrowserWindow({
-        width: 1040, height: 780, minWidth: 520, minHeight: 420, title: hebrew ? "המדריך של Freehand DG" : "Freehand DG Manual", icon,
+        width: 1040, height: 780, minWidth: 520, minHeight: 420, title: WORDS[shownLocale.id].title, icon,
         autoHideMenuBar: true, backgroundColor: look.background, show: false,
         webPreferences: { preload: path.join(MANUAL_DIR, "preload.js"), contextIsolation: true, sandbox: true,
           nodeIntegration: false, spellcheck: false },
@@ -78,9 +84,9 @@ function createManual({ BrowserWindow, ipcMain, shell, nativeTheme, getParent, p
       window.on("closed", () => { window = null; });
       const shown = window;
       shown.once("ready-to-show", () => { if (!shown.isDestroyed()) shown.show(); });
-      // the Hebrew manual when there is one: the direction follows the file that will be shown
-      const rtl = hebrew && fs.existsSync(MANUAL_FILE_HE);
-      await shown.loadFile(path.join(MANUAL_DIR, "viewer.html"), { query: themeQuery(look, rtl ? "he" : "en") });
+      // Direction and language follow the actual document rather than the requested locale.
+      await shown.loadFile(path.join(MANUAL_DIR, "viewer.html"), { query: { theme: look.base, palette: look.palette,
+        lang: shownLocale.tag, dir: shownLocale.dir } });
       if (!shown.isDestroyed() && !shown.isVisible()) shown.show();
       return shown;
     },
@@ -88,4 +94,4 @@ function createManual({ BrowserWindow, ipcMain, shell, nativeTheme, getParent, p
   };
 }
 
-module.exports = { createManual, externalUrl, manualPayload, MANUAL_FILE, MANUAL_FILE_HE, MANUAL_DIR };
+module.exports = { createManual, externalUrl, manualPayload, MANUAL_FILE, MANUAL_FILE_HE, MANUAL_DIR, manualFileName };

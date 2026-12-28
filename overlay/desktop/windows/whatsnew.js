@@ -7,13 +7,14 @@
 //
 // Each release lists two sections: what the original FreeHand (microsoft/FreeHand) changed, shown with the first
 // release based on a new upstream version, and what this Windows build changed. Both come from whatsnew/releases.json of
-// this repository, copied into the app at build time (scripts/Build-FreehandWindows.ps1), in English and Hebrew;
+// this repository, copied into the app at build time (scripts/Build-FreehandWindows.ps1), in the supported languages;
 // scripts/check-whatsnew.js checks it against CHANGELOG.md.
 // Copyright (c) 2026 ADADP AI LTD, MIT License.
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const { t } = require("./language");
+const { t, nativeLocale } = require("./language");
+const locales = require("./locales");
 const { resolveTheme, themeQuery } = require("./themes");
 
 const WHATSNEW_DIR = path.join(__dirname, "whatsnew");
@@ -94,12 +95,17 @@ function releasesSince(data, from, current) {
 function whatsNewWords(language) {
   const words = {};
   for (const [key, text] of Object.entries(WORDS)) words[key] = t(text, language);
-  return { ...words, lang: language === "he" ? "he" : "en", dir: language === "he" ? "rtl" : "ltr" };
+  return { ...words, lang: nativeLocale(language).tag, dir: nativeLocale(language).dir };
 }
 
 // the data in one language, as the page draws it
 function viewFor(data, { language = "en", current, mode = "since", from = null }) {
-  const pick = (item) => ({ kind: item.kind, text: String((language === "he" ? item.he : item.en) || item.en || "") });
+  const locale = locales.resolve(language);
+  const pick = (item) => {
+    const translated = typeof item[locale.id] === "string" && item[locale.id].trim();
+    const text = translated ? item[locale.id] : String(item.en || "");
+    return { kind: item.kind, text, ...(locale.id !== "en" && !translated ? { lang: "en" } : {}) };
+  };
   const list = mode === "all" ? data.releases.filter((r) => compareVersions(r.version, current) <= 0) : releasesSince(data, from, current);
   return {
     current, mode,

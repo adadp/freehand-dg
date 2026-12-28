@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 ADADP AI LTD
+# SPDX-License-Identifier: MIT
 """Desktop/web delivery guard adapter. Not used by ordinary Agent.submit or the CLI."""
 from __future__ import annotations
 

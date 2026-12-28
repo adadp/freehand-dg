@@ -12,23 +12,32 @@ const { createHash } = require("node:crypto");
 // ownership-aware uninstall cleanup only after successful file removal.
 const edits = [
   ["assistedInstaller.nsh", "8aa1230e9717b428664d613fcc5c6a060883410b34cb7853b517fe11b4ee0a76",
-    "    Function instFilesPre\n      ${StrContains} $0 \"${APP_FILENAME}\" $INSTDIR\n      ${If} $0 == \"\"\n        StrCpy $INSTDIR \"$INSTDIR\\${APP_FILENAME}\"\n      ${endIf}\n    FunctionEnd",
-    "    Function instFilesPre\n      ${StrContains} $0 \"${APP_FILENAME}\" $INSTDIR\n      ${If} $0 == \"\"\n        # A fresh install defaults to ...\\Adadp\\Freehand-DG (installer-dg.nsh customInit); keep that folder as chosen.\n        Push $1\n        Push $2\n        StrLen $1 \"\\Adadp\\Freehand-DG\"\n        StrCpy $2 \"$INSTDIR\" \"\" -$1\n        ${If} $2 != \"\\Adadp\\Freehand-DG\"\n          StrCpy $INSTDIR \"$INSTDIR\\${APP_FILENAME}\"\n        ${endIf}\n        Pop $2\n        Pop $1\n      ${endIf}\n    FunctionEnd", "079106345b399dcfc181350ae95d0a9ad46ec1923eeadd51044034839af87701"],
+    "    !include StrContains.nsh\n\n    !insertmacro skipPageIfUpdated\n    !insertmacro MUI_PAGE_DIRECTORY\n\n    # pageDirectory leave doesn't work (it seems because $INSTDIR is set after custom leave function)\n    # so, we use instfiles pre\n    !define MUI_PAGE_CUSTOMFUNCTION_PRE instFilesPre\n\n    # sanitize the MUI_PAGE_DIRECTORY result to make sure it has a application name sub-folder\n    Function instFilesPre\n      ${StrContains} $0 \"${APP_FILENAME}\" $INSTDIR\n      ${If} $0 == \"\"\n        StrCpy $INSTDIR \"$INSTDIR\\${APP_FILENAME}\"\n      ${endIf}\n    FunctionEnd",
+    "    !insertmacro skipPageIfUpdated\n    !insertmacro MUI_PAGE_DIRECTORY\n\n    # pageDirectory leave doesn't work (it seems because $INSTDIR is set after custom leave function)\n    # so, we use instfiles pre\n    !define MUI_PAGE_CUSTOMFUNCTION_PRE instFilesPre\n\n    # sanitize the MUI_PAGE_DIRECTORY result to make sure it has a application name sub-folder\n    Function instFilesPre\n      # Respect the precise destination shown to the user. DGShortcutPreflight validates ownership.\n    FunctionEnd", "3246681dce41d0bb5d1b1b25d85c92b5b038580d5c3facec371f017a3d273674"],
   ["installSection.nsh", "74c4dbb4163cdd90ca4850b75d304e916235c882d6af7b5cdad63bffbc977072",
-    "!insertmacro setLinkVars", "!insertmacro setLinkVars\n!insertmacro DGShortcutPreflight", "81284849bc8561334c1bbbeb4fca895606be0a404b1863acc176b993dd108657"],
+    ["!insertmacro setLinkVars", "!insertmacro uninstallOldVersion SHELL_CONTEXT\n!insertmacro handleUninstallResult SHELL_CONTEXT"],
+    ["!insertmacro setLinkVars\n!insertmacro DGShortcutPreflight", "${If} $DGStaleRegistration == 0\n  !insertmacro uninstallOldVersion SHELL_CONTEXT\n  !insertmacro handleUninstallResult SHELL_CONTEXT\n${EndIf}"], "ec70751d79581a8783d8b8f7ce271a46c15d5802ce57b6316c4bee647a958097"],
+  ["multiUser.nsh", "9aca256695c289ec8a875143101fae8c6236bc8c6a7cf369bbe8b4986e09c9cb",
+    "    ReadRegStr $perUserInstallationFolder HKCU \"${INSTALL_REGISTRY_KEY}\" InstallLocation",
+    "    ReadRegStr $perUserInstallationFolder HKCU \"${INSTALL_REGISTRY_KEY}\" InstallLocation\n    !ifndef BUILD_UNINSTALLER\n      !insertmacro DGCheckKnownOrphan $DGStaleRegistration\n      ${If} $DGStaleRegistration == 1\n        StrCpy $perUserInstallationFolder \"\"\n      ${EndIf}\n    !endif", "d65abb0daced157acfc2ee0b14251c397c4e99e403bc5850140e0ac3856d80f8"],
   ["include/installUtil.nsh", "97bd546b5cd2aaf16b77bc9e2be8a18962dd74ab5c4d23b35b163ca89bf4dd2a",
     "  !ifdef allowToChangeInstallationDirectory\n    ${ifNot} ${isUpdated}\n      StrCpy $isTryToKeepShortcuts \"false\"\n    ${endIf}\n  !endif\n", "", "26e67c4bec940a61a579d069fd67988af68716b369956947858c365cfee85bb4"],
   ["uninstaller.nsh", "9ee2dac4593478083e8aa6f8487287ce9401006ccd50ecc538871d133ea4a42c",
-    "  ${ifNot} ${isKeepShortcuts}\n    WinShell::UninstAppUserModelId", "  ${ifNot} ${isKeepShortcuts}\n    !insertmacro DGRemoveShortcuts\n    WinShell::UninstAppUserModelId", "93020b33e7fdea5946ba3702f7ee44171fb5a002cbbbdd9fe373e159cceb6227"],
+    ["    call un.checkAppRunning\n  ${else}", "    ${IfNot} ${Silent}\n      call un.checkAppRunning\n    ${endIf}", "    RMDir /r $INSTDIR\n  !endif", "  ${ifNot} ${isKeepShortcuts}\n    WinShell::UninstAppUserModelId"],
+    ["    !ifdef ONE_CLICK\n      call un.checkAppRunning\n    !endif\n  ${else}", "    # Check after initMultiUser has selected the actual registered location, including silent uninstall.\n    call un.checkAppRunning", "    ClearErrors\n    RMDir /r $INSTDIR\n    ${If} ${Errors}\n      DetailPrint \"Freehand DG could not remove all installation files; registration retained.\"\n      SetErrorLevel 2\n      Quit\n    ${EndIf}\n  !endif", "  ${ifNot} ${isKeepShortcuts}\n    !insertmacro DGRemoveShortcuts\n    WinShell::UninstAppUserModelId"], "703743c8da8cf3eec1bd477a3e99a81bb4183ca75ab0761be3b22f65d1d05465"],
 ];
 const hash = b => createHash("sha256").update(b).digest("hex");
 function transform(bytes, edit) {
   const [name, expected, from, to, patched] = edit;
   if (hash(bytes) === patched) return bytes;
   if (hash(bytes) !== expected) throw new Error("Pinned NSIS template changed: " + name);
-  const s = bytes.toString("utf8");
-  if (s.split(from).length !== 2) throw new Error("Unexpected NSIS template shape: " + name);
-  const result = Buffer.from(s.replace(from, to), "utf8");
+  let s = bytes.toString("utf8");
+  const pairs = Array.isArray(from) ? from.map((part, i) => [part, to[i]]) : [[from, to]];
+  for (const [before, after] of pairs) {
+    if (s.split(before).length !== 2) throw new Error("Unexpected NSIS template shape: " + name);
+    s = s.replace(before, after);
+  }
+  const result = Buffer.from(s, "utf8");
   if (hash(result) !== patched) throw new Error("NSIS patch identity mismatch: " + name);
   return result;
 }

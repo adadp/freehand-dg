@@ -26,18 +26,32 @@ function WaitProcess([string] $File, [string[]] $Arguments, [int] $Seconds, [has
 Write-Host "==> Silent install: $Installer"
 $code = WaitProcess $Installer @("/S", "/currentuser") 300
 if ($code -ne 0) { throw "Installer exited with $code" }
-$app = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $app) { throw "The app was not installed under %LOCALAPPDATA%\Programs" }
-$dir = $app.DirectoryName
+$dgGuid = "48f36bc2-0bd7-5539-8d95-689049f322dc"
+$dir = (Get-ItemProperty -LiteralPath "HKCU:\Software\$dgGuid" -Name InstallLocation).InstallLocation
+$app = Get-Item -LiteralPath (Join-Path $dir "$name.exe")
+$arp = Get-ItemProperty -LiteralPath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid"
+if ($arp.DisplayName -ne "Freehand DG" -or $arp.InstallLocation -ne $dir) { throw "DG registration does not match the installed payload" }
+function DGProcesses([string] $ProcessName) {
+  $path = if($ProcessName -eq "freehand") { Join-Path $dir "resources\freehand\freehand.exe" } else { $app.FullName }
+  Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -eq $path }
+}
 Write-Host "Installed in $dir"
-# A fresh per-user install defaults to %LOCALAPPDATA%\Programs\Adadp\Freehand-DG (since 0.1.6-win.3).
-$expected = Join-Path $env:LOCALAPPDATA "Programs\Adadp\Freehand-DG"
+# A fresh per-user install defaults to the independent Freehand DG package directory.
+$expected = Join-Path $env:LOCALAPPDATA "Programs\freehand-dg"
 if ($dir -ne $expected) { throw "Fresh install went to $dir, expected $expected" }
 Write-Host "Fresh install default folder: $dir"
 foreach ($f in @("LICENSE.txt", "NOTICE-UNOFFICIAL.txt", "THIRD_PARTY_NOTICES.txt", "LICENSES.chromium.html",
                   "resources\app-update.yml", "resources\freehand\freehand.exe", "resources\app.asar")) {
   if (-not (Test-Path (Join-Path $dir $f))) { throw "Missing installed file: $f" }
 }
+# Check the actual installed license against the canonical combined MIT text.
+$expectedLicense = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "..\LICENSE")).Replace("`r`n", "`n")
+$installedLicense = [IO.File]::ReadAllText((Join-Path $dir "LICENSE.txt")).Replace("`r`n", "`n")
+if ($installedLicense -cne $expectedLicense) { throw "Installed combined MIT LICENSE.txt does not match source" }
+$installedNotice = [IO.File]::ReadAllText((Join-Path $dir "NOTICE-UNOFFICIAL.txt")).Replace("`r`n", "`n")
+$expectedNotice = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "..\overlay\desktop\windows\NOTICE-UNOFFICIAL.txt")).Replace("`r`n", "`n")
+if ($installedNotice -cne $expectedNotice) { throw "Installed attribution notice does not match source" }
+Write-Host "Installed MIT notices for Microsoft and ADADP, optional visible credit, and third-party notice present."
 # Help -> About Freehand and minimize to tray are in the app (the archive's header lists its files)
 $asar = [System.IO.File]::ReadAllBytes((Join-Path $dir "resources\app.asar"))
 $header = [System.Text.Encoding]::UTF8.GetString($asar, 0, [Math]::Min($asar.Length, 4MB))
@@ -105,7 +119,7 @@ $code = WaitProcess $app.FullName @() 180 @{ FREEHAND_DESKTOP_SMOKE = "1"; FREEH
 Write-Host "app smoke exit code: $code"
 if ($code -ne 0) { throw "The desktop app's smoke check failed ($code)" }
 TestPackagedEvidence $cli "clean install"
-Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+DGProcesses "freehand" | Stop-Process -Force -ErrorAction SilentlyContinue
 
 # Started as a shortcut starts it, the app must not show a console window, neither while it starts a new background
 # server (round 1) nor when it finds that one running (round 2). Watch-ConsoleWindows.ps1 sees a window that flashes.
@@ -115,7 +129,7 @@ $watchLogs = Join-Path (Get-Location) "out\logs\console-watch"
 foreach ($round in 1..2) {
   & $watch -File $app.FullName -Seconds 30 -OutDir (Join-Path $watchLogs "start-$round")
   $watched = $LASTEXITCODE
-  Get-Process -Name $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  DGProcesses $name | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
   if ($watched -ne 0) { throw "A console window appeared while the app started (round $round)" }
 }
@@ -126,7 +140,7 @@ Write-Host "==> Closing the window hides it to the tray; starting again shows it
 function MainWindow([int] $Seconds) {
   $deadline = (Get-Date).AddSeconds($Seconds)
   do {
-    $found = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    $found = DGProcesses $name | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if ($found) { return $found }
     Start-Sleep -Milliseconds 500
   } while ((Get-Date) -lt $deadline)
@@ -138,14 +152,14 @@ if (-not $main) { throw "The app's window did not appear" }
 Start-Sleep -Seconds 3
 [void]$main.CloseMainWindow()
 Start-Sleep -Seconds 4
-if (-not (Get-Process -Name $name -ErrorAction SilentlyContinue)) { throw "Closing the window quit the app instead of hiding it to the tray" }
+if (-not (DGProcesses $name)) { throw "Closing the window quit the app instead of hiding it to the tray" }
 if (MainWindow 1) { throw "The window is still visible after closing it" }
 $state = Get-Content -Raw (Join-Path $env:APPDATA "$name\state.json") | ConvertFrom-Json
 if (-not $state.trayNoticeShown) { throw "The one-time tray notice was not recorded" }
 Start-Process -FilePath $app.FullName | Out-Null
 if (-not (MainWindow 30)) { throw "Starting the app again did not show its hidden window" }
 Write-Host "Hidden to the tray, and shown again by a second start."
-Get-Process -Name $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+DGProcesses $name | Stop-Process -Force -ErrorAction SilentlyContinue
 
 # Settings -> Skills, driven in the installed app through the DevTools protocol: Import… with the android-kotlin .zip
 # (it must show the installer's preview), Import… with a binary file (refused), and Install… -> Choose a .zip… ->
@@ -181,7 +195,7 @@ try {
     $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
     $bmp.Save((Join-Path $env:SMOKE_SHOTS $file)); $g.Dispose(); $bmp.Dispose()
   }
-  $mainWin = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Freehand DG" } | Select-Object -First 1
+  $mainWin = DGProcesses $name | Where-Object { $_.MainWindowTitle -eq "Freehand DG" } | Select-Object -First 1
   if (-not $mainWin) { $mainWin = MainWindow 10 }
   [void][Win.Native]::ShowWindow($mainWin.MainWindowHandle, 9)
   [void][Win.Native]::SetForegroundWindow($mainWin.MainWindowHandle)
@@ -201,8 +215,8 @@ try {
   DesktopShot "hebrew-about.png"
   [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1
 } catch { Write-Host "No desktop pictures of the Hebrew menu and About window: $($_.Exception.Message)" }
-Get-Process -Name $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+DGProcesses $name | Stop-Process -Force -ErrorAction SilentlyContinue
+DGProcesses "freehand" | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
 if ($hebrewUi -ne 0) { throw "The Hebrew UI smoke test failed ($hebrewUi)" }
 if ($skillsUi -ne 0) { throw "The Settings -> Skills smoke test failed ($skillsUi)" }
@@ -227,7 +241,7 @@ function StartupRun([string] $Mode, [string] $Language, [bool] $FromEarlier, [st
   Start-Process -FilePath $app.FullName -ArgumentList "--remote-debugging-port=$port" | Out-Null
   $window = $null
   for ($i = 0; $i -lt 90 -and -not $window; $i++) {
-    $window = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Freehand DG" } | Select-Object -First 1
+    $window = DGProcesses $name | Where-Object { $_.MainWindowTitle -eq "Freehand DG" } | Select-Object -First 1
     if (-not $window) { Start-Sleep -Milliseconds 500 }
   }
   if (-not $window) { throw "The app's window did not appear ($Mode)" }
@@ -242,8 +256,8 @@ function StartupRun([string] $Mode, [string] $Language, [bool] $FromEarlier, [st
   } catch { Write-Host "No desktop picture: $($_.Exception.Message)" }
   & node (Join-Path $PSScriptRoot "smoke-startup.js") $port $Mode $zoomed $stateFile $Expect $Tick | Out-Host
   $code = $LASTEXITCODE
-  Get-Process -Name $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  DGProcesses $name | Stop-Process -Force -ErrorAction SilentlyContinue
+  DGProcesses "freehand" | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 3
   return $code
 }
@@ -261,7 +275,26 @@ if ($startupFailed) { throw "The startup options / What's new smoke test failed"
 
 Write-Host "==> Silent uninstall"
 $uninstaller = Get-ChildItem $dir -Filter "Uninstall*.exe" | Select-Object -First 1
+# Prove an active detached DG service blocks uninstall before any payload or registration changes.
+$line = & $cli web --background | Select-Object -First 1
+if ($LASTEXITCODE) { throw "Could not start detached DG test backend" }
+$server = $line | ConvertFrom-Json
+$url = [Uri]$server.url
+$token = ($server.url -split "token=")[1]
+$base = "$($url.Scheme)://$($url.Authority)"
+$beforeHash = (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash
+$blocked = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 30
+if ($blocked -eq 0 -or -not (Test-Path -LiteralPath $app.FullName) -or (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash -ne $beforeHash -or -not (Test-Path -LiteralPath "HKCU:\Software\$dgGuid")) { throw "Running DG service did not safely block uninstall" }
+Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body "{}" -TimeoutSec 20 | Out-Null
+$deadline = (Get-Date).AddSeconds(20)
+while ((DGProcesses "freehand") -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+if (DGProcesses "freehand") { throw "Detached DG test backend did not shut down" }
 $code = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 300
 Start-Sleep -Seconds 5
-if (Test-Path (Join-Path $dir "$name.exe")) { throw "Uninstall left the app behind ($code)" }
+if ($code -ne 0) { throw "Uninstall failed ($code)" }
+if (Test-Path -LiteralPath $dir) { throw "Uninstall left the installation directory behind ($code)" }
+$dgGuid = "48f36bc2-0bd7-5539-8d95-689049f322dc"
+foreach ($key in @("HKCU:\Software\$dgGuid", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid")) {
+  if (Test-Path -LiteralPath $key) { throw "Uninstall left DG registration: $key" }
+}
 Write-Host "Smoke test passed."

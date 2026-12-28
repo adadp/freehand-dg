@@ -5,7 +5,5 @@
   let language = "en";
   try { language = (JSON.parse(localStorage.getItem("freehand.appearance") || "{}") || {}).language || "en"; }
   catch { /* nothing kept yet */ }
-  const root = document.documentElement;
-  root.lang = language === "zh" ? "zh-CN" : language === "he" ? "he" : "en";
-  root.dir = language === "he" ? "rtl" : "ltr";
+  window.freehandLocales.apply(document.documentElement, language);
 })();

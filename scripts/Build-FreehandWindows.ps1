@@ -113,13 +113,18 @@ try {
   $prepArgs = @("--src", $src, "--patch", $Patch)
   $prepArgs += if ($Overlay) { @("--overlay", $Overlay) } else { @("--no-overlay") }
   Run "Preparing the source" { node (Join-Path $repoRoot "scripts\prepare-source.js") @prepArgs } $patchLog
+  # Electron Builder ships the prepared checkout's LICENSE, not the port repository's LICENSE.
+  # Fail before packaging if the Microsoft and ADADP notices have diverged.
+  $portLicense = [IO.File]::ReadAllText((Join-Path $repoRoot "LICENSE")).Replace("`r`n", "`n")
+  $preparedLicense = [IO.File]::ReadAllText((Join-Path $src "LICENSE")).Replace("`r`n", "`n")
+  if ($preparedLicense -cne $portLicense) { throw "Prepared LICENSE differs from the port's combined MIT license" }
   Run "Prepared tree check" {
     $idArgs = @("tree", "--src", $src)
     if ($ExpectedPreparedTree) { $idArgs += @("--expect", $ExpectedPreparedTree) }
     node $identity @idArgs
   } $patchLog
 
-  # The in-app manual (Help -> Freehand DG Manual): the viewer's libraries and the manual itself live in this repository, not
+  # The in-app manual (Help -> Freehand DG Manual): the viewer's libraries and all nine manuals live in this repository, not
   # in the patch, so the patch stays small. They are checked against vendor\manual\SHA256SUMS and copied into the app.
   Step "Adding the manual viewer's libraries and the manual"
   $manualDir = Join-Path $src "desktop\windows\manual"
@@ -132,13 +137,12 @@ try {
     Copy-Item $file $vendorDir -Force
   }
   Copy-Item (Join-Path $repoRoot "vendor\manual\LICENSES.txt") $vendorDir -Force
-  Copy-Item (Join-Path $repoRoot "docs\FREEHAND-MANUAL.md") (Join-Path $manualDir "FREEHAND-MANUAL.md") -Force
-  Copy-Item (Join-Path $repoRoot "docs\FREEHAND-MANUAL.he.md") (Join-Path $manualDir "FREEHAND-MANUAL.he.md") -Force
+  Run "Stage nine manuals" { node (Join-Path $repoRoot "scripts\stage-manuals.js") (Join-Path $repoRoot "docs") $manualDir } (Join-Path $Logs "manuals.log")
 
-  # What's new (desktop\windows\whatsnew.js): the notes of every release, in English and Hebrew, live in this repository
+  # What's new (desktop\windows\whatsnew.js): the notes of every release, in all nine languages, live in this repository
   # (whatsnew\releases.json) and are checked against CHANGELOG.md, then copied into the app like the manual
   Step "Adding the What's new notes"
-  Run "check-whatsnew" { node (Join-Path $repoRoot "scripts\check-whatsnew.js") $Version } (Join-Path $Logs "whatsnew.log")
+  Run "check-whatsnew" { node (Join-Path $repoRoot "scripts\check-whatsnew.js") $Version --all-locales } (Join-Path $Logs "whatsnew.log")
   $newsDir = Join-Path $src "desktop\windows\whatsnew"
   New-Item -ItemType Directory -Force -Path $newsDir | Out-Null
   Copy-Item (Join-Path $repoRoot "whatsnew\releases.json") (Join-Path $newsDir "releases.json") -Force
@@ -170,9 +174,9 @@ try {
     if (-not (Test-Path -LiteralPath $env:FREEHAND_TEST_SKILL_ZIP)) { throw "Missing test fixture: $env:FREEHAND_TEST_SKILL_ZIP" }
     Run "Windows port tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_windows_port.py tests/test_windows_no_console.py tests/test_windows_extras.py tests/test_windows_acp.py tests/test_workbench_open_folder_windows.py tests/test_session_discovery_windows_port.py tests/test_winpty.py tests/test_win_dg_home.py tests/test_connections.py tests/test_updates.py::test_frozen_windows_never_checks_or_prompts_for_upstream_pypi } (Join-Path $Logs "tests-required.log")
     Run "Delivery Guard offline tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_delivery_guard.py tests/test_delivery_guard_evidence.py tests/test_dg_chatgpt_signin.py tests/test_win_dg_review_port.py } (Join-Path $Logs "tests-delivery-guard.log")
-    Run "Delivery Guard composer and connection alias browser regressions" { uv run --no-sync pytest -q -rs -p no:cacheprovider --suite=browser --require-browser tests/test_dg_composer_windows.py tests/test_web_model_picker_groups.py::test_dg_default_alias_does_not_hide_a_connection_from_another_session tests/test_delivery_guard_plan.py::test_direct_work_stops_when_candidate_scope_is_unavailable tests/test_ws3_appearance.py::test_welcome_artwork_english_hebrew_all_themes } (Join-Path $Logs "tests-port-browser.log")
+    Run "Delivery Guard composer and connection alias browser regressions" { uv run --no-sync pytest -q -rs -p no:cacheprovider --suite=browser --require-browser tests/test_dg_composer_windows.py tests/test_web_model_picker_groups.py::test_dg_default_alias_does_not_hide_a_connection_from_another_session tests/test_delivery_guard_plan.py::test_direct_work_stops_when_candidate_scope_is_unavailable tests/test_ws3_appearance.py::test_welcome_artwork_english_hebrew_all_themes tests/test_locale_foundation_windows.py tests/test_locale_pilot_windows.py } (Join-Path $Logs "tests-port-browser.log")
     Run "ACP tests (upstream's, on Windows)" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_acp.py tests/test_acp_mcp.py } (Join-Path $Logs "tests-acp.log")
-    Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js tests/desktop_contextmenu_windows.js tests/desktop_shortcuts_windows.js tests/desktop_installer_branding_windows.js tests/desktop_git_prerequisite_windows.js tests/desktop_profile_windows.js } (Join-Path $Logs "tests-required.log")
+    Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/web_locale_registry.js tests/web_locale_pilot.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js tests/desktop_contextmenu_windows.js tests/desktop_shortcuts_windows.js tests/desktop_installer_branding_windows.js tests/desktop_attribution_windows.js tests/desktop_git_prerequisite_windows.js tests/desktop_profile_windows.js } (Join-Path $Logs "tests-required.log")
     if ($FullSuite) {
       Step "Upstream's whole suite (information only)"
       $ErrorActionPreference = "Continue"

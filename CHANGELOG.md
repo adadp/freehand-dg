@@ -1,6 +1,20 @@
 # Changelog
 
+<!-- SPDX-FileCopyrightText: 2026 ADADP AI LTD (original copyrightable documentation and translations; upstream and third-party rights retained) -->
+<!-- SPDX-License-Identifier: MIT -->
+
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
+
+## [0.2.0-win.2] - 2026-12-28
+
+- Adds French, German, Italian, Japanese, Russian and Spanish alongside English, Hebrew and Simplified Chinese. Choose your language in Settings → Appearance. Hebrew retains right-to-left layout; the other languages use left-to-right layout. The language selector always uses each language’s native name followed by its English name, regardless of the active language.
+- Localizes the application interface, Windows menus, tray, dialogs, updater and Delivery Guard messages in all nine languages, including dynamic messages with counts and file names. Literal commands, project data, identifiers and evidence fingerprints remain unchanged; language selection does not change the selected model or authorize any work.
+- The welcome tagline uses script-appropriate handwritten or calligraphic SVG artwork matched to the website wording in all nine languages and four themes. The artwork is bundled locally and needs no font installation or remote font request.
+- Includes complete localized manuals and What's New release history in all nine languages. Help → Freehand DG Manual (F1) opens the guide for the selected language; if a guide is missing, the application identifies an English fallback rather than pretending it is translated. Localized Markdown changelogs complement the canonical English changelog.
+- Remains based on Microsoft FreeHand v0.2.0 Preview. Git for Windows is required; the independent Freehand DG data home (%USERPROFILE%\.freehand-dg), application identity, production updater and Delivery Guard 0.3.0 policies remain unchanged. Delivery Guard is optional and off by default. The installer remains unsigned until Azure Artifact Signing is validated and operational.
+- Fresh per-user installations use %LOCALAPPDATA%\Programs\freehand-dg, separate from Microsoft FreeHand. Setup preserves valid dedicated upgrade paths, refuses occupied or mixed destinations and active DG processes, and can replace the verified missing win.1 registration without removing either data profile.
+- The Ribbon F with shield is enlarged to match the original FreeHand F height in the sidebar, welcome and startup animation, with the smooth handoff preserved.
+- Strengthens ADADP AI LTD attribution for its original Delivery Guard, Windows enhancements, localization and documentation contributions. Source and installed distributions retain both Microsoft and ADADP MIT notices; the recommended visible credit is voluntary. The MIT license terms and third-party rights are unchanged.
 
 ## [0.2.0-win.1] - 2026-12-27
 

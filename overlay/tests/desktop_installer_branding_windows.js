@@ -67,37 +67,43 @@ test("Installed apps Publisher and executable CompanyName are ADADP AI LTD; the 
   assert.equal(upstream.author, "Microsoft Corporation", "upstream package.json is not edited; the build overrides author");
 });
 
-test("a fresh per-user install defaults to %LOCALAPPDATA%\\Programs\\Adadp\\Freehand-DG", () => {
-  const include = fs.readFileSync(path.join(desktop, "build", "installer-dg.nsh"), "utf8");
-  const init = include.slice(include.indexOf("!macro customInit"));
-  assert.ok(include.includes("!macro customInit"), "customInit sets the fresh default after initMultiUser");
-  assert.match(init, /\$installMode == "CurrentUser"/);
-  // only when no installation is recorded under the app id, per user or per machine
-  assert.match(init, /ReadRegStr \$R7 HKCU "\${INSTALL_REGISTRY_KEY}" InstallLocation/);
-  assert.match(init, /ReadRegStr \$R8 HKCU "\${UNINSTALL_REGISTRY_KEY}" UninstallString/);
-  assert.match(init, /ReadRegStr \$R9 HKLM "\${INSTALL_REGISTRY_KEY}" InstallLocation/);
-  assert.match(init, /ReadRegStr \$R9 HKLM "\${UNINSTALL_REGISTRY_KEY}" UninstallString/);
-  // and only when $INSTDIR is still the stock default ending in \${APP_FILENAME}
-  assert.ok(init.includes("$R7 == " + String.fromCharCode(34) + "\\${APP_FILENAME}"), "suffix check uses the stock default name");
-  assert.match(init, /StrCpy \$INSTDIR "\$R8\\Adadp\\Freehand-DG"/);
+test("fresh DG installations use an independent package name and preserve the exact selected folder", () => {
+  assert.equal(config.extraMetadata.name, "freehand-dg");
+  const { getWindowsInstallationDirName } = require(require.resolve("app-builder-lib/out/targets/targetUtil.js", { paths: [desktop] }));
+  // The legacy executable contains parentheses, which makes the actual pinned builder use sanitizedName.
+  assert.equal(getWindowsInstallationDirName({ productFilename: config.win.executableName,
+    sanitizedName: config.extraMetadata.name }, true), "freehand-dg");
   const hook = require("../desktop/build/shortcut-template.js");
-  const edit = hook.edits.find((e) => e[0] === "assistedInstaller.nsh");
-  assert.ok(edit, "the directory page check keeps the Adadp\\Freehand-DG folder");
+  const edit = hook.edits.find(e => e[0] === "assistedInstaller.nsh");
   assert.match(edit[2], /Function instFilesPre/);
-  assert.match(edit[3], /"\\Adadp\\Freehand-DG"/);
-  assert.ok(edit[3].includes("StrCpy $INSTDIR " + String.fromCharCode(34) + "$INSTDIR\\${APP_FILENAME}"), "other folders still get the application sub-folder");
-  assert.equal(config.nsis.perMachine, false);
+  assert.doesNotMatch(edit[3], /StrCpy \$INSTDIR/);
   assert.equal(config.nsis.allowToChangeInstallationDirectory, true);
+  const include = fs.readFileSync(path.join(desktop, "build", "installer-dg.nsh"), "utf8");
+  assert.match(include, /Microsoft FreeHand installation location/);
+  assert.match(include, /new or empty Freehand DG installation folder/);
+  assert.match(include, /GetFileAttributesW/);
 });
 
-test("an upgrade keeps the folder recorded in InstallLocation", () => {
+test("valid upgrades preserve location and scope; only the positively missing known DG orphan can be replaced", () => {
   const include = fs.readFileSync(path.join(desktop, "build", "installer-dg.nsh"), "utf8");
-  const init = include.slice(include.indexOf("!macro customInit"));
-  // the default changes only inside the "nothing recorded" branch, so initMultiUser's InstallLocation stays in $INSTDIR
-  const guard = init.indexOf('\$R7 == ""');
-  const change = init.indexOf("Adadp");
-  assert.ok(guard > 0 && change > guard);
-  assert.equal((init.match(/StrCpy \$INSTDIR/g) || []).length, 1);
   assert.match(include, /ReadRegStr \$R7 SHELL_CONTEXT "\${INSTALL_REGISTRY_KEY}" InstallLocation/);
   assert.match(include, /cannot change the existing installation directory during upgrade/);
+  assert.match(include, /cannot migrate the existing installation across user scopes/);
+  const orphan = include.slice(include.indexOf("!macro DGCheckKnownOrphan"), include.indexOf("# Executed from"));
+  assert.match(orphan, /\$LocalAppData\\Programs\\freehand-desktop/);
+  assert.match(orphan, /0\.2\.0-win\.1/);
+  assert.match(orphan, /GetFileAttributesW/);
+  assert.match(orphan, /\$R9 == 2/); assert.match(orphan, /\$R9 == 3/);
+  assert.doesNotMatch(orphan, /DeleteReg|RMDir|Delete /);
+  const section = require("../desktop/build/shortcut-template.js").edits.find(e => e[0] === "installSection.nsh")[3].join("\n");
+  assert.match(section, /\${If} \$DGStaleRegistration == 0\n  !insertmacro uninstallOldVersion SHELL_CONTEXT/);
+});
+test("installer and uninstaller refuse active or unidentified matching processes without name-based killing", () => {
+  const include = fs.readFileSync(path.join(desktop, "build", "installer-dg.nsh"), "utf8");
+  const check = include.slice(include.indexOf("!macro customCheckAppRunning"), include.indexOf("!ifndef BUILD_UNINSTALLER"));
+  assert.match(check, /ExecutablePath/);
+  assert.match(check, /DG_SETUP_TARGET/);
+  assert.match(check, /resources\\freehand\\freehand.exe/);
+  assert.match(check, /exit 2/);
+  assert.doesNotMatch(check, /Stop-Process|taskkill/i);
 });

@@ -21,7 +21,9 @@
     const ul = node("ul");
     for (const item of items) {
       const li = node("li");
-      li.append(node("span", `kind ${item.kind}`, words[item.kind] || item.kind), node("span", "text", item.text));
+      const text = node("span", "text", item.text);
+      if (item.lang) { text.lang = item.lang; text.dir = "ltr"; }
+      li.append(node("span", `kind ${item.kind}`, words[item.kind] || item.kind), text);
       ul.append(li);
     }
     return ul;

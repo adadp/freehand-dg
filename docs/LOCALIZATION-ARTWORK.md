@@ -1,0 +1,45 @@
+# Localized welcome lettering
+
+Freehand DG uses SVG outlines for all nine languages. Existing English and approved Gveret Levin Hebrew artwork remain byte-for-byte unchanged. The seven additional assets use the same gradient and existing welcome animation, no remote fonts or font installation. The exact localized two-line phrases match the public Freehand DG website as read on 2026-12-28.
+
+## Pinned font inputs (used to create artwork only)
+
+| Family | File | Git blob | SHA-256 | Pinned source |
+|---|---|---|---|---|
+| Caveat | `Caveat-Regular.ttf` | `6a6526a4e48032ca881e945b8859c1d11b3376cb` | `7af58d70e539c9195cc328617a68c9961ed804a4404b0b818989ba7c013e8776` | [file](https://raw.githubusercontent.com/googlefonts/caveat/59745e818ef7973e11e70cb1358d0e902b56c5fc/fonts/ttf/Caveat-Regular.ttf) |
+| Caveat | `OFL.txt` | `6e5220c9576d98dfc684e550ddf0d87f68b3edc5` | `1f9d81d094273d82f3898a1ee8b598a717d050ecbf5ff7bede105b704880157b` | [file](https://raw.githubusercontent.com/googlefonts/caveat/59745e818ef7973e11e70cb1358d0e902b56c5fc/OFL.txt) |
+| KleeOne | `KleeOne-Regular.ttf` | `a8d1fb83ab703597032b50ace882488916150692` | `74cb0a6523cc22b221ceaa7b78b56cea66512ec14b4145fd0102ffe27c30d084` | [file](https://raw.githubusercontent.com/googlefonts/Klee/8b0532731b63ad8a445ca341d8d7d941079b83ab/fonts/ttf/KleeOne-Regular.ttf) |
+| KleeOne | `OFL.txt` | `cb9ced3f0aad10958824080d84c391100bc53986` | `e376b0df8e8a2345a9533db6f0a5333a1107975569ad9d1973a7ee557161ca38` | [file](https://raw.githubusercontent.com/googlefonts/Klee/8b0532731b63ad8a445ca341d8d7d941079b83ab/OFL.txt) |
+| MaShanZheng | `MaShanZheng-Regular.ttf` | `a6ab20d1bd5f27fcfc4ed52515627d1bffb3b6d0` | `b844c59bf20bf530e41c20d6ff12b383b23a2e553b9b68cc89f070869213155d` | [file](https://raw.githubusercontent.com/googlefonts/mashanzheng/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab/fonts/ttf/MaShanZheng-Regular.ttf) |
+| MaShanZheng | `OFL.txt` | `9e252e1997092670936a7f1d38560973d919f6b0` | `d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08` | [file](https://raw.githubusercontent.com/googlefonts/mashanzheng/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab/OFL.txt) |
+
+All three fonts use the SIL Open Font License 1.1. Exact license texts are in `vendor/lettering/`. The repository and runtime ship only static SVG artwork and notices, not the TTF files. Font inputs were owner-approved and downloaded once from the pinned upstream commits; lengths and Git blob hashes matched the repository trees, and every tagline code point was checked against the Unicode cmap.
+
+## Artwork assets
+
+| Locale | Family | Two lines | SHA-256 |
+|---|---|---|---|
+| fr | Caveat | Donnez carte blanche à vos agents IA.<br>Gardez le dernier mot. | `535a2112ba078d4a3559d99d566c975d7a887c00e63744c36677d4284fa11eb2` |
+| de | Caveat | Geben Sie Ihren KI-Agenten freie Hand.<br>Sie haben das letzte Wort. | `4b2ea73c3b64234f68864bf88c19c55de10883b578435a46a815adf77f722890` |
+| it | Caveat | Dai carta bianca ai tuoi agenti IA.<br>A te l’ultima parola. | `c62ff88732bbe4bbdbe48f6cd3cb2366f26d672881c8aadade884d7d21aab1f0` |
+| ja | Klee One | AIエージェントに自由を。<br>最終判断はあなたの手に。 | `b8dabb211208685f408d6cfe8e89467ee7ff5dc2173a78c710223b1b0964881c` |
+| ru | Caveat | Дайте ИИ-агентам свободу действий.<br>Последнее слово за вами. | `04bb509c67a9425d310752149927a2f1085b49e8e99b2054f56099fc8ace5e5f` |
+| es | Caveat | Da rienda suelta a tus agentes de IA.<br>Tú tienes la última palabra. | `98901dc68865e2ccc1a401f4db43dcb38e9993bf0d4cfcc0ce9cf561e73c5612` |
+| zh | Ma Shan Zheng | 让 AI 智能体放手去做。<br>最终由你拍板。 | `e60cd8962723e25baef5f2dae9e6c0d2f7b4ceed1d44d9df0854a958c6c9d2b7` |
+
+## Reproducing an SVG
+
+Use the included one-font-at-a-time `scripts/Generate-WelcomeTagline.ps1` with the exact font hash and the two phrases above. It loads the TTF privately using Windows System.Drawing.Common, creates two vector outlines with the original gradient, and writes UTF-8 SVG. It does not install fonts or use external services. The surrounding group is the existing animation target; the rendered image itself depends on no fonts. Generation and visual acceptance must be performed on a disposable source checkout. The asset is generated with a 780 x 160 viewBox, each line centered, shared font scale to fit within 740 x 54 maximum bounds.
+
+Example (local approved font path, two exact phrases):
+
+```powershell
+.\scripts\Generate-WelcomeTagline.ps1 -FontFile <local-ttf> -FontSha256 <hash> `
+  -Line1 <first-line> -Line2 <second-line> -Lang fr -Output <svg-output>
+```
+
+The unchanged generic server static-file map accepts SVG and the existing PyInstaller `--collect-all freehand` packages web resources. Packaging itself is a later approval gate.
+
+## Approved Hebrew refinement (win.2)
+
+Gveret Levin outlines and AI order unchanged. ViewBox expanded proportionally around center to -20 -4.79 399 95.58, approximately 10% smaller visible lettering. SHA-256 `0b023073d4c4e9f7f0cc00df8d3045b8a3b47cc7fa67fcce4709977dec790e7c`. Approved by the owner after four theme screenshots, actual RTL and explicit motion verification. The other eight assets remain byte-identical.

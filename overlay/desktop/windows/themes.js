@@ -4,6 +4,7 @@
 // A window is given its theme before its first paint: its background colour here, and the rest in the address it loads
 // (shared/boot.js reads it), so it never opens light and turns dark a moment later.
 "use strict";
+const { nativeLocale } = require("./language");
 
 const THEMES = {
   light: { base: "light", background: "#ffffff" },
@@ -26,8 +27,8 @@ function resolveTheme(value, systemDark) {
 
 // What a window's address carries, for shared/boot.js: the theme, its palette, and the language and direction.
 function themeQuery(look, language = "en") {
-  const he = language === "he";
-  return { theme: look.base, palette: look.palette, lang: he ? "he" : "en", dir: he ? "rtl" : "ltr" };
+  const locale = nativeLocale(language);
+  return { theme: look.base, palette: look.palette, lang: locale.tag, dir: locale.dir };
 }
 
 module.exports = { THEMES, themeName, resolveTheme, themeQuery };

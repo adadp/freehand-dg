@@ -170,3 +170,26 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## Localized Freehand DG welcome lettering
+
+The French, German, Italian, Russian and Spanish tagline SVG outlines were
+generated from **Caveat Regular**; Japanese from **Klee One Regular**;
+Simplified Chinese from **Ma Shan Zheng Regular**. Font software was used
+solely to produce static SVG artwork; no font binaries are distributed or
+loaded by the application.
+
+- Caveat: Copyright 2014 The Caveat Project Authors
+  ([source at 59745e8](https://github.com/googlefonts/caveat/tree/59745e818ef7973e11e70cb1358d0e902b56c5fc)).
+- Klee One: Copyright 2020 The Klee Project Authors
+  ([source at 8b05327](https://github.com/googlefonts/Klee/tree/8b0532731b63ad8a445ca341d8d7d941079b83ab)).
+- Ma Shan Zheng: Copyright 2018 The Ma Shan Zheng Project Authors
+  ([source at 6bfdbe2](https://github.com/googlefonts/mashanzheng/tree/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab)).
+
+Each font is licensed under the SIL Open Font License 1.1; the pinned
+source repositories include their original license and copyright texts.
+The port repository retains these texts in `vendor/lettering/` and records
+the artwork recipe and font identities in `docs/LOCALIZATION-ARTWORK.md`.
+The English and Hebrew welcome artwork are unchanged.

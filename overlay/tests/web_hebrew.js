@@ -26,7 +26,7 @@ const unq = (s) => s.match(new RegExp(lit, "g")).map((p) => JSON.parse(p)).join(
 function corpus(zhKeys) {
   const found = new Set(zhKeys);
   const pair = new RegExp(`(${lit}${joined})\\s*,\\s*(${lit}${joined})`, "g");
-  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && n !== "i18n.js" && n !== "i18n-he.js")) {
+  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && n !== "i18n.js" && n !== "i18n-he.js" && n !== "i18n-pilot.js")) {
     const text = read(file);
     let m;
     while ((m = pair.exec(text))) {
@@ -57,6 +57,7 @@ function load(withHebrew = true) {
     requestAnimationFrame: (f) => f(), console };
   ctx.window = ctx;
   vm.createContext(ctx);
+  vm.runInContext(read("locale-registry.js"), ctx);
   if (withHebrew) vm.runInContext(read("i18n-he.js"), ctx);
   vm.runInContext(read("i18n.js"), ctx);
   return { ctx, textNode, element, documentElement };
@@ -103,9 +104,12 @@ test("product and technical names stay in English", () => {
 
 test("Settings -> Appearance -> Language offers Hebrew and the page sets lang=he", () => {
   const workbench = read("workbench.js");
-  assert.match(workbench, /\["he", "עברית"\]/);
-  assert.match(workbench, /prefs\.language === "he" \? "he"/);
+  const { ctx } = load();
+  assert.ok(ctx.freehandLocales.choices().some(([id, name]) => id === "he" && name === "\u05e2\u05d1\u05e8\u05d9\u05ea"));
+  assert.match(workbench, /freehandLocales\.choices\(\)/);
+  assert.match(workbench, /freehandLocales\.apply\(document\.documentElement, prefs\.language\)/);
   assert.match(read("index.html"), /<script src="\/i18n-he\.js"><\/script>\s*<script src="\/i18n\.js">/);
+  assert.match(read("index.html"), /<script src="\/i18n-pilot\.js"><\/script>\s*<script src="\/app\.js">/);
 });
 
 test("switching to Hebrew renders the table and patterns, and back restores English", () => {

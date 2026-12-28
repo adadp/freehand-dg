@@ -5,7 +5,7 @@
 // Copyright (c) 2026 ADADP AI LTD, MIT License.
 "use strict";
 const path = require("node:path");
-const { t } = require("./language");
+const { t, nativeLocale } = require("./language");
 const { resolveTheme, themeQuery } = require("./themes");
 
 const UPDATE_DIR = path.join(__dirname, "update");
@@ -30,7 +30,7 @@ const WORDS = {
 function updateWords(language) {
   const words = {};
   for (const [key, text] of Object.entries(WORDS)) words[key] = t(text, language);
-  return { ...words, lang: language === "he" ? "he" : "en", dir: language === "he" ? "rtl" : "ltr" };
+  return { ...words, lang: nativeLocale(language).tag, dir: nativeLocale(language).dir };
 }
 
 // what the updater says, with its error in the window's language where the shell knows the words

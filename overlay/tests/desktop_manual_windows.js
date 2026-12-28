@@ -8,6 +8,7 @@ const { spawnSync } = require("node:child_process");
 const { test } = require("node:test");
 const { externalUrl, manualPayload, MANUAL_FILE, MANUAL_FILE_HE, MANUAL_DIR } = require("../desktop/windows/manual.js");
 const lib = require("../desktop/windows/manual/viewer-lib.js");
+const locales = require("../desktop/windows/locales");
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
 const manualText = fs.readFileSync(MANUAL_FILE, "utf8");
@@ -22,12 +23,15 @@ test("only web and mail links leave the viewer", () => {
 
 test("the theme is the app's own, or the system's when it follows the system", () => {
   const fake = () => "# x";
-  assert.deepEqual(manualPayload(fake, "light", true), { markdown: "# x", theme: "light", palette: "", followSystem: false, lang: "en", rtl: false });
-  assert.deepEqual(manualPayload(fake, "dark", false), { markdown: "# x", theme: "dark", palette: "", followSystem: false, lang: "en", rtl: false });
-  assert.deepEqual(manualPayload(fake, "", true), { markdown: "# x", theme: "dark", palette: "", followSystem: true, lang: "en", rtl: false });
+  const base = (...args) => { const { words, requestedLang, requestedDir, fallback, ...payload } = manualPayload(...args);
+    assert.equal(requestedLang, "en"); assert.equal(requestedDir, "ltr"); assert.equal(fallback, "");
+    assert.equal(words.contents, "Contents"); return payload; };
+  assert.deepEqual(base(fake, "light", true), { markdown: "# x", theme: "light", palette: "", followSystem: false, lang: "en", rtl: false });
+  assert.deepEqual(base(fake, "dark", false), { markdown: "# x", theme: "dark", palette: "", followSystem: false, lang: "en", rtl: false });
+  assert.deepEqual(base(fake, "", true), { markdown: "# x", theme: "dark", palette: "", followSystem: true, lang: "en", rtl: false });
   // the Windows build's two more themes: a palette on a light or dark base
-  assert.deepEqual(manualPayload(fake, "cab-parchment", true), { markdown: "# x", theme: "light", palette: "cab-parchment", followSystem: false, lang: "en", rtl: false });
-  assert.deepEqual(manualPayload(fake, "omarchy", false), { markdown: "# x", theme: "dark", palette: "omarchy", followSystem: false, lang: "en", rtl: false });
+  assert.deepEqual(base(fake, "cab-parchment", true), { markdown: "# x", theme: "light", palette: "cab-parchment", followSystem: false, lang: "en", rtl: false });
+  assert.deepEqual(base(fake, "omarchy", false), { markdown: "# x", theme: "dark", palette: "omarchy", followSystem: false, lang: "en", rtl: false });
   assert.equal(manualPayload(() => { throw new Error("gone"); }, "", false).markdown, null);
 });
 
@@ -44,6 +48,31 @@ test("heading ids match GitHub's, so every # link of the manual lands somewhere"
   for (const anchor of anchors) assert.ok(ids.has(anchor), `no heading for #${anchor}`);
   assert.deepEqual(["#a", "https://x.y", "http://x.y", "mailto:a@b.c", "file:///x", "javascript:1", "docs/a.md", "", null].map(lib.linkKind),
     ["anchor", "external", "external", "external", "none", "none", "none", "none", "none"]);
+});
+
+
+test("each staged manual preserves the canonical literal examples and diagram/heading structure", () => {
+  const structure = raw => {
+    const text=raw.replace(/\r\n/g,"\n");
+    const fences=[...text.matchAll(/^```([^\n]*)\n([\s\S]*?)^```[ \t]*$/gm)];
+    const prose=text.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm,"");
+    return {literal:fences.filter(m=>m[1].trim()!=="mermaid").map(m=>[m[1],m[2]]),
+      diagrams:fences.filter(m=>m[1].trim()==="mermaid").length,
+      headings:[...prose.matchAll(/^(#{1,6})\s+/gm)].map(m=>m[1].length)};
+  };
+  const en=structure(manualText);
+  assert.equal(en.diagrams,5);assert.equal(en.literal.length,4);assert.equal(en.headings.length,27);
+  for(const locale of locales.entries) {
+    const file=locale.id==="en"?MANUAL_FILE:path.join(MANUAL_DIR,"FREEHAND-MANUAL."+locale.id+".md");
+    if(!fs.existsSync(file)) {
+      assert.ok(locales.enabled.length<9, "missing fully enabled manual "+locale.id);
+      continue; // source-only fixtures before the translator's handoff
+    }
+    const actual=structure(fs.readFileSync(file,"utf8"));
+    assert.deepEqual(actual.literal,en.literal,locale.id+" literal examples");
+    assert.deepEqual(actual.headings,en.headings,locale.id+" heading hierarchy");
+    assert.equal(actual.diagrams,en.diagrams,locale.id+" diagram count");
+  }
 });
 
 test("the bundled manual is English, has its diagrams and the footer", () => {
@@ -87,7 +116,7 @@ test("the viewer works offline: local scripts, a strict policy, no network addre
   assert.doesNotMatch(viewer, /https?:\/\/(?!github\.com)/);
 });
 
-for (const language of ["en", "he"]) test(`the ${language} manual renders: sanitized, with every Mermaid block drawn as SVG, offline, in an Electron window`, (t) => {
+for (const { id: language, tag, dir: localeDir } of locales.enabled) test(`the ${language} manual renders: sanitized, with every Mermaid block drawn as SVG, offline, in an Electron window`, (t) => {
   let electron;
   try { electron = process.env.FREEHAND_TEST_ELECTRON || require(require.resolve("electron", { paths: [path.join(__dirname, "..", "desktop")] })); }
   catch { return t.skip("Electron is not installed"); }
@@ -109,19 +138,23 @@ for (const language of ["en", "he"]) test(`the ${language} manual renders: sanit
   const line = (run.stdout || "").split("\n").find((l) => l.startsWith("RESULT "));
   assert.ok(line, `the viewer did not report (exit ${run.status}; ${run.error || "no launch error"}): ${run.stderr || run.stdout}`.slice(0, 600));
   const { info, opened, remote } = JSON.parse(line.slice(7));
-  const expected = language === "he" ? fs.readFileSync(MANUAL_FILE_HE, "utf8") : manualText;
-  const diagrams = (expected.match(/^```mermaid$/gm) || []).length;
+  const file = language === "en" ? MANUAL_FILE : path.join(MANUAL_DIR, "FREEHAND-MANUAL." + language + ".md");
+  const fallback = !fs.existsSync(file);
+  const actual = fallback ? manualText : fs.readFileSync(file, "utf8");
+  const diagrams = (actual.match(/^```mermaid$/gm) || []).length;
   assert.equal(info.svgs, diagrams);
   assert.equal(info.errors, 0);
   assert.ok(info.headings >= 4 && info.tables >= 5 && info.toc >= 10);
   assert.equal(info.scripts, 0);
   assert.equal(info.anchored, true);
+  assert.deepEqual(info.missingAnchors, [], "every rendered inline heading link resolves");
   assert.equal(info.theme, "dark");
   assert.match(info.background, /^rgb\(15, 15, 17\)$/);
-  assert.equal(info.lang, language);
-  assert.equal(info.dir, language === "he" ? "rtl" : "ltr");
+  assert.equal(info.lang, fallback ? "en" : tag);
+  assert.equal(info.fallback, fallback ? tag : null);
+  assert.equal(info.dir, fallback ? "ltr" : localeDir);
   assert.equal(info.codeLtr, true);
-  assert.equal(info.title, expected.match(/^# (.+)$/m)[1].trim());
+  assert.equal(info.title, actual.match(/^# (.+)$/m)[1].trim());
   assert.match(info.clicked, /^https:\/\/github\.com\/(?:adadp\/freehand-dg|microsoft\/FreeHand)(?:[/#]|$)/i);
   assert.deepEqual(opened, [info.clicked]);   // the web link went to the browser
   assert.deepEqual(remote, []);                                                  // and nothing was fetched

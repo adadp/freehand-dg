@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ADADP AI LTD (ADADP original localization contributions; upstream and third-party rights retained)
+// SPDX-License-Identifier: MIT
 // Hebrew (עברית) for the web interface, added by the unofficial Windows build. UI chrome only, like the Chinese table in
 // i18n.js: messages, code, paths, terminal output and model/provider diagnostics are never translated. Keys are the English
 // text exactly as the page writes it; i18n.js looks them up when the language is "he". Product and technical names (Freehand DG,

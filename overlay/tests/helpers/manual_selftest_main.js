@@ -6,7 +6,7 @@ const opened = [];
 shell.openExternal = async (url) => { opened.push(url); };
 app.disableHardwareAcceleration();
 const THEME = process.env.MANUAL_THEME || "dark";
-const LANGUAGE = process.env.MANUAL_LANG === "he" ? "he" : "en";
+const LANGUAGE = process.env.MANUAL_LANG || "en";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 app.whenReady().then(async () => {
   const requests = [];
@@ -28,12 +28,15 @@ app.whenReady().then(async () => {
         const first = main.querySelector('a[href^="#"]');
         first.click();
         const anchored = document.getElementById(decodeURIComponent(first.getAttribute("href").slice(1))) !== null;
+        const missingAnchors = [...main.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute("href"))
+          .filter(href=>!document.getElementById(decodeURIComponent(href.slice(1))));
         const out = main.querySelector('a[href^="https://"]');
         out.click();
         return { svgs: document.querySelectorAll("div.mermaid svg").length, errors: document.querySelectorAll(".diagram-error").length,
           headings: main.querySelectorAll("h2").length, tables: main.querySelectorAll("table").length,
           toc: document.querySelectorAll("#toc a").length, theme: document.documentElement.dataset.theme,
-          title: document.title, anchored, clicked: out.href, lang: document.documentElement.lang, dir: document.documentElement.dir,
+          title: document.title, anchored, missingAnchors, clicked: out.href, lang: document.documentElement.lang, dir: document.documentElement.dir,
+          fallback: main.querySelector(".manual-fallback")?.lang || null,
           codeLtr: [...main.querySelectorAll("pre")].every(x => getComputedStyle(x).direction === "ltr"), scripts: main.querySelectorAll("script, iframe, form").length,
           background: getComputedStyle(document.body).backgroundColor };
       })()`);

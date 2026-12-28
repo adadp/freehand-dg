@@ -6,7 +6,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const { dialogOptions, t } = require("./language");
+const { dialogOptions, t, nativeLocale } = require("./language");
 const { resolveTheme, themeQuery } = require("./themes");
 
 const ABOUT_DIR = path.join(__dirname, "about");
@@ -76,8 +76,8 @@ function aboutContent(pkg, version, versions = process.versions, language = "en"
   const tag = upstream.tag || `v${upstreamOf(version)}`;
   const commit = /^[0-9a-f]{7,40}$/.test(upstream.commit || "") ? upstream.commit.slice(0, 12) : "";
   return {
-    lang: language === "he" ? "he" : "en",
-    dir: language === "he" ? "rtl" : "ltr",
+    lang: nativeLocale(language).tag,
+    dir: nativeLocale(language).dir,
     title: say(info.title),
     product: pkg.freehandDisplayName || pkg.productName || "Freehand (Unofficial Windows)",
     version: String(version || ""),

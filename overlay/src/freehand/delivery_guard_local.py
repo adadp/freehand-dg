@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 ADADP AI LTD
+# SPDX-License-Identifier: MIT
 """Deterministic inline candidates; existing conversation journal is the only store.
 
 This does not open an operator-supplied path, execute code, or call a provider.

@@ -1,5 +1,8 @@
 # Delivery Guard in Freehand DG for Windows
 
+<!-- SPDX-FileCopyrightText: 2026 ADADP AI LTD (original documentation contributions) -->
+<!-- SPDX-License-Identifier: MIT -->
+
 Delivery Guard 0.3.0 is bundled, off by default, and explicitly invoked. It does not change ordinary chats or require
 a setting, new service, signing key, or enrollment. The isolated prototype from the earlier Gate A packet remains
 on its earlier local branch and is not part of this release-track source tree.
@@ -25,7 +28,7 @@ unrestricted fallback is available.
 
 Introduced in 0.1.6-win.4 and available in [0.2.0-win.1](releases/0.2.0-win.1.md). If a project changes between review and sealing, the Evidence drawer marks the divergence and disables approval. Submit the current change for review and seal the new receipt. This check governs local approval records only. GitHub branch protection controls merges.
 
-[Billing example (42 seconds)](assets/delivery-guard-billing-en.mp4) · [English player](https://freehand.adadp.com/#evidence) · [Hebrew player](https://freehand.adadp.com/he/#evidence)
+[Billing example (42 seconds)](https://github.com/adadp/freehand-dg/blob/110959929c7ac65ccfaea1a3e0fd1efe243b3cdd/docs/assets/delivery-guard-billing-en.mp4) · [English player](https://freehand.adadp.com/#evidence) · [Hebrew player](https://freehand.adadp.com/he/#evidence)
 
 Optional, explicitly invoked commands: `/adadp-delivery-guard DG/1 evidence=<seal|status|approve|checkwash|offscript|export>` with a JSON body. They run locally
 and deterministically in the conversation, read Git state without changing it, never call a model or the network, and keep `acceptance: HOLD`.

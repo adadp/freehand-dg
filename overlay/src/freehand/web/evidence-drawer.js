@@ -344,7 +344,7 @@
     const top = make("div", "dg-ev-row");
     const commit = make("span", "dg-ev-mono", (d.reviewed?.commit || "no commit").slice(0, 7) + (d.reviewed?.commit ? "…" : ""));
     top.append(make("h3", "", "Sealed inputs"), make("span", "dg-ev-spacer"), commit);
-    inputs.append(top, make("div", "dg-ev-req", d.requirement || ""));
+    inputs.append(top, make("div", "dg-ev-req raw", d.requirement || ""));
     if (d.review) {
       const b = make("div", "dg-ev-muted");
       b.append(make("span", "", "Review receipt"), ": ");
@@ -488,7 +488,7 @@
 
   function line(label, value) {
     const p = make("div", "dg-ev-muted");
-    const v = make("bdi", "", value);
+    const v = make("bdi", "raw", value);
     p.append(make("span", "", label), ": ", v);
     return p;
   }

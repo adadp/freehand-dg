@@ -6,7 +6,7 @@
 (() => {
   const desktop = window.freehandDesktop;
   if (!desktop || !desktop.onUpdateState) return;
-  const tr = (en) => document.documentElement.lang === "he" ? window.freehandI18n?.translate(en, "he") || en : en;
+  const tr = (en) => window.freehandI18n?.translate(en, document.documentElement.lang) || en;
   let last = null, hidden = "", asked = false, box = null;
 
   function make(tag, cls = "", text = "") {

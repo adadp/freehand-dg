@@ -194,6 +194,21 @@ jobs:
         run: node scripts/verify-release.js out $env:VERSION
       - name: Smoke test (silent install, CLI, server, app, uninstall)
         run: ./scripts/Test-Installer.ps1 -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe"
+      - name: Download and verify the published 0.2.0-win.1 Setup
+        if: env.VERSION == '0.2.0-win.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous-v020-win1"
+          gh release download v0.2.0-win.1 -R "$GITHUB_REPOSITORY" -p "Freehand-DG-Windows-0.2.0-win.1-x64-Setup.exe" -D "$RUNNER_TEMP/previous-v020-win1"
+          cd "$RUNNER_TEMP/previous-v020-win1"
+          echo "498c119cbf5953344f246c25025ba7c2579ad16dc228056cb6dae4c345e890e4  Freehand-DG-Windows-0.2.0-win.1-x64-Setup.exe" | sha256sum -c -
+      - name: Upgrade test (install 0.2.0-win.1 into dedicated default, upgrade win.2)
+        if: env.VERSION == '0.2.0-win.2'
+        shell: pwsh
+        run: ./scripts/Test-Upgrade.ps1 -PreviousInstaller "$env:RUNNER_TEMP\previous-v020-win1\Freehand-DG-Windows-0.2.0-win.1-x64-Setup.exe" -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe" -Version $env:VERSION -PreviousVersion 0.2.0-win.1
       - name: Download and verify the published 0.1.6-win.4 Setup
         env:
           GH_TOKEN: ${{ github.token }}

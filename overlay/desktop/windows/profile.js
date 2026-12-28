@@ -3,6 +3,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const locales = require("./locales");
 
 function dataHome(env = process.env, userHome = os.homedir()) {
   return path.resolve(env.FREEHAND_HOME || path.join(userHome, ".freehand-dg"));
@@ -26,7 +27,8 @@ function recoveryPath(userData, home) {
 function freshAppearance(state, env = process.env, userHome = os.homedir(), stat = fs.lstatSync) {
   if (env.FREEHAND_HOME || env.FREEHAND_BIN) return null;
   const home = dataHome(env, userHome), seed = { home };
-  if (["en", "he"].includes(state?.language)) seed.language = state.language;
+  const language = locales.find(state?.language);
+  if (language) seed.language = language.id;
   if (["system", "light", "dark", "cab-parchment", "omarchy"].includes(state?.theme)) seed.theme = state.theme;
   if (!seed.language && !seed.theme) return null;
   try { stat(home); return null; }

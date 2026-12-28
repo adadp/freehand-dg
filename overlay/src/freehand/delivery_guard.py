@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 ADADP AI LTD
+# SPDX-License-Identifier: MIT
 """Freehand Windows DG/1 data, admission and one-turn accounting. No I/O on import."""
 from __future__ import annotations
 

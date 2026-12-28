@@ -74,6 +74,11 @@ test("the releases since the one you came from, with the original FreeHand's cha
   assert.deepEqual(en.releases[2].upstream.items, [{ kind: "security", text: "Terminal text is cleaned." }]);
   assert.deepEqual(en.releases[0].upstream.items, []);
   assert.equal(en.releases[0].port[0].text, "Startup options.");
+  const zhData = structuredClone(DATA);
+  zhData.releases[0].items[0].zh = "启动选项。";
+  const zh = viewFor(zhData, { language: "zh-CN", current: "0.1.5-win.4", mode: "all" });
+  assert.deepEqual(zh.releases[0].port[0], { kind: "added", text: "启动选项。" });
+  assert.deepEqual(zh.releases[2].upstream.items[0], { kind: "security", text: "Terminal text is cleaned.", lang: "en" });
   const he = viewFor(DATA, { language: "he", current: "0.1.5-win.4", mode: "all" });
   assert.equal(he.releases.length, 4);
   assert.equal(he.releases[0].port[0].text, "אפשרויות הפעלה.");

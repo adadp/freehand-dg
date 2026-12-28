@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 ADADP AI LTD (ADADP original localization contributions; upstream and third-party rights retained)
+// SPDX-License-Identifier: MIT
 // The desktop shell's words (application menu, tray menu, update and About dialogs) in the page's language, for the
 // unofficial Windows build. The page reports its language (Settings -> Appearance -> Language) through
-// freehandDesktop.setLanguage; "he" is translated here, every other language stays English like the rest of the shell.
+// freehandDesktop.setLanguage; unavailable native catalogs fall back to English without losing the selected locale.
 // Product and technical names (Freehand DG, FreeHand, GitHub, MCP, Electron ...) stay in English.
 "use strict";
+const locales = require("./locales");
 
 const HE = {
   "No matching Windows installer is available. Update local builds from source.": "לא נמצאה תוכנית התקנה מתאימה ל-Windows. יש לעדכן גרסאות מקומיות מקוד המקור.",
@@ -144,14 +147,21 @@ const PATTERNS = [
   [/^Repository and updates: (.+)$/, "המאגר והעדכונים: $1"],
 ];
 
+// Additional native catalogs will use the same source-keyed table and ordered pattern pairs.
+const catalogs = Object.freeze({ he: { table: HE, patterns: PATTERNS }, ...require("./locale-pilot") });
+const catalog = (language) => {
+  const id = locales.resolve(language).id;
+  return Object.hasOwn(catalogs, id) ? catalogs[id] : null;
+};
 let current = "en";
-const set = (language) => { current = language === "he" ? "he" : "en"; return current; };
+const set = (language) => { current = locales.resolve(language).id; return current; };
 const get = () => current;
 
 function t(text, language = current) {
-  if (language !== "he" || typeof text !== "string") return text;
-  if (Object.prototype.hasOwnProperty.call(HE, text)) return HE[text];
-  for (const [pattern, to] of PATTERNS) {
+  const data = catalog(language);
+  if (!data || typeof text !== "string") return text;
+  if (Object.hasOwn(data.table, text)) return data.table[text];
+  for (const [pattern, to] of data.patterns || []) {
     if (!to) continue;
     const m = text.match(pattern);
     if (m) return to.replace(/\$(\d)/g, (_, n) => m[Number(n)]);
@@ -163,15 +173,17 @@ function t(text, language = current) {
 
 // The options of a dialog, in the current language: its title, message, detail and button labels.
 function dialogOptions(options, language = current) {
-  if (language !== "he" || !options) return options;
+  if (!catalog(language) || !options) return options;
   const out = { ...options };
   for (const key of ["title", "message", "detail"]) if (out[key]) out[key] = t(out[key], language);
   if (Array.isArray(out.buttons)) out.buttons = out.buttons.map((label) => t(label, language));
   return out;
 }
 
-// A menu item for an Electron role: Electron's own label in English, an explicit one in Hebrew.
-const role = (name, english, language = current) => (language === "he" ? { role: name, label: t(english, language) }
+// A menu item for an Electron role: Electron's own label if the locale has no native catalog.
+const role = (name, english, language = current) => (catalog(language) ? { role: name, label: t(english, language) }
   : { role: name });
 
-module.exports = { t, set, get, dialogOptions, role, HE };
+const hasCatalog = (language = current) => Boolean(catalog(language));
+const nativeLocale = (language = current) => locales.resolve(hasCatalog(language) ? language : "en");
+module.exports = { t, set, get, dialogOptions, role, hasCatalog, nativeLocale, HE };

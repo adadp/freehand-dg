@@ -22,14 +22,9 @@ $Installer = (Resolve-Path $Installer).Path
 $name = "Freehand (Unofficial Windows)"
 Write-Host "==> Upgrade check: $PreviousVersion -> $Version (manual in-place install of the renamed Setup)"
 
+$dgGuid = "48f36bc2-0bd7-5539-8d95-689049f322dc"
 function InstallLocation() {
-  # Other uninstall entries (for example the smoke test's leftovers) may match "Freehand*" without an InstallLocation
-  # value; under StrictMode reading a missing property throws, so only entries that carry it are considered.
-  $hit = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
-    Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -like "Freehand*" -and $_.PSObject.Properties["InstallLocation"] -and $_.InstallLocation } |
-    Select-Object -First 1
-  if ($hit) { return $hit.InstallLocation.TrimEnd("\") }
-  return $null
+  return (Get-ItemProperty -LiteralPath "HKCU:\Software\$dgGuid" -Name InstallLocation).InstallLocation.TrimEnd("\")
 }
 
 function WaitProcess([string] $File, [string[]] $Arguments, [int] $Seconds, [hashtable] $Environment = @{}) {
@@ -43,9 +38,9 @@ function WaitProcess([string] $File, [string[]] $Arguments, [int] $Seconds, [has
 }
 
 function InstalledDir() {
-  $app = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $app) { throw "The app was not installed under %LOCALAPPDATA%\Programs" }
-  return $app.DirectoryName
+  $dir = InstallLocation
+  if (-not (Test-Path -LiteralPath (Join-Path $dir "$name.exe"))) { throw "DG registration has no matching installed executable" }
+  return $dir
 }
 
 function NotesText([string] $Dir) {
@@ -68,9 +63,9 @@ if ($before -match [regex]::Escape($Version)) { throw "The previous install alre
 if ((NotesText $dir).Contains('"' + $Version + '"')) { throw "The previous install already contains the $Version What's new notes" }
 
 
-# Seed user state BEFORE the upgrade: a composer draft (the durable UI state in %USERPROFILE%\.freehand\workbench.sqlite3)
+# Seed user state BEFORE the upgrade in the prior version's actual default home.
 # and desktop preferences (%APPDATA%\Freehand (Unofficial Windows)\state.json). Both must survive the upgrade intact.
-$seedHome = Join-Path $env:USERPROFILE ".freehand"
+$seedHome = Join-Path $env:USERPROFILE ($(if ($PreviousVersion -match "^0\.2\.") { ".freehand-dg" } else { ".freehand" }))
 $userData = Join-Path $env:APPDATA "Freehand (Unofficial Windows)"
 $seedDraftKey = "upgrade-seed-$PreviousVersion"
 $seedDraftText = "Seeded draft before the $PreviousVersion upgrade: keep 0042 distinct from 42."
@@ -131,7 +126,7 @@ $dir2 = InstalledDir
 if ($dir2 -ne $dir) { throw "The upgrade installed to $dir2 instead of the existing folder $dir" }
 $cli = Join-Path $dir2 "resources\freehand\freehand.exe"
 $location2 = InstallLocation
-if ($location -and $location2 -and ($location2 -ne $location)) { throw "The upgrade changed InstallLocation from $location to $location2" }
+if ($location2 -ne $location) { throw "The upgrade changed InstallLocation from $location to $location2" }
 Write-Host "InstallLocation after the upgrade: $location2"
 $after = (& $cli --version | Out-String).Trim()
 Write-Host "After upgrade: $after (the command-line tool reports the upstream version)"
@@ -148,7 +143,7 @@ Write-Host "==> Desktop app smoke check after the upgrade (FREEHAND_DESKTOP_SMOK
 $code = WaitProcess (Join-Path $dir2 "$name.exe") @() 180 @{ FREEHAND_DESKTOP_SMOKE = "1"; FREEHAND_HOME = $fhHome }
 Write-Host "upgraded app smoke exit code: $code"
 if ($code -ne 0) { throw "The upgraded desktop app's smoke check failed ($code)" }
-Get-Process -Name freehand -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name freehand -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $cli } | Stop-Process -Force -ErrorAction SilentlyContinue
 
 Write-Host "==> Packaged Delivery Guard evidence and Evidence drawer (upgrade)"
 $proj = Join-Path $fhHome "evidence-project"
@@ -182,8 +177,13 @@ if ($stateAfter.language -ne "he" -or $stateAfter.theme -ne "omarchy") { throw "
 Write-Host "Seeded draft and preferences (language=he, theme=omarchy) preserved by the $PreviousVersion -> $Version upgrade"
 
 Write-Host "==> Silent uninstall"
+$deadline = (Get-Date).AddSeconds(20)
+while ((Get-Process -Name freehand -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $cli }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
 $uninstaller = Get-ChildItem $dir2 -Filter "Uninstall*.exe" | Select-Object -First 1
 $code = WaitProcess $uninstaller.FullName @("/S", "/currentuser") 300
 Start-Sleep -Seconds 5
-if (Test-Path (Join-Path $dir2 "$name.exe")) { throw "Uninstall left the app behind ($code)" }
+if ($code -ne 0 -or (Test-Path -LiteralPath $dir2)) { throw "Uninstall failed or left the installation directory behind ($code)" }
+foreach ($key in @("HKCU:\Software\$dgGuid", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dgGuid")) {
+  if (Test-Path -LiteralPath $key) { throw "Uninstall left DG registration: $key" }
+}
 Write-Host "Upgrade test passed: $PreviousVersion -> $Version."

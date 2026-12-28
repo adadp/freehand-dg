@@ -6,8 +6,11 @@ FreeHand is Microsoft's project.
 FreeHand (https://github.com/microsoft/FreeHand) is Copyright (c) Microsoft Corporation
 and licensed under the MIT License. This repository holds a downstream source overlay, an integration patch against a FreeHand release tag, build scripts and workflows, and Windows installers published as releases.
 
-The Windows port (the patch, scripts and workflows) is Copyright (c) 2026 ADADP AI LTD
-and licensed under the MIT License (see LICENSE).
+Copyright (c) 2026 ADADP AI LTD for its original contributions, made available under the MIT License (see LICENSE).
+
+ADADP AI LTD is credited for its original copyrightable contributions to Freehand DG, including Delivery Guard, Windows enhancements, localization catalogs and translated documentation, and other port-specific code, artwork and documentation, to the extent ADADP owns those rights. Microsoft retains copyright in the upstream FreeHand work; third-party components retain their own copyrights and license terms. The MIT copyright and permission notices must be retained when copying or redistributing the software or substantial portions of it. The following visible credit is welcomed but not an additional license condition:
+"Includes Delivery Guard and/or other components developed by ADADP AI LTD."
+https://github.com/adadp/freehand-dg
 
 "Microsoft" and any Microsoft product names are trademarks of Microsoft Corporation.
 They are used here only to identify the upstream project; no endorsement is implied.

@@ -42,12 +42,13 @@ test("every message of the update, recovery and About dialogs has a Hebrew text"
   assert.deepEqual(missing, []);
 });
 
-test("messages with a version or a name are translated, other languages stay English", () => {
+test("messages with a version or a name are translated; Chinese now has a native catalog", () => {
   assert.match(lang.t("Freehand DG 0.1.4-win.2 is available", "he"), /^Freehand DG 0\.1\.4-win\.2 [\u0590-\u05ff]+$/);
   assert.match(lang.t("You're up to date on the stable channel.", "he"), /stable/);
   assert.equal(lang.t("Freehand DG 1.0 is available", "en"), "Freehand DG 1.0 is available");
-  assert.equal(lang.set("zh"), "en");                  // only Hebrew is translated
-  assert.equal(lang.t("File"), "File");
+  assert.equal(lang.set("zh"), "zh");
+  assert.equal(lang.t("File"), "文件");
+  assert.equal(lang.nativeLocale().tag, "zh-CN");
   assert.equal(lang.set("he"), "he");
   assert.equal(lang.t("File"), "קובץ");
   assert.deepEqual(lang.role("copy", "Copy"), { role: "copy", label: "העתקה" });
@@ -106,7 +107,8 @@ test("the manual viewer opens the Hebrew manual right to left, and falls back to
   const english = manualPayload(reader, "", false, "en");
   assert.deepEqual([english.markdown, english.lang, english.rtl], ["# Hello", "en", false]);
   const fallback = manualPayload((file) => { if (/\.he\.md$/.test(file)) throw new Error("gone"); return "# Hello"; }, "", false, "he");
-  assert.deepEqual([fallback.markdown, fallback.rtl], ["# Hello", false]);
+  assert.deepEqual([fallback.markdown, fallback.lang, fallback.rtl, fallback.requestedLang, fallback.requestedDir], ["# Hello", "en", false, "he", "rtl"]);
+  assert.match(fallback.fallback, /[\u0590-\u05ff]/);
   const css = read("desktop", "windows", "manual", "viewer.css");
   assert.match(css, /html\[data-dir="rtl"\] pre[^{]*\{[^}]*direction: ltr/);
   assert.match(css, /html\[data-dir="rtl"\][^{]*\.mermaid[^{]*\{[^}]*direction: ltr/);

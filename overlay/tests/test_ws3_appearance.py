@@ -7,7 +7,7 @@ from test_track_a_windows import endpoint
 
 PANEL="document.querySelector('.settings .workbench[data-section=appearance]')"
 LANG=PANEL+".querySelector('select:last-of-type')"  # use option values rather than languages/aria below
-LANG="[..."+PANEL+".querySelectorAll('select')].find(x=>[...x.options].map(o=>o.value).join()==='en,zh,he')"
+LANG="[..."+PANEL+".querySelectorAll('select')].find(x=>[...x.options].map(o=>o.value).join()==='en,zh,he,fr,de,it,ja,ru,es')"
 THEME="[..."+PANEL+".querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='omarchy'))"
 SETTINGS="document.querySelector('.settings .settings-page')"
 READY="Boolean("+PANEL+"?.querySelectorAll('select').length===4)"
@@ -114,7 +114,7 @@ def test_welcome_artwork_english_hebrew_all_themes(endpoint, chrome_binary):
     import hashlib
     ui = Composer(endpoint, chrome_binary)
     digests = {"en": "c2cf0d2b5c51051cbfa100cbc296a29b1a9768d9232376816df5b749e85474bf",
-               "he": "394c062f10aa258f8cd397f6c976179bce01dd8d426daa2dcd78537899c18ca4"}
+               "he": "0b023073d4c4e9f7f0cc00df8d3045b8a3b47cc7fa67fcce4709977dec790e7c"}
     try:
         p = ui.page
         p.eval("document.getElementById('settings').click(); true")

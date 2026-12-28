@@ -6,6 +6,7 @@
   const theme = query.get("theme"), palette = query.get("palette");
   if (theme === "light" || theme === "dark") root.dataset.theme = theme;
   if (palette === "cab-parchment" || palette === "omarchy") root.dataset.palette = palette;
-  if (query.get("lang") === "he") root.lang = "he";
+  const language = query.get("lang");
+  if (language && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(language)) root.lang = language;
   if (query.get("dir") === "rtl") { root.dir = "rtl"; root.dataset.dir = "rtl"; }
 })();

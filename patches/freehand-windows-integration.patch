@@ -1,5 +1,17 @@
+diff --git a/LICENSE b/LICENSE
+index 22aed37..f239680 100644
+--- a/LICENSE
++++ b/LICENSE
+@@ -1,6 +1,7 @@
+ MIT License
+
+ Copyright (c) Microsoft Corporation.
++Copyright (c) 2026 ADADP AI LTD (its original copyrightable Freehand DG contributions, including Delivery Guard, Windows enhancements, localization, documentation, patches, overlay, scripts and workflows)
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
 diff --git a/.gitignore b/.gitignore
-index 459835c4de1519b61272672972c7fc1df531f27e..d9736468a673e3b54aea8ee44de368ceddd96af8 100644
+index 459835c..da58987 100644
 --- a/.gitignore
 +++ b/.gitignore
 @@ -16,4 +16,11 @@ node_modules/
@@ -12,10 +24,10 @@ index 459835c4de1519b61272672972c7fc1df531f27e..d9736468a673e3b54aea8ee44de368ce
 +# unofficial Windows build: copied in by the build script, not part of the patch
 +/desktop/windows/manual/vendor/
 +/desktop/windows/manual/FREEHAND-MANUAL.md
-+/desktop/windows/manual/FREEHAND-MANUAL.he.md
++/desktop/windows/manual/FREEHAND-MANUAL.*.md
 +/desktop/windows/whatsnew/releases.json
 diff --git a/desktop/main.js b/desktop/main.js
-index f296771..b90aef2 100644
+index f296771..4229670 100644
 --- a/desktop/main.js
 +++ b/desktop/main.js
 @@ -1,17 +1,17 @@
@@ -134,7 +146,7 @@ index f296771..b90aef2 100644
 +                               lang.role("resetZoom", "Actual Size"), lang.role("zoomIn", "Zoom In"), lang.role("zoomOut", "Zoom Out"),
 +                               { type: "separator" }, lang.role("togglefullscreen", "Toggle Full Screen")] },
 +    // Electron's own Window menu is English; in Hebrew it is spelled out
-+    ...(lang.get() === "he" ? [{ label: t("Window"), submenu: [lang.role("minimize", "Minimize"), lang.role("close", "Close")] }]
++    ...(lang.hasCatalog() ? [{ label: t("Window"), submenu: [lang.role("minimize", "Minimize"), lang.role("close", "Close")] }]
 +      : [{ role: "windowMenu" }]),
 +    { label: t("Help"), submenu: [
 +      // the unofficial Windows build's offline manual (desktop/windows/manual.js)
@@ -3277,7 +3289,7 @@ index 5e067f43f870efb896890fd56417a2d09201582a..cd7640b2b8f9676d3a498ccc6dc19545
      return dirs
  
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..a15bdf9f1bf1d85ef0cd65c7a3e6a5ca55c5f426 100644
+index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..e4ad2b27afd9dc2f49eb73b12a6b25b98d7705b3 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -70,6 +70,13 @@ stroke='%23a4a4ad' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -3310,7 +3322,7 @@ index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..a15bdf9f1bf1d85ef0cd65c7a3e6a5ca
                       -webkit-app-region: drag; }
  .desktop.mac #head, .desktop.mac #drawer > header { -webkit-app-region: drag; }
  .desktop.mac #head button, .desktop.mac #head h1, .desktop.mac #drawer > header button {
-@@ -146,7 +153,7 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
+@@ -146,23 +153,23 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
  .desktop.mac dialog, .desktop.mac .pop, .desktop.mac #toasts, .desktop.mac #scrim { -webkit-app-region: no-drag; }
  .desktop.mac:has(dialog[open]) :is(#head, #drawer > header, .drag),
  .desktop.mac:has(body > .pop) :is(#head, #drawer > header, .drag) { -webkit-app-region: no-drag; }
@@ -3318,8 +3330,10 @@ index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..a15bdf9f1bf1d85ef0cd65c7a3e6a5ca
 +.brand { display: flex; align-items: center; justify-content: space-between; padding-block: 2px 12px; padding-inline: 8px 0; }
  .brand-tools { display: flex; gap: 2px; }
  .logo { display: block; line-height: 0; }
- .logo img { height: 27px; width: auto; }
-@@ -155,14 +162,14 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
+-.logo img { height: 27px; width: auto; }
++.logo img { height: 30.77px; width: auto; }
+ #search.on { color: var(--ink); background: var(--press); }
+ .find input { width: 100%; background: var(--raised); border: 1px solid var(--hair); padding: 5px 10px;
                font-size: var(--text-m); border-radius: var(--radius-m); }
  .find input:focus { outline: none; border-color: var(--muted); box-shadow: var(--ring); }
  .primary-nav { display: flex; flex-direction: column; gap: 3px; margin-bottom: 16px; }
@@ -4119,6 +4133,15 @@ index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..a15bdf9f1bf1d85ef0cd65c7a3e6a5ca
    background: var(--edge); opacity: 0; transition: opacity .15s; }
  /* A thin line over the hairline is enough to show the edge can move; the delay keeps a passing pointer quiet. */
  .resize-handle:hover::after { opacity: 1; transition-delay: .25s; }
+@@ -1225,7 +1247,7 @@ body.resizing { cursor: col-resize; user-select: none; }
+ /* the opening animation (splash.js): the page's background, light or dark, until the logo flies to the sidebar */
+ #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--bg);
+           -webkit-app-region: no-drag; }
+-#splash svg { display: block; width: min(56vw, 600px); height: auto; overflow: visible; transform-origin: 0 0;
++#splash > svg { display: block; width: min(79.55vw, 852px); height: auto; overflow: visible; transform-origin: 0 0;
+               will-change: transform; }
+ #splash .word { opacity: 0; }
+ .splashing #side .logo { visibility: hidden; }
 @@ -1295,7 +1317,7 @@ dialog.picture[open]::backdrop { background-color: rgba(10, 10, 14, .78); }
  @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
  .toast.out { opacity: 0; transform: translateY(4px) scale(.98); }
@@ -4406,9 +4429,12 @@ index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..a15bdf9f1bf1d85ef0cd65c7a3e6a5ca
  dialog.settings .card.just-set { animation: svc-set 1.4s var(--ease, ease-out); }
  @keyframes svc-set {
    0%, 25% { background: color-mix(in srgb, var(--accent) 14%, var(--raised)); }
-@@ -1870,12 +1889,14 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.danger:hover { background: c
+@@ -1868,14 +1887,16 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.danger:hover { background: c
+   black); }
+
  /* The README lettering is outlined, so it stays identical offline on every platform. */
- .welcome-brand { width: min(300px, 70%); margin: 0 auto 22px; }
+-.welcome-brand { width: min(300px, 70%); margin: 0 auto 22px; }
++.welcome-brand { width: min(426px, 85%); margin: 0 auto 22px; }
  .welcome-brand img { width: 100%; height: auto; }
 -.welcome-tagline { width: min(390px, 90%); margin: 0 auto 12px; }
 +/* Two lines of lettering: a little wider than the earlier single line, and never taller than a small window allows. */
@@ -4547,7 +4573,7 @@ index bf0c34e37d7be14dd5a126aec3dd2fd5ab55332a..a15bdf9f1bf1d85ef0cd65c7a3e6a5ca
 +.dg-evidence .dg-evidence-list dd { font-variant-numeric: tabular-nums; }
 +.dg-evidence-seal { margin: 4px 0 0; }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d0205055077a1ea50c 100644
+index 28032f3..2078045 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -34,6 +34,7 @@ const ICONS = {
@@ -4601,18 +4627,17 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    const close = el("button", "icon close");
    close.type = "button";
    close.setAttribute("aria-label", "Dismiss");
-@@ -400,6 +412,10 @@ const tokens = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${(n
+@@ -400,6 +412,9 @@ const tokens = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${(n
    : String(n || 0);
  const short = (path) => path === null ? "No project" : view.overview && path.startsWith(view.overview.home)
    ? "~" + path.slice(view.overview.home.length) : path;
 +// the title of a conversation that has none yet, in the page's language (Hebrew from i18n-he.js, the Windows build)
-+const untitled = () => (document.documentElement.lang === "zh-CN" ? "新建会话"
-+  : document.documentElement.lang === "he" ? window.freehandI18n?.translate("New conversation", "he") || "New conversation"
-+    : "New conversation");
++const untitled = () => document.documentElement.lang === "zh-CN" ? "新建会话"
++  : window.freehandI18n?.translate("New conversation", document.documentElement.lang) || "New conversation";
  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
  
  function duration(s) {
-@@ -440,9 +456,16 @@ function fitEffort(effort, offered) {
+@@ -440,9 +455,16 @@ function fitEffort(effort, offered) {
      && LEVELS.indexOf(e) > LEVELS.indexOf(best)) ? e : best));
  }
  
@@ -4631,7 +4656,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
  }
  
  // Menu rows: [label, action, cls, shortcut], "-" for a rule, a bare string for a heading.
-@@ -593,6 +616,16 @@ function dismissOnOutside(box, done) {
+@@ -593,6 +615,16 @@ function dismissOnOutside(box, done) {
      if (dismiss) { event.preventDefault(); event.stopPropagation(); done(null); }
    };
    const cancel = () => { down = null; };
@@ -4648,7 +4673,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    box.addEventListener("pointerdown", start);
    box.addEventListener("pointerup", finish);
    box.addEventListener("pointercancel", cancel);
-@@ -685,6 +718,239 @@ function stackedDialog(build, cls) {
+@@ -685,6 +717,239 @@ function stackedDialog(build, cls) {
    });
  }
  
@@ -4888,7 +4913,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
  function choose(title, text, options) {
    return openDialog((box, done) => {
      box.append(el("h2", "", title));
-@@ -829,7 +1095,8 @@ function feed(p, delta) {
+@@ -829,7 +1094,8 @@ function feed(p, delta) {
  // *now*: shown in full at once, as when a reply is stopped
  function closePaced(p, now = false) {
    p.closed = true;
@@ -4898,7 +4923,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
      view.paced.delete(p);
      p.shown = p.drawn = p.raw.length;
      p.end();
-@@ -1745,7 +2012,7 @@ function contextLine(what, note, cls = "") {
+@@ -1745,7 +2011,7 @@ function contextLine(what, note, cls = "") {
    return line;
  }
  
@@ -4907,7 +4932,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
  const atWork = (state) => Boolean(state && (state.busy || state.elsewhere));
  
  const FOLDS_LIVE = new Set(["model_call", "tool_start", "tool_end", "context_edit"]);
-@@ -1775,6 +2042,140 @@ function show(ev) {
+@@ -1775,6 +2041,140 @@ function show(ev) {
    if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
  }
  
@@ -5048,7 +5073,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
  function showEvent(ev) {
    if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
      view.editing.remove();                            // the command did not edit the context after all
-@@ -1786,7 +2187,7 @@ function showEvent(ev) {
+@@ -1786,7 +2186,7 @@ function showEvent(ev) {
    switch (ev.type) {
      case "deleted":                                   // in another tab or window
        if (view.deleting === view.session) break;
@@ -5057,7 +5082,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
        clearSession();
        loadOverview().catch(() => {});
        break;
-@@ -1796,6 +2197,7 @@ function showEvent(ev) {
+@@ -1796,6 +2196,7 @@ function showEvent(ev) {
      case "hello":
      case "idle":
        setState(ev.state);
@@ -5065,7 +5090,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
        if (!ev.state?.retry) { view.retry = null; drawRetry(); }
        if (ev.state?.retry && atWork(ev.state)) retryState(ev.state.retry);
        if (ev.state?.transport_notice && atWork(ev.state)) transportNotice(ev.state.transport_notice);
-@@ -1853,7 +2255,7 @@ function showEvent(ev) {
+@@ -1853,7 +2254,7 @@ function showEvent(ev) {
        endGroup();
        add(el("div", "note", "Shared with the model: " + (ev.text.split("\n")[1] || ev.text.split("\n")[0])));
        break;
@@ -5074,7 +5099,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
        if (document.activeElement !== $("title")) setState({ ...view.state, title: ev.title });
        loadOverview().catch(() => {});
        break;
-@@ -1900,7 +2302,11 @@ function showEvent(ev) {
+@@ -1900,7 +2301,11 @@ function showEvent(ev) {
      case "assistant":
        closeBlocks();
        endGroup();
@@ -5087,7 +5112,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
        break;
      case "reasoning":
      case "thought":
-@@ -1988,14 +2394,14 @@ function showEvent(ev) {
+@@ -1988,14 +2393,14 @@ function showEvent(ev) {
        add(el("div", "note")).append(filesChip(ev));
        if (!view.replaying) refreshChangedSoon();      // idle normally follows and refreshes immediately
        break;
@@ -5104,7 +5129,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
        refreshChanged();
        loadOverview().catch(() => {});
        if (ev.done) {
-@@ -2027,8 +2433,21 @@ function showEvent(ev) {
+@@ -2027,8 +2432,21 @@ function showEvent(ev) {
        transportNotice(ev);
        working("thinking");
        break;
@@ -5126,7 +5151,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
        if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
        view.callNodes = new Set();
        const cut = ev.status === "interrupted" && view.text && !view.replaying ? view.text.node : null;
-@@ -2054,13 +2473,16 @@ function showEvent(ev) {
+@@ -2054,13 +2472,16 @@ function showEvent(ev) {
        view.workDescription = "";
        const text = good ? "" : ev.summary || ENDINGS[ev.status] || "The turn failed.";
        if (text) {
@@ -5149,7 +5174,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
          if (ev.status === "error" && view.asked) {      // as ChatGPT has it: the same message once more
            const again = el("button", "again", "Try again");
            again.type = "button";
-@@ -2103,13 +2525,13 @@ function ended(id, title, body) {
+@@ -2103,13 +2524,13 @@ function ended(id, title, body) {
      return;
    }
    if (desktop && desktop.notify) {                    // the app's own card (desktop/notice.js), in the page's look
@@ -5165,7 +5190,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
      note.onclick = () => {
        window.focus();
        if (desktop && desktop.focus) desktop.focus();
-@@ -2616,7 +3038,9 @@ function commandPalette() {
+@@ -2616,7 +3037,9 @@ function commandPalette() {
        const q = search.value.trim().toLowerCase();
        const matches = (text) => text.toLowerCase().includes(q);
        const projects = view.overview?.projects || [];
@@ -5176,7 +5201,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
          .sort((a, b) => (b.updated || 0) - (a.updated || 0));
        const groups = [
          ["Sessions", sessions.filter((s) => found || matches(s.title || "")).slice(0, 40).map((s) => ({
-@@ -2773,9 +3197,90 @@ function initPanelResize() {
+@@ -2773,9 +3196,90 @@ function initPanelResize() {
  }
  
  // ---- state: the header, the composer's bar ------------------------------------------------------------------------
@@ -5267,7 +5292,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    const busy = Boolean(view.state && view.state.busy);
    const stopping = Boolean(busy && view.state && view.state.stopping);
    const typed = Boolean($("input").value.trim() || view.images.length || view.files.length
-@@ -2954,7 +3459,7 @@ function setState(state) {
+@@ -2954,7 +3458,7 @@ function setState(state) {
    queueMicrotask(() => dispatchEvent(new Event("freehand-state")));   // workspace tools follow the current session
    const busy = atWork(state);
    if (!$("title").isContentEditable) {                // being renamed: what the person types stays
@@ -5276,7 +5301,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
-@@ -2979,7 +3484,7 @@ function drawTitle() {
+@@ -2979,7 +3483,7 @@ function drawTitle() {
    // the open session by its live state: its row is only as fresh as the last overview
    const busy = atWork(st) || rows.some((r) => r.busy && r.id !== view.session);
    const unseen = rows.some(unreadRow);
@@ -5285,7 +5310,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
  }
  
  // The model and the effort of this session. Before there is one: those a session started here would get, or those
-@@ -3120,12 +3625,12 @@ function paintService() {
+@@ -3120,12 +3624,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
  }
@@ -5300,7 +5325,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    serviceLimits.asking = true;
    try {
      const found = await api("/api/workbench/limits");
-@@ -3136,7 +3641,7 @@ async function drawService(name, fresh = false) {
+@@ -3136,7 +3640,7 @@ async function drawService(name, fresh = false) {
    } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
  }
  
@@ -5309,7 +5334,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    const from = view.state || (view.overview && view.overview.ready ? view.overview : {});
    const chip = $("model");
    // what was chosen while the model works shows as what the next message gets
-@@ -3166,8 +3671,9 @@ function drawModel() {
+@@ -3166,8 +3670,9 @@ function drawModel() {
    view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
    chip.append(icon("down"));
    // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
@@ -5320,7 +5345,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
  }
  
  function hint() {
-@@ -3176,13 +3682,15 @@ function hint() {
+@@ -3176,13 +3681,15 @@ function hint() {
    const left = stopping ? "Stopping…"
      : busy ? (view.state && view.state.steer ? `Enter steers · ${MOD}Enter queues · Esc stops`
        : `Enter sends for the next step · ${MOD}Enter queues · Esc stops`)
@@ -5338,7 +5363,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    const req = (loadOverview.req = (loadOverview.req || 0) + 1);
    const where = cwd === undefined ? view.cwd : cwd;
    const query = new URLSearchParams();
-@@ -3211,10 +3719,15 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
+@@ -3211,10 +3718,15 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
    const moved = view.cwd !== data.cwd;
    view.cwd = data.cwd;
    if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
@@ -5356,7 +5381,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    $("about").textContent = "";                        // the version is in Settings, About
    drawSessions();
    if (view.sidebar && refreshSidebar) loadSidebarPage();
-@@ -3763,17 +4276,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
+@@ -3763,17 +4275,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
    name === "archived" && on && !undone ? ["Undo", () => flagSession(id, name, false, true)] : null);
  });
  
@@ -5402,7 +5427,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
    if (!sure) return;
    view.deleting = id;                                 // its "deleted" event is this tab's own doing
    await api(`/api/sessions/${id}/delete`, {});
-@@ -3793,20 +4330,38 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
+@@ -3793,20 +4329,39 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
  // *still*: the same page drawn again in place (after Settings changed), not a new session arriving: it does not write
  // itself again
  let setupSeen = false;
@@ -5413,7 +5438,8 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
 +  he: ["welcome-tagline-he.svg", "תנו לסוכני ה־AI שלכם יד חופשית. המילה האחרונה היא שלכם."],
 +};
 +function showWelcomeTagline(img) {
-+  const [src, alt] = document.documentElement.lang === "he" ? WELCOME_TAGLINES.he : WELCOME_TAGLINES.en;
++  const id = window.freehandLocales.resolve(document.documentElement.lang).id;
++  const [src, alt] = WELCOME_TAGLINES[id] || window.freehandLocaleCatalogs?.[id]?.tagline || WELCOME_TAGLINES.en;
 +  if (img.getAttribute("src") !== src) img.src = src;
 +  img.alt = alt;
 +}
@@ -6286,7 +6312,7 @@ index 28032f348444d0d1599bc78f4230214796c58f40..a5ec7d99bc72dd1779dbd3d020505507
      if (document.hidden && !working) return;
      if (!document.hidden && ($("sessions").contains(document.activeElement) || document.querySelector(".pop"))) return;
 diff --git a/src/freehand/web/i18n.js b/src/freehand/web/i18n.js
-index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f241174f0a83bb 100644
+index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..17d0029b9fd641d4080acb7969a10596658c99c7 100644
 --- a/src/freehand/web/i18n.js
 +++ b/src/freehand/web/i18n.js
 @@ -35,6 +35,7 @@
@@ -6315,7 +6341,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      [new RegExp("^(?:The files could not be restored: )?Cannot restore files: nested Git repository at "
        + "([\\s\\S]+)\\. The checkpoint does not contain its files or history\\. "
        + "No files were changed; checkpoints were kept\\. "
-@@ -285,10 +288,25 @@
+@@ -285,10 +288,50 @@
      [/^(\d+) files? changed$/, "$1 个文件有改动"], [/^(\d+) files?$/, "$1 个文件"],
      [/^(\d+) sessions?$/, "$1 个会话"], [/^(\d+)m$/, "$1 分钟"], [/^(\d+)h$/, "$1 小时"],
    ];
@@ -6328,23 +6354,48 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
 +  // such as ~/.freehand/AGENTS.md is not turned around inside right-to-left text
 +  const isolate = (text) => text.replace(/(^|[^$])\$(\d)/g, (m, before, n) => `${before}\u2068$${n}\u2069`);
 +  const hebrewExtra = (hebrew.extra || []).map(([source, text]) => [new RegExp(source), isolate(text)]);
-+  let language = "en";
++  const locales = window.freehandLocales;
++  let language = locales.resolve(document.documentElement.lang).id;
++  // Later locales provide static data loaded by index.html, with English source keys and pattern sources.
++  const additional = window.freehandLocaleCatalogs || {};
++  const extraByLocale = Object.fromEntries(Object.entries(additional).map(([id, data]) =>
++    [id, (data.extra || []).map(([source, text]) => [new RegExp(source), text])]));
++  const catalog = (id) => id === "zh" ? { table: zh } : id === "he" ? hebrew
++    : Object.hasOwn(additional, id) ? additional[id] : null;
 +  const translate = (source, lang = language) => {
++    if (typeof source !== "string") return null;
      const key = source.trim();
 -    if (zh[key]) return zh[key];
 -    for (const [re, to] of patterns) if (re.test(key)) return key.replace(re, to);
-+    const he = lang === "he";
-+    const table = he ? hebrew.table : zh;
++    const locale = locales.resolve(lang), id = locale.id;
++    if (id === "en") return null;
++    const data = catalog(id);
++    if (!data) return null;
++    const table = data.table || {};
 +    if (Object.hasOwn(table, key) && table[key]) return table[key];
++    // Fill missing Chinese keys only; the upstream table is extended below.
++    if (id === "zh" && Object.hasOwn(additional.zh?.table || {}, key)) return additional.zh.table[key];
++    const he = id === "he";
 +    for (const [re, to] of patterns) {
-+      const text = he ? hebrew.patterns[re.source] && isolate(hebrew.patterns[re.source]) : to;
++      const replacement = id === "zh" ? to : Object.hasOwn(data.patterns || {}, re.source) ? data.patterns[re.source] : null;
++      const text = replacement && locale.dir === "rtl" ? isolate(replacement) : replacement;
 +      if (text && re.test(key)) return key.replace(re, text);
 +    }
 +    if (he) for (const [re, text] of hebrewExtra) if (re.test(key)) return key.replace(re, text);
++    // Exact supplementary keys can carry meaningful whitespace beside raw values.
++    // Keep the original Hebrew and Chinese lookup precedence unchanged.
++    if (!he && source !== key && Object.hasOwn(additional[id]?.table || {}, source)) {
++      return additional[id].table[source];
++    }
++    // Additional Windows message templates are fallback-only, after all original lookups.
++    // Compile once per locale; never translate a captured name, path or code value.
++    if (!he) for (const [re, text] of extraByLocale[id] || []) {
++      if (text && re.test(key)) return key.replace(re, text);
++    }
      return null;
    };
    Object.assign(zh, { "No conversations yet": "还没有会话", "No sessions yet": "还没有会话", "High": "高",
-@@ -311,8 +329,8 @@
+@@ -311,8 +354,8 @@
      "Add a key or sign in under Settings → Models.": "请前往 设置 → 模型 添加密钥或登录。",
      "This service does not list its models. Type a model's name to use it.":
        "该服务没有提供模型列表。输入模型名称即可使用。",
@@ -6355,7 +6406,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "Your ChatGPT plan": "你的 ChatGPT 订阅", "Continue with ChatGPT": "使用 ChatGPT 登录",
      "Add a key": "添加密钥", "Hide other providers": "收起其他服务商", "saved": "已保存",
      "The model's thinking": "模型的思考过程",
-@@ -325,7 +343,7 @@
+@@ -325,7 +368,7 @@
      "This browser cannot show notifications.": "这个浏览器无法显示通知。",
      "Nothing spent in this period.": "这段时间没有花费。",
      "Open in editor": "在编辑器中打开",
@@ -6364,7 +6415,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "Select a shortcut and press new keys. Esc cancels.": "选中一个快捷键后按下新的按键，Esc 取消。",
      "Terminal drawer": "终端抽屉", "Side panel": "侧边面板",
      ["Defaults for new conversations. Existing conversations keep their configuration. Keys stay in Account "
-@@ -369,8 +387,8 @@
+@@ -369,8 +412,8 @@
    });
    // the first things a new person meets: connecting a model, and whether a folder is trusted
    Object.assign(zh, {
@@ -6375,7 +6426,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "Connect a model to send this. Your message stays here until you do.": "连接一个模型后才能发送，消息会一直留在这里。",
      "Use your ChatGPT plan": "使用你的 ChatGPT 订阅", "Paste an OpenAI API key": "粘贴 OpenAI API 密钥",
      "Billed to your API account": "按你的 API 账户计费", "Paste an Anthropic API key": "粘贴 Anthropic API 密钥",
-@@ -379,21 +397,25 @@
+@@ -379,21 +422,25 @@
      "Freehand talks to the service directly, with your own account or key.":
        "Freehand 直接连接服务，使用你自己的账户或密钥。",
      "DeepSeek, Gemini, Kimi…": "DeepSeek、Gemini、Kimi…",
@@ -6407,7 +6458,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
    );
    // what the foot of the page says after an action (said with a capital)
    Object.assign(zh, {
-@@ -408,8 +430,8 @@
+@@ -408,8 +455,8 @@
        "部分附件添加失败。请先移除或重新添加失败的文件，再发送消息。",
      "Requires a local file path": "需要本地文件路径",
      "Paths inserted only — file contents are not attached": "仅插入了路径，文件内容没有作为附件",
@@ -6418,7 +6469,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "The sign-in could not start": "无法开始登录",
      "Choose a unique modified shortcut. Editing and system shortcuts are reserved.":
        "请选择一个未被占用、带修饰键的快捷键。编辑类和系统快捷键已被保留。",
-@@ -480,7 +502,7 @@
+@@ -480,7 +527,7 @@
        "重启本地服务后即可使用下一问建议。请停止并重新启动 freehand web，然后打开新的地址；仅刷新页面不会更新后端。",
      "Applies after the current turn": "将在当前轮次结束后生效",
      "This conversation and new ones": "当前会话及新会话",
@@ -6427,7 +6478,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "Theme, type and spacing. The theme follows you to every window.": "主题、文字与间距。主题会同步到每个窗口。",
      "Keys for what you do most. Choose one and press the new keys.": "常用操作的快捷键。点击后按下新的组合键。",
      "The services that run your models. Keys stay on this computer.": "运行模型的服务。密钥只保存在这台电脑上。",
-@@ -492,12 +514,12 @@
+@@ -492,12 +539,12 @@
        "为特定任务准备的说明，任务匹配时模型会读取。",
      "Shared personal skills (read-only)": "共享的个人技能（只读）",
      "What your conversations cost, estimated from the tokens they used.": "根据用量估算的会话花费。",
@@ -6444,7 +6495,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "Sign in or save a key once; every connection to that service uses it. Keys stay on this computer.":
        "登录或保存一次密钥，连接该服务的所有连接都会使用它。密钥保存在本机。",
      "Accounts and keys": "账户与密钥", "More providers": "更多服务商", "Fewer providers": "收起服务商",
-@@ -511,8 +533,8 @@
+@@ -511,8 +558,8 @@
      "Remove the saved key?": "移除已保存的密钥？", "key removed": "密钥已移除",
      "Pick another service below with Make default. Conversations already open keep the one they started with.":
        "可在下方用“设为默认”换一个服务。已打开的会话继续使用它开始时的服务。",
@@ -6455,7 +6506,7 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
      "As text, as a title you can open, or not at all":
        "显示为文字、可展开的标题，或不显示",
      "Open files in": "打开文件方式", "The editor that Open in editor uses": "“在编辑器中打开”使用的编辑器",
-@@ -568,14 +590,17 @@
+@@ -568,14 +615,20 @@
        "尚未创建。写好 $1 后，模型会在每个会话开始时读取。"],
    );
    const originals = new WeakMap();
@@ -6464,45 +6515,55 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
    // the conversation itself is never translated, only the chrome around it (the welcome page, the folded work's
    // summaries, the footers of replies)
    const excluded = "#log .say,#log .you,#log .step,code,pre,.math,textarea,.file-name,.commit-row,"
-     + ".palette-option,#title,.terminal-screen,.d-body,.diagnostic,.model-status,#next-question-text,.raw";
+-    + ".palette-option,#title,.terminal-screen,.d-body,.diagnostic,.model-status,#next-question-text,.raw";
++    + ".palette-option,#title,.terminal-screen,.d-body,.diagnostic,.model-status,#next-question-text,.raw,.locale-picker option";
    const roots = "#side,#head,#drawer,#dialog,dialog,.pop,#findbar,#dock,#notice,#toasts,.termdock,#log .welcome,"
      + "#log details.work > summary,#log .turn > summary,#log .retry-status,#log .transport-warning,"
 -    + "#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
 +    + "#log .dg-verdicts,#log .dg-receipt-title,#log .dg-metrics,#log .dg-receipt-reason,"
 +    + "#log .dg-receipt-more > summary,#dg-evidence-panel,.dg-ev-dialog,#log .dg-ev-receipt-row,#log .dg-evidence,#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
-+  // text this file wrote itself, in either language (so a node still in Chinese is not taken for new English in Hebrew)
-+  const ours = (value, source) => value === translate(source, "zh") || value === translate(source, "he");
++  // Recognize a rendering in any enabled language, including a previous non-English locale.
++  const ours = (value, source) => locales.enabled.some(({ id }) => {
++    const rendered = translate(source, id);
++    return rendered !== null && value === rendered;
++  });
    function update() {
      scheduled = false;
      for (const root of document.querySelectorAll(roots)) {
-@@ -586,11 +611,14 @@
+@@ -585,12 +638,10 @@
+       while (walker.nextNode()) {
          const node = walker.currentNode;
          if (node.parentElement?.closest(excluded)) continue;
-         let source = originals.get(node) || node.nodeValue;
+-        let source = originals.get(node) || node.nodeValue;
 -        if (node.nodeValue !== source && node.nodeValue !== translate(source)) source = node.nodeValue;
-+        if (node.nodeValue !== source && !ours(node.nodeValue, source)) source = node.nodeValue;
-         const translated = translate(source);
+-        const translated = translate(source);
 -        if (!translated) continue;
-+        if (!translated) {                              // nothing in this language: put back what another one wrote
-+          if (node.nodeValue !== source && ours(node.nodeValue, source)) node.nodeValue = source;
-+          continue;
-+        }
++        let source = originals.get(node) ?? node.nodeValue;
++        if (node.nodeValue !== source && !ours(node.nodeValue, source)) source = node.nodeValue;
          originals.set(node, source);
 -        const value = language === "zh" ? translated : source;
-+        const value = language === "en" ? source : translated;
++        const value = translate(source) ?? source;
          if (node.nodeValue !== value) node.nodeValue = value;
        }
        for (const node of root.querySelectorAll("[placeholder],[aria-label],[title]")) {
-@@ -600,12 +628,18 @@
+@@ -598,14 +649,24 @@
+         for (const key of ["placeholder", "aria-label", "title"]) {
+           const originalKey = "data-i18n-" + key;
            const now = node.getAttribute(key);
-           let original = node.getAttribute(originalKey) || now;
+-          let original = node.getAttribute(originalKey) || now;
++          if (now === null) {
++            if (node.hasAttribute(originalKey)) node.removeAttribute(originalKey);
++            continue;
++          }
++          let original = node.getAttribute(originalKey) ?? now;
            // set anew by the page since (a tooltip that says what is current): that is the original now
 -          if (now !== null && now !== original && now !== translate(original)) original = now;
 +          if (now !== null && now !== original && !ours(now, original)) original = now;
            // a tooltip with a key in it ("Hide the sidebar (⌘B)") is found by pattern, as text is
-           const to = original === null ? null : translate(original);
+-          const to = original === null ? null : translate(original);
 -          if (!to) { if (node.hasAttribute(originalKey)) node.removeAttribute(originalKey); continue; }
-+          if (!to) {
++          const translated = translate(original);
++          if (translated === null) {
 +            if (node.hasAttribute(originalKey)) {
 +              if (now !== original && ours(now, original)) node.setAttribute(key, original);
 +              node.removeAttribute(originalKey);
@@ -6511,26 +6572,26 @@ index f3836b193e98ed25f85bcf64acff4f1ad8bc7b6c..f48e4c795b4fb0719e59765120f24117
 +          }
            node.setAttribute(originalKey, original);
 -          node.setAttribute(key, language === "zh" ? to : original);
-+          node.setAttribute(key, language === "en" ? original : to);
++          if (now !== translated) node.setAttribute(key, translated);
          }
        }
      }
-@@ -616,7 +650,9 @@
+@@ -615,8 +676,8 @@
+   });
    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
    window.freehandLanguage = (value) => {
-     language = value;
+-    language = value;
 -    document.documentElement.lang = value === "zh" ? "zh-CN" : "en";
-+    document.documentElement.lang = value === "zh" ? "zh-CN" : value === "he" ? "he" : "en";
-+    document.documentElement.dir = value === "he" ? "rtl" : "ltr";
++    language = locales.apply(document.documentElement, value).id;
      update();
    };
 +  window.freehandI18n = { zh, patterns, hebrew, translate };
  })();
 diff --git a/src/freehand/web/index.html b/src/freehand/web/index.html
-index f4b07c12dd478a39219e1d6665f225672ea775cf..eee1e4947fe12251407db37091c4b2708223a0d7 100644
+index f4b07c1..19e27c2 100644
 --- a/src/freehand/web/index.html
 +++ b/src/freehand/web/index.html
-@@ -4,13 +4,17 @@
+@@ -4,13 +4,18 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="color-scheme" content="light dark">
@@ -6538,6 +6599,7 @@ index f4b07c12dd478a39219e1d6665f225672ea775cf..eee1e4947fe12251407db37091c4b270
 +<title>Freehand DG</title>
  <script src="/auth.js"></script>
 -<link rel="icon" type="image/svg+xml" href="favicon.svg">
++<script src="/locale-registry.js"></script>
 +<script src="/direction.js"></script>
 +<link rel="icon" type="image/svg+xml" href="freehand-dg.svg">
  <link rel="stylesheet" href="/app.css">
@@ -6550,7 +6612,7 @@ index f4b07c12dd478a39219e1d6665f225672ea775cf..eee1e4947fe12251407db37091c4b270
  </head>
  <body>
  <script src="/pen.js"></script>
-@@ -21,8 +25,8 @@
+@@ -21,8 +26,8 @@
      <div class="drag"></div>
      <div class="brand">
        <span class="logo">
@@ -6561,7 +6623,7 @@ index f4b07c12dd478a39219e1d6665f225672ea775cf..eee1e4947fe12251407db37091c4b270
        </span>
        <span class="brand-tools">
          <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
-@@ -130,10 +134,19 @@
+@@ -130,10 +135,19 @@
          <div class="bar">
            <button id="attach" class="icon" type="button" title="Add images or files (or paste, or drop them here)"
                    aria-label="Attach images or files"></button>
@@ -6581,8 +6643,11 @@ index f4b07c12dd478a39219e1d6665f225672ea775cf..eee1e4947fe12251407db37091c4b270
        </form>
        <div id="hint"></div>
      </div>
-@@ -156,9 +169,12 @@
+@@ -154,11 +168,15 @@
+ <script src="/md.js"></script>
+ <script src="/timeline.js"></script>
  <script src="/state.js"></script>
++<script src="/i18n-pilot.js"></script>
  <script src="/app.js"></script>
  <script src="/suggestions.js"></script>
 +<script src="/i18n-he.js"></script>
@@ -6681,20 +6746,19 @@ index f56b5c6fdc033aa8c746d35ba8c61f7a17a4dbd8..d166f979a3bcda4c649b475c3dc94414
  .preview-toolbar { display: flex; flex: none; align-items: center; gap: 6px; min-width: 0;
    height: 42px; padding: 4px 10px; border-bottom: 1px solid var(--hair); }
 diff --git a/src/freehand/web/panels.js b/src/freehand/web/panels.js
-index e4e6ba218ded77d798363ae530bca304aa552e65..2d8cae7408f2140cee4c128ce48ba1f0d164f896 100644
+index e4e6ba2..3f68844 100644
 --- a/src/freehand/web/panels.js
 +++ b/src/freehand/web/panels.js
-@@ -3,7 +3,8 @@
+@@ -3,7 +3,7 @@
  (() => {
    const T = window.FreehandTerminal;
    const zh = () => document.documentElement.lang === "zh-CN";
 -  const tr = (en, cn) => (zh() && cn ? cn : en);
-+  const tr = (en, cn) => (zh() && cn ? cn : document.documentElement.lang === "he"
-+    ? window.freehandI18n?.translate(en, "he") || en : en);   // Hebrew: i18n-he.js (the Windows build)
++  const tr = (en, cn) => (zh() && cn ? cn : window.freehandI18n?.translate(en, document.documentElement.lang) || en);
    let summary = null, summaryFor = "", summaryReq = 0, scripts = [], scriptsFor = "";
    let scriptsRevision = 0;
  
-@@ -55,8 +56,11 @@
+@@ -55,8 +55,11 @@
    function drawChangeCount() {
      const row = document.querySelector(".workspace-overview .overview-changes");
      if (!row) return;
@@ -6708,7 +6772,7 @@ index e4e6ba218ded77d798363ae530bca304aa552e65..2d8cae7408f2140cee4c128ce48ba1f0
      const label = view.changes?.label;
      row.title = tr(`What the files changed ${since(label)}`,
        label ? `自“${label}”以来的文件改动` : "自上一条消息以来的文件改动");
-@@ -263,8 +267,8 @@
+@@ -263,8 +266,8 @@
        row.append(cancel, save);
        box.append(el("h2", "", tr("Project scripts", "项目脚本")), el("p", "", tr("Commands you run often in this "
          + "project. Run starts one in a terminal of the conversation's folder; nothing is sent to the model. They are "
@@ -6719,7 +6783,7 @@ index e4e6ba218ded77d798363ae530bca304aa552e65..2d8cae7408f2140cee4c128ce48ba1f0
        if (!items.length) items.push({ name: "", command: "", setup: false });
        draw();
      }, "wide scripts");
-@@ -283,7 +287,7 @@
+@@ -283,7 +286,7 @@
    // ---- the branch, under the message --------------------------------------------------------------------------------
    const branchChip = button("chip branch", "");
    branchChip.setAttribute("aria-haspopup", "dialog");
@@ -6877,7 +6941,7 @@ index 992469fa22b09986061e22a79c1869694fd6cb1e..881c55ebb96fe6077e69fb1df372a2e2
    };
    const cancel = () => {
 diff --git a/src/freehand/web/welcome-motion.js b/src/freehand/web/welcome-motion.js
-index 70804ac9489751686577311c383ae1166a3d25e0..89d7df67331fbfb1b361eb136b1a79d399da0d34 100644
+index 70804ac..4a2bbf3 100644
 --- a/src/freehand/web/welcome-motion.js
 +++ b/src/freehand/web/welcome-motion.js
 @@ -66,7 +66,7 @@
@@ -6925,7 +6989,7 @@ index 70804ac9489751686577311c383ae1166a3d25e0..89d7df67331fbfb1b361eb136b1a79d3
        const k = io3(seg(t, ...T.draw));
        if (k !== penK) {
          penK = k;
-@@ -93,10 +112,11 @@
+@@ -93,17 +112,18 @@
        }
        still.style.opacity = io3(seg(t, ...T.still)).toFixed(3);
        const sh = 1 - io3(seg(t, ...T.shift));
@@ -6941,6 +7005,14 @@ index 70804ac9489751686577311c383ae1166a3d25e0..89d7df67331fbfb1b361eb136b1a79d3
        name(out3(seg(t, ...T.word)), seg(t, T.word[0], T.word[0] + 350), 32, 23);
      };
    }
+
+   // The lettering comes in as the name does, its soft edge and its slide in proportion to its size.
+   function lettering(svg, tag) {
+-    const shape = svg.querySelector("path"), vb = svg.viewBox.baseVal, scale = vb.width / 904.75;
++    const shape = svg.querySelector("[data-localized-lettering]") || svg.querySelector("path"), vb = svg.viewBox.baseVal, scale = vb.width / 904.75;
+     const soft = 32 * scale * 1.6, line = wiper(svg, tag, shape, vb.x - 20, vb.width + soft + 40, vb.x,
+       vb.x + vb.width + soft);
+     return (t) => line(out3(seg(t, ...T.line)), seg(t, T.line[0], T.line[0] + 350), soft, 23 * scale);
 @@ -129,11 +149,16 @@
      };
      const end = tagline ? T.line[1] : Math.max(T.word[1], T.still[1]);
@@ -7095,7 +7167,7 @@ index da55a37ece77102012a3de82de38dfb915c6f956..06cd7c7bedc30318173c4cce0d3aa480
 +.dg-git-review .dg-review-diff { font-family: var(--mono); white-space: pre-wrap; text-align: start;
 +  max-height: 38vh; overflow: auto; overflow-wrap: anywhere; padding: 8px; border: 1px solid var(--hair); }
 diff --git a/src/freehand/web/workbench.js b/src/freehand/web/workbench.js
-index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73ea909971e 100644
+index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..75766f4698f89ce700c4bf564a3c815f1ffbb27d 100644
 --- a/src/freehand/web/workbench.js
 +++ b/src/freehand/web/workbench.js
 @@ -8,7 +8,9 @@
@@ -7104,8 +7176,8 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
    // The active language may change after the startup preferences were loaded.
 -  const tr = (en, zh) => document.documentElement.lang === "zh-CN" ? zh || en : en;
 +  // Hebrew (the Windows build) from i18n-he.js, for text the page sets where the translator does not walk (titles, inputs)
-+  const tr = (en, zh) => document.documentElement.lang === "zh-CN" ? zh || en
-+    : document.documentElement.lang === "he" ? window.freehandI18n?.translate(en, "he") || en : en;
++  const tr = (en, zh) => document.documentElement.lang === "zh-CN" && zh ? zh
++    : window.freehandI18n?.translate(en, document.documentElement.lang) || en;
    const label = (key) => { const s = sections.find((s) => s[0] === key); return tr(s[1], s[2]); };
    const defaultKeys = { new: "Mod+N", switcher: "Mod+K", settings: "Mod+,", sidebar: "Mod+B",
      files: "Alt+1", git: "Alt+2", terminal: "Mod+J", tasks: "Alt+4", health: "Alt+5", panel: "Mod+Alt+B" };
@@ -7748,12 +7820,12 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
        const change = (key, v) => { prefs[key] = v; keep("freehand.appearance", prefs); applyAppearance(); };
        const font = select([["system", tr("System", "系统")], ["serif", tr("Serif", "衬线")],
          ["mono", tr("Monospace", "等宽")]], prefs.font, (v) => change("font", v));
-@@ -2599,18 +3010,31 @@
+@@ -2599,27 +3010,46 @@
        const px = Math.min(22, Math.max(12, Number(prefs.size) || 14));
        const sizes = [...new Set([12, 13, 14, 15, 16, 17, 18, 20, 22, px])].sort((a, b) => a - b);
        const fontSize = select(sizes.map((n) => [String(n), `${n} px`]), String(px), (v) => change("size", Number(v)));
 -      const language = select([["en", "English"], ["zh", "简体中文"]], prefs.language, (v) => change("language", v));
-+      const language = select([["en", "English"], ["zh", "简体中文"], ["he", "עברית"]], prefs.language, async (v) => {
++      const language = select(window.freehandLocales.choices(), prefs.language, async (v) => {
 +        const scroller = body.closest(".settings-page");
 +        const scrollTop = scroller?.scrollTop;
 +        const hadFocus = document.activeElement === language;
@@ -7763,6 +7835,7 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
 +        if (hadFocus) refreshed.focus({ preventScroll: true });
 +        if (scroller) scroller.scrollTop = scrollTop;
 +      });
++      language.classList.add("locale-picker"); // option labels are fixed autonyms, not translatable UI chrome
 +      // five themes are too many for a row of buttons: a list, as Font is (the Windows build adds the last two)
 +      const themePicker = select([["system", tr("System", "系统")], ["light", tr("Light", "浅色")],
 +        ["dark", tr("Dark", "深色")], ["cab-parchment", tr("CAB Parchment", "CAB 羊皮纸")],
@@ -7775,6 +7848,11 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
 +      themePicker.setAttribute("aria-label", "Theme");
        font.setAttribute("aria-label", "Font"); fontSize.setAttribute("aria-label", "Font size");
        language.setAttribute("aria-label", "Language");
++      const densityPicker = seg([["comfortable", tr("Comfortable", "舒适")], ["compact", tr("Compact", "紧凑")]], prefs.density,
++            (v) => { change("density", v); open("appearance"); });
++      densityPicker.setAttribute("role", "group");
++      densityPicker.setAttribute("aria-label", "Density");
++      for (const choice of densityPicker.querySelectorAll("button")) choice.setAttribute("aria-pressed", String(choice.classList.contains("on")));
        body.append(el("h3", "", tr("Theme and spacing", "主题与间距")),    // the page itself is "Appearance"
          card(tr("Theme", "主题"), tr("System follows your computer's light or dark setting",
 -          "“系统”跟随电脑的浅色或深色设置"), seg([["system", tr("System", "系统"), "monitor"],
@@ -7786,9 +7864,10 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
 -        })),
 +          "“系统”跟随电脑的浅色或深色设置"), themePicker),
          card(tr("Density", "密度"), tr("Room between lines of lists and messages", "列表与消息的间距"),
-           seg([["comfortable", tr("Comfortable", "舒适")], ["compact", tr("Compact", "紧凑")]], prefs.density,
-             (v) => { change("density", v); open("appearance"); })),
-@@ -2618,8 +3042,9 @@
+-          seg([["comfortable", tr("Comfortable", "舒适")], ["compact", tr("Compact", "紧凑")]], prefs.density,
+-            (v) => { change("density", v); open("appearance"); })),
++          densityPicker),
+         el("h3", "", tr("Text", "文字")),
          card(tr("Font", "字体"), tr("Of conversations and the message box", "用于对话与输入框"), font),
          card(tr("Font size", "字号"), "", fontSize),
          el("h3", "", tr("Language", "语言")),
@@ -7799,7 +7878,7 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
      },
      async shortcuts(body) {
        body.replaceChildren();
-@@ -2687,7 +3112,15 @@
+@@ -2687,7 +3116,15 @@
          }
        })));
        if (desktop?.checkUpdates) help.push(card(tr("Updates", "更新"), "", button(tr("Check for updates", "检查更新"),
@@ -7816,18 +7895,17 @@ index 3dee3bac750a1ae9a4a5cbf7bab8473bbce38e3a..ef202d8e0d8fe806e278873b3c62e73e
        const config = card(tr("Configuration", "配置"), data.config_ok ? "" : data.config_error,
          value(data.config_ok ? tr("Valid", "有效") : tr("Invalid", "无效")));
        if (!data.config_ok) config.append(button(tr("Back up and reset…", "备份并重置…"), async () => {
-@@ -2733,7 +3166,9 @@
+@@ -2733,7 +3170,8 @@
      }
    }, true);
    function applyAppearance() {
 -    document.documentElement.lang = prefs.language === "zh" ? "zh-CN" : "en";
-+    document.documentElement.lang = prefs.language === "zh" ? "zh-CN" : prefs.language === "he" ? "he" : "en";
-+    document.documentElement.dir = prefs.language === "he" ? "rtl" : "ltr";   // Hebrew reads right to left (rtl.css)
++    prefs.language = window.freehandLocales.apply(document.documentElement, prefs.language).id;
 +    input.dir = "auto";                                // Hebrew (or English) text sets its own direction as it is typed
      document.documentElement.dataset.density = prefs.density;
      document.documentElement.dataset.font = prefs.font;
      document.documentElement.style.setProperty("--user-font-size", `${prefs.size || 14}px`);
-@@ -2745,6 +3180,7 @@
+@@ -2745,6 +3183,7 @@
      input.placeholder = tr("Ask anything, or describe a task", "问个问题，或描述你想完成的任务");
      if (!view.state?.title && !$("title").isContentEditable) $("title").textContent = tr("New conversation", "新建会话");
      window.freehandLanguage?.(prefs.language);
@@ -9149,3 +9227,34 @@ index 28d372b219334167217c78589f787452306c3b3f..1c4b19b2901904743df0e43cb3b9829d
      (cwd / '100%.py').touch()
      assert post(client, 'editor', sid, path='100%.py')[0] == 415
  
+diff --git a/THIRD_PARTY_NOTICES.md b/THIRD_PARTY_NOTICES.md
+index b0edff0028c4b067d570646392fc6224a36f090c..9b299861bce8658ffa454f6bfffc7c96e7998825 100644
+--- a/THIRD_PARTY_NOTICES.md
++++ b/THIRD_PARTY_NOTICES.md
+@@ -168,3 +168,26 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+ ```
++
++---
++
++## Localized Freehand DG welcome lettering
++
++The French, German, Italian, Russian and Spanish tagline SVG outlines were
++generated from **Caveat Regular**; Japanese from **Klee One Regular**;
++Simplified Chinese from **Ma Shan Zheng Regular**. Font software was used
++solely to produce static SVG artwork; no font binaries are distributed or
++loaded by the application.
++
++- Caveat: Copyright 2014 The Caveat Project Authors
++  ([source at 59745e8](https://github.com/googlefonts/caveat/tree/59745e818ef7973e11e70cb1358d0e902b56c5fc)).
++- Klee One: Copyright 2020 The Klee Project Authors
++  ([source at 8b05327](https://github.com/googlefonts/Klee/tree/8b0532731b63ad8a445ca341d8d7d941079b83ab)).
++- Ma Shan Zheng: Copyright 2018 The Ma Shan Zheng Project Authors
++  ([source at 6bfdbe2](https://github.com/googlefonts/mashanzheng/tree/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab)).
++
++Each font is licensed under the SIL Open Font License 1.1; the pinned
++source repositories include their original license and copyright texts.
++The port repository retains these texts in `vendor/lettering/` and records
++the artwork recipe and font identities in `docs/LOCALIZATION-ARTWORK.md`.
++The English and Hebrew welcome artwork are unchanged.

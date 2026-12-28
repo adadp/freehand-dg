@@ -11,8 +11,11 @@ problems with this build to the Freehand project; use
 https://github.com/adadp/freehand-dg/issues instead.
 
 Freehand is Copyright (c) Microsoft Corporation and is licensed under the MIT License
-(see LICENSE.txt, installed next to this file). The Windows port changes are
-Copyright (c) 2026 ADADP AI LTD and are offered under the same MIT License.
+(see LICENSE.txt, installed next to this file). The original Freehand DG contributions are Copyright (c) 2026 ADADP AI LTD and offered under the same MIT License.
+
+ADADP AI LTD is credited for its original copyrightable contributions to Freehand DG, including Delivery Guard, Windows enhancements, localization catalogs and translated documentation, and other port-specific code, artwork and documentation, to the extent ADADP owns those rights. Microsoft retains copyright in the upstream FreeHand work; third-party components retain their own copyrights and license terms. The MIT copyright and permission notices must be retained when copying or redistributing the software or substantial portions of it. The following visible credit is welcomed but not an additional license condition:
+"Includes Delivery Guard and/or other components developed by ADADP AI LTD."
+https://github.com/adadp/freehand-dg
 
 What differs from Microsoft FreeHand, including its official Windows preview:
 - Commands the model runs use Git for Windows' bash.exe, which must be installed

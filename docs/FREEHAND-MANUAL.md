@@ -1,6 +1,9 @@
 # Freehand DG: overview and manual
 
-This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.2.0 and Freehand DG 0.2.0-win.1. To read this manual in Hebrew in the app, go to **Settings → Appearance → Language → עברית**, then reopen **Help → Freehand DG Manual**.
+<!-- SPDX-FileCopyrightText: 2026 ADADP AI LTD (original copyrightable documentation and translations; upstream and third-party rights retained) -->
+<!-- SPDX-License-Identifier: MIT -->
+
+This manual has four parts: what Freehand DG is, what the Windows edition adds, a few recommended workflows, and short troubleshooting notes. It describes upstream FreeHand v0.2.0 and Freehand DG 0.2.0-win.2. To change the manual language, go to **Settings → Appearance → Language**, select one of the nine languages and reopen **Help → Freehand DG Manual** (F1).
 
 ## Contents
 
@@ -67,7 +70,7 @@ Give a conversation a title or pin it. It will appear in its usual section in th
 | Section | What it's for |
 |---|---|
 | General | How conversations behave, the editor files open in, notifications, and, in the Windows build, minimize to tray on close, **Startup** (start maximized or in full screen) and **Updates** (automatic checks and downloads) |
-| Appearance | Theme (System, Light, Dark, and in the Windows build CAB Parchment and Omarchy), type, density, language (English, 简体中文, and in the Windows build עברית) |
+| Appearance | Theme (System, Light, Dark, and in the Windows build CAB Parchment and Omarchy), type, density, language (nine languages) |
 | Shortcuts | Change the keys for common actions |
 | Models | The default model and connections, and signing in |
 | Context | Optional automatic summarising of long conversations (off by default) |
@@ -125,7 +128,7 @@ Freehand DG 0.2.0-win.1 is an independent Windows edition based on upstream v0.2
 1. **Git for Windows is required.** Install it from the optional Setup choice or follow [Set up Git for Windows](#set-up-git-for-windows-required) below.
 2. **Download** `Freehand-DG-Windows-<version>-x64-Setup.exe` (releases before 0.1.6-win.4 used `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`) and `SHA256SUMS.txt` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest).
 3. **Check the download:** run `Get-FileHash .\Freehand-*-Windows-*.exe` in PowerShell and compare the hash with the line for that file in `SHA256SUMS.txt`.
-4. **Run the installer after verification.** The installer is unsigned, which can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
+4. **Run the installer after verification.** The installer is unsigned, which can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. In 0.2.0-win.2, a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\freehand-dg`. Upgrades retain a valid, separate DG installation folder. Never select Microsoft's `freehand-desktop` directory. If Setup reports a mixed installation or an unresolved old registration, stop and obtain recovery guidance; do not remove either profile. Finish active work and exit Freehand DG; its background service can remain active until idle. Setup and uninstall refuse while DG's own executable or backend is running, rather than forcing it to stop.
 5. **Start Freehand DG** from the Start menu after Git for Windows is ready, then sign in. (An upgraded installation may retain its existing managed shortcut if the new name is occupied.)
 
 ### Set up Git for Windows (required)
@@ -350,6 +353,7 @@ A release is named `<upstream version>-win.<n>` and tagged `v<version>`. For exa
 | 0.1.3-win.4 | 9 Dec 2026 | **Help → Freehand DG Manual** (`F1`) and Settings → **Freehand DG Manual**: this manual in an offline viewer with diagrams. Hebrew (עברית) in Settings → Appearance → Language |
 | 0.1.4-win.1 | 9 Dec 2026 | Based on FreeHand v0.1.4: the token-in-cookie security fix, math and image preview, undo that keeps your edits. The Windows patch is ported to its bundled-CLI MCP workers; `freehand acp` is not available yet |
 | 0.1.4-win.2 | 9 Dec 2026 | `freehand acp` (ACP sessions) works on Windows. Hebrew now covers the desktop menus, tray, dialogs and About window, 138 more interface strings, and a Hebrew manual (right to left in the viewer) |
+| 0.1.4-win.3 | 9 Dec 2026 | ACP: Windows blocking-write timeout and process/path/locking test corrections; both upstream ACP suites are mandatory in Windows CI. |
 | 0.1.5-win.1 | 10 Dec 2026 | Based on FreeHand v0.1.5: fallback compaction, escape-sequence safety and better mouse copy in the terminal, a private `~/.freehand`, MCP and undo fixes. The Windows patch is ported; the private-home check no longer breaks Windows; Hebrew for the new compaction note |
 | 0.1.5-win.2 | 11 Dec 2026 | Interface release: the Guide opens dark with no white flash, Hebrew for every string, the page right to left in Hebrew, the CAB Parchment and Omarchy (Tokyo Night) themes, and a designed About window |
 | 0.1.5-win.3 | 11 Dec 2026 | Quiet automatic updates (check, background download, Restart to update, install on quit) with two switches in Settings, and an update window instead of message boxes. The Hebrew model selector keeps a space after the icon; About is wider without a Close button |
