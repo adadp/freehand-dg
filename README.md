@@ -47,6 +47,8 @@ Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/r
 
 > **Before installing** — The Windows installer is **unsigned**. [Verify the checksum and back up your old profile](#install). DG now uses `%USERPROFILE%\.freehand-dg`. Earlier conversations stay in the old folder.
 
+> **Known Undo issue in 0.2.0-win.2:** Avoid Undo or rewind with file restoration after changing Git ignore rules or switching branches; an existing ignored file may be removed. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
+
 [Billing example](#after-the-review) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
 ## Architecture

@@ -52,6 +52,10 @@ For C07 use the same read-only check with `-ExplicitOverride` and the actual dis
 Any incorrect backend executable/home, cross-edition session/state visibility, lost legacy or new-home data, unexpected destructive removal or unauthorised model/network activity is HOLD. Preserve initial evidence and stop; no automatic rollback or repeated installation until the discrepancy is understood. Keep the upstream watcher disabled and win.4 frozen. Do not build, install, download or publish until authorized. If identity or recovery cannot be established, stop before installation.
 
 
+## Post-release reconciliation for 0.2.0-win.2 (2026-12-28)
+
+See the [dated win.2 acceptance record](releases/0.2.0-win.2-acceptance.md) for the exact production build, automated results, historical RC and manual evidence, remaining unverified requirements, and the confirmed post-release Undo safety finding. The original checklist below is retained unchanged for provenance. This reconciliation does not imply that every original manual requirement passed or was waived.
+
 ## Follow-up qualification for 0.2.0-win.2 (release BLOCKER, 2026-12-28)
 
 WS1 exposed a gap in the previously qualified installation sequences. The assisted win.1 installer could reset the intended DG directory to the upstream package name `freehand-desktop` when the user scope page reran the stock setter. The Windows Installed apps entry and DG product-specific registry key pointed to that folder after uninstall; the operator manually terminated the detached backend and removed leftovers. Both keys remained and the recorded directory no longer existed. This is not evidence of profile loss. Previous silent CI success did not cover that assisted path or the residual registration. Do not repeat unrelated DG/snapshot qualification merely to test installer changes: reuse frozen runtime evidence by exact hash where applicable.
