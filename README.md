@@ -1,20 +1,31 @@
 <p align="center">
-  <img src="docs/assets/freehand-dg.svg" width="72" alt="Freehand DG">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/freehand-dg-readme-dark.svg">
+    <img src="docs/assets/freehand-dg-readme-light.svg" alt="Freehand DG. Give your AI agents a free hand. Keep the final say." width="640">
+  </picture>
 </p>
-
-<h1 align="center">Freehand DG<br>for Windows x64</h1>
 
 <p align="center">
   <a href="https://github.com/adadp/freehand-dg/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/adadp/freehand-dg?style=flat-square&label=Release&labelColor=0B0B0C&color=2EA043"></a>
-  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/Platform-Windows_x64-0078D4?style=flat-square&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
+  <a href="#install"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/Platform-Windows_x64-D43DD0?style=flat-square&logo=windows&logoColor=white&labelColor=0B0B0C"></a>
   <a href="docs/DELIVERY-GUARD.md"><img alt="Delivery Guard" src="https://img.shields.io/badge/Delivery_Guard-ADADP-7C3AED?style=flat-square&labelColor=0B0B0C"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-3A78FF?style=flat-square&labelColor=0B0B0C"></a>
 </p>
 
 <p align="center">
-  <strong>Featuring Delivery Guard by ADADP</strong><br>
-  <strong>Give your AI agents a free hand.</strong><br>
-  <strong>Keep the final say.</strong>
+  <a href="docs/FREEHAND-MANUAL.md">English</a> |
+  <a href="docs/FREEHAND-MANUAL.he.md">עברית&nbsp;·&nbsp;Hebrew</a> |
+  <a href="docs/FREEHAND-MANUAL.zh.md">简体中文&nbsp;·&nbsp;Simplified Chinese</a> |
+  <a href="docs/FREEHAND-MANUAL.fr.md">Français&nbsp;·&nbsp;French</a> |
+  <a href="docs/FREEHAND-MANUAL.de.md">Deutsch&nbsp;·&nbsp;German</a> |
+  <a href="docs/FREEHAND-MANUAL.it.md">Italiano&nbsp;·&nbsp;Italian</a> |
+  <a href="docs/FREEHAND-MANUAL.ja.md">日本語&nbsp;·&nbsp;Japanese</a> |
+  <a href="docs/FREEHAND-MANUAL.ru.md">Русский&nbsp;·&nbsp;Russian</a> |
+  <a href="docs/FREEHAND-MANUAL.es.md">Español&nbsp;·&nbsp;Spanish</a>
+</p>
+
+<p align="center">
+  <strong>Featuring Delivery Guard by ADADP</strong>
 </p>
 
 <p align="center">
@@ -30,7 +41,7 @@
 
 Freehand DG is an independent Windows edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). **Delivery Guard** lets you send a specific diff for review with no shell or tools, then check whether the code still matches that review before recording a local decision.
 
-Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) and [Freehand DG 0.2.0-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.1) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The app supports English and right-to-left Hebrew. The upstream Simplified Chinese web catalog is retained, with partial coverage of DG features.
+Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) and [Freehand DG 0.2.0-win.2](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The app supports nine languages, including right-to-left Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
 
 **Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
@@ -103,11 +114,11 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 
 **Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
 
-DG 0.2.0-win.1 uses `%USERPROFILE%\.freehand-dg`. Microsoft FreeHand and older DG builds use `%USERPROFILE%\.freehand` by default. An empty conversation list after upgrading is expected. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
+DG 0.2.0-win.2 uses `%USERPROFILE%\.freehand-dg`. Microsoft FreeHand and older DG builds use `%USERPROFILE%\.freehand` by default. An empty conversation list after upgrading is expected. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
 
-If you use 0.1.6-win.2 or earlier, install the latest verified DG build manually after backing up. The installer filename changed in 0.1.6-win.4.
+If you use 0.1.6-win.2 or earlier, back up first and follow the [legacy upgrade exception in the release notes](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2). Setup will refuse an in-place upgrade in the reserved Microsoft `freehand-desktop` folder; if the installation is mixed or uncertain, stop and do not run its old uninstaller. The installer filename changed in 0.1.6-win.4.
 
-> **Security** — The [0.2.0-win.1 installer](docs/releases/0.2.0-win.1.md) is unsigned. A matching checksum verifies file integrity. It does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
+> **Security** — The [0.2.0-win.2 installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2) is unsigned. A matching checksum verifies file integrity. It does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
 2. **Download the installer.** Get `Freehand-DG-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
@@ -124,7 +135,7 @@ If you use 0.1.6-win.2 or earlier, install the latest verified DG build manually
    ```
 
    If it prints `False` or reports an error, stop. Compare the installer digest with the one on the release page before running Setup.
-4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. Since 0.1.6-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\Adadp\Freehand-DG`; an upgrade keeps the folder of the existing installation.
+4. **Run it after verification.** An unsigned installer can trigger SmartScreen. Verify the expected signing status and checksum on the GitHub release; stop if they do not match. Setup offers a per-user install and lets you choose the folder. In win.2 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\freehand-dg`, separate from Microsoft’s `freehand-desktop`. An upgrade preserves a valid dedicated DG folder. Finish active work and exit DG before installing or uninstalling; Setup refuses to proceed while its own backend is running. If Setup reports mixed files or unresolved registration, stop and seek recovery guidance; preserve both profiles.
 5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
 In the 0.2.0-based DG edition, sessions, settings and model sign-in data are kept in `%USERPROFILE%\.freehand-dg` (unless `FREEHAND_HOME` is explicitly set). The shared `~/.agents/skills` catalog and external Git/GitHub credentials are not migrated or isolated by this directory change. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
@@ -149,15 +160,15 @@ Shows:
 - buttons for the license and notices (`NOTICE-UNOFFICIAL.txt`) and the third-party notices (`THIRD_PARTY_NOTICES.txt`, `LICENSES.chromium.html`), all installed next to the app
 
 ### Help → Freehand DG Manual (F1)
-- A short manual, in its own window: what Freehand is, what this build adds, and a few recommended workflows. It is [`docs/FREEHAND-MANUAL.md`](docs/FREEHAND-MANUAL.md) (Hebrew: [`docs/FREEHAND-MANUAL.he.md`](docs/FREEHAND-MANUAL.he.md)), bundled with the app.
+- A short manual, in its own window: what Freehand is, what this build adds, and a few recommended workflows. The [English manual](docs/FREEHAND-MANUAL.md) and eight localized manuals are bundled with the app and linked in the language selector above.
 - Also under **Settings → Freehand DG Manual → Open the manual** (the Freehand group, after About).
 - The viewer works offline. [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) and [Mermaid](https://github.com/mermaid-js/mermaid) are bundled from [`vendor/manual/`](vendor/manual) (checked against `SHA256SUMS` by the build, licenses installed next to the app as `THIRD_PARTY_MANUAL_VIEWER.txt`), and nothing is loaded from the internet. HTML in the Markdown is sanitized, web links open in your default browser, `#` links and the Contents list scroll inside the page, and it follows the app's light or dark theme.
 - The Markdown pipeline follows the viewer of `saharben/adadp-kanban-roadmap` (Copyright (c) 2026 ADADP AI LTD).
 
-### Settings → Appearance → Language → Hebrew
-- Translates the interface text, using a table keyed by the English text (`src/freehand/web/i18n-he.js`, read by `i18n.js` the same way as the Chinese table). Names such as Freehand, MCP, GitHub, Git, gh, `SKILL.md`, `AGENTS.md`, Skills and model names stay in English.
-- Also in Hebrew (since 0.1.4-win.2): the desktop menu bar (File, Edit, View, Window, Help), the tray menu, the update and recovery dialogs and the **About Freehand DG** window (`desktop/windows/language.js`). They follow the page's language and are rebuilt when it changes. The manual has a Hebrew version, [`docs/FREEHAND-MANUAL.he.md`](docs/FREEHAND-MANUAL.he.md): the viewer opens it when the language is Hebrew (English if the file is missing) and lays it out right to left, with code and diagrams left to right.
-- The main page uses RTL in Hebrew; code, paths and terminals remain left-to-right. Some native recovery dialogs remain left-to-right.
+### Settings → Appearance → Language
+- All nine languages are available in the application UI, Windows menus, tray, dialogs, updater, Delivery Guard messages, manuals and What's New history. The language picker uses fixed native and English names so you can switch back even if you do not read the active language.
+- The welcome tagline is bundled as script-appropriate handwritten or calligraphic artwork, with no remote font requests. The manual opens in the selected language; missing documents are identified as an English fallback.
+- The main page uses RTL in Hebrew; code, paths, commands, terminals, identifiers and evidence fingerprints remain literal. Changing the language does not change the selected model or grant approval.
 - **ACP** (`freehand acp`, new in FreeHand v0.1.4) works on Windows since 0.1.4-win.2: a thread reads stdin and writes block, because Windows pipes cannot be polled with `select()`.
 
 ### Settings → GitHub
@@ -291,8 +302,8 @@ Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, an
 ```powershell
 git clone https://github.com/adadp/freehand-dg.git
 cd freehand-dg
-powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.0 -Version 0.2.0-win.1 -InstallMissing
-# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.0-win.1-x64-Setup.exe
+powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.0 -Version 0.2.0-win.2 -InstallMissing
+# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.0-win.2-x64-Setup.exe
 ```
 
 Options:
@@ -352,6 +363,6 @@ Problems in the Windows port (the installer, the updater, the MCP and skill inst
 
 ## License and trademarks
 
-[MIT](LICENSE). FreeHand is Copyright (c) Microsoft Corporation. The Windows port is Copyright (c) 2026 ADADP AI LTD. See also [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). FreeHand is Copyright (c) Microsoft Corporation. Original Freehand DG contributions, including Delivery Guard, Windows enhancements, localization and documentation, are Copyright (c) 2026 ADADP AI LTD to the extent it owns those rights. Recommended visible credit: “Includes Delivery Guard and/or other components developed by ADADP AI LTD.” This is voluntary; the MIT copyright and permission notices must be retained. See also [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 "Microsoft" and Microsoft's product and project names, including FreeHand, are trademarks or names of Microsoft Corporation. They are used here only to identify the upstream project. Authorized use of Microsoft trademarks or logos is subject to [Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general). ADADP AI LTD maintains this Windows edition independently. Microsoft does not sponsor or endorse it.
