@@ -117,9 +117,9 @@ flowchart TD
 
 Microsoft FreeHand 支持 macOS 和 Linux。[v0.2.0 预览版](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) 同样提供官方原生 Windows x64 安装程序、CLI 和 Web 界面；请参阅 [Windows 指南](https://github.com/microsoft/FreeHand/blob/v0.2.0/docs/windows.md)。从源码构建是可选的。
 
-Freehand DG 0.2.0-win.1 是基于上游 v0.2.0 的独立 Windows 发行版。两个原生发行版均使用 Git for Windows 而非 WSL。DG 新增了可选的 Delivery Guard、可验证交付证据与人工审批记录、英语和希伯来语（RTL）、额外主题、本地化手册以及专属的 Windows 桌面与更新改进。请在 [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues) 报告 DG 相关问题，并在上游仓库报告 Microsoft FreeHand 的问题。
+Freehand DG 0.2.0-win.2 是基于上游 v0.2.0 的独立 Windows 发行版。两个原生发行版均使用 Git for Windows 而非 WSL。DG 新增了可选的 Delivery Guard、可验证交付证据与人工审批记录、支持九种语言的界面（希伯来语从右向左显示）、额外主题、本地化手册以及专属的 Windows 桌面与更新改进。请在 [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues) 报告 DG 相关问题，并在上游仓库报告 Microsoft FreeHand 的问题。
 
-**升级重要提示：** Freehand DG 0.2.0-win.1 使用 `%USERPROFILE%\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\.freehand` 相互独立。如果新的主目录尚不存在，从旧版 DG 升级将从一个全新的数据配置文件开始。旧聊天、草稿、技能、设置和登录状态既不会自动迁移，也不会被删除。仅当默认 DG 主目录不存在时，才会将已保存的桌面语言和主题带入其中；不会覆盖新主目录中已有的设置或显式覆盖的配置文件。空聊天列表并不代表数据丢失。请保留旧文件夹及备份。显式设置 `FREEHAND_HOME` 会覆盖默认目录；切勿让两个发行版指向同一个数据文件夹。共享的 `~/.agents/skills` 目录、Windows 凭据管理器以及外部 Git/GitHub 凭据不会通过该主目录隔离；显式指定的非默认配置文件不会自动发现共享技能。
+**升级重要提示：** Freehand DG 0.2.0-win.2 使用 `%USERPROFILE%\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\.freehand` 相互独立。如果新的主目录尚不存在，从旧版 DG 升级将从一个全新的数据配置文件开始。旧聊天、草稿、技能、设置和登录状态既不会自动迁移，也不会被删除。仅当默认 DG 主目录不存在时，才会将已保存的桌面语言和主题带入其中；不会覆盖新主目录中已有的设置或显式覆盖的配置文件。空聊天列表并不代表数据丢失。请保留旧文件夹及备份。显式设置 `FREEHAND_HOME` 会覆盖默认目录；切勿让两个发行版指向同一个数据文件夹。共享的 `~/.agents/skills` 目录、Windows 凭据管理器以及外部 Git/GitHub 凭据不会通过该主目录隔离；显式指定的非默认配置文件不会自动发现共享技能。
 
 **从 win.4 升级前：** 在仍运行原有 DG 安装及其原数据配置文件时，请将需要的聊天导出为 HTML（含宿主回执摘要）。对于已封存的 Delivery Guard 证据，请另行通过 Evidence → Export 保存 Markdown 报告。这些导出文件仅供查阅参考，并非可导入的配置文件或完整回执日志；分享前请务必复查。退出两个发行版，并为旧数据文件夹和 DG 桌面设置做好私密备份。切勿将 `auth.json`、凭据或整个旧文件夹复制到新配置文件中，也不要将两个发行版指向同一个主目录。如需回滚，请退出 DG 并在原位置重新安装经校验的旧版安装程序；保留两个数据文件夹，且仅在确认 Microsoft FreeHand 未使用旧文件夹后才使用它。如果升级后仍需访问旧数据，请保留原始文件，并先在单独的副本上测试恢复流程。已经过验证的共存与恢复步骤请参阅 [共存与恢复检查](https://github.com/adadp/freehand-dg/blob/main/docs/EDITION-ACCEPTANCE.md)。
 
@@ -320,7 +320,7 @@ Review this design for failure modes.
 - `evidence=offscript` 附加可选的、由操作员提供的 OffScript 记录（可选操作员记录；不独立验证来源；不实际运行 OffScript，适配器推迟至 win.5），支持通过项目内的 `{"path":"offscript-record.json"}` 或 `{"record":{...}}` 提供。记录必须包含 `commit`（完整提交 ID）与 `result`（`PASS` 或 `FAIL`），并可包含 `tool`、`summary` 和 `artifact_sha256`。回执会记录该记录的 SHA-256，并在其对应不同提交时将其标记为过期。
 - `evidence=export` 将绑定至已封存提交的 **本地 PR 就绪报告**（Markdown）写入聊天的 `delivery-guard-evidence/` 文件夹。添加 `{"preview": true}` 可在不写入文件的情况下预览。保存时必须提供 `"expected_digest"`（即预览报告的 SHA-256）；若预览后证据发生变化，保存会被拒绝且不写入文件，需重新预览，以确保保存的文件与你审阅的内容完全一致。添加 `{"pull_request":12}` 可为指定 pull request 打标签；省略则生成绑定至提交的本地文件。系统会尽力移除令牌、密钥和本地绝对路径，但脱敏属于尽力而为（best-effort）：分享前请务必检查预览内容。绝不会向 GitHub 上传或写入任何内容。
 
-**交付证据（Delivery evidence）面板。** 点击聊天标题栏中的 **Evidence**，或点击 Delivery Guard 回执上的 **View evidence** 即可打开。它显示在可见聊天旁，支持英语与希伯来语及全部四种主题。面板展示证据当前是最新、过期还是不完整，将宿主结果（Captured 或绑定审查的结果）与你的决定（待定、已批准或已拒绝）分开显示，并在 **Fingerprints & scope details** 下展示已封存的输入、指纹与范围。**Advisory checks**（标有 **Not approval**）可用于运行测试完整性检查和附加 OffScript 记录。**Check current state**、**New seal...**、**Record approval...**、**Reject...** 和 **Export...** 执行与手动输入命令相同的本地操作；**Export...** 会在保存或复制前展示本地 PR 就绪报告的预览。批准和拒绝仅在你确认后才会记录。点击回执上的 **View evidence** 会打开该回执对应的封存；点击审查回执上的该按钮则会打开绑定到该审查的最新封存。面板请求与确认均绑定至所属聊天及所选封存或审查，切换聊天或选择绝不会展示或改动其他聊天/选择的证据。对于尚无封存的审查回执，**View evidence** 会显示 **No seal for this review** 并在封存表单中预选该审查，而不会误显示更晚的无关封存。在首次封存之前，面板会列出可供绑定的审查回执。
+**交付证据（Delivery evidence）面板。** 点击聊天标题栏中的 **Evidence**，或点击 Delivery Guard 回执上的 **View evidence** 即可打开。它显示在可见聊天旁，支持全部九种语言和四种主题。面板展示证据当前是最新、过期还是不完整，将宿主结果（Captured 或绑定审查的结果）与你的决定（待定、已批准或已拒绝）分开显示，并在 **Fingerprints & scope details** 下展示已封存的输入、指纹与范围。**Advisory checks**（标有 **Not approval**）可用于运行测试完整性检查和附加 OffScript 记录。**Check current state**、**New seal...**、**Record approval...**、**Reject...** 和 **Export...** 执行与手动输入命令相同的本地操作；**Export...** 会在保存或复制前展示本地 PR 就绪报告的预览。批准和拒绝仅在你确认后才会记录。点击回执上的 **View evidence** 会打开该回执对应的封存；点击审查回执上的该按钮则会打开绑定到该审查的最新封存。面板请求与确认均绑定至所属聊天及所选封存或审查，切换聊天或选择绝不会展示或改动其他聊天/选择的证据。对于尚无封存的审查回执，**View evidence** 会显示 **No seal for this review** 并在封存表单中预选该审查，而不会误显示更晚的无关封存。在首次封存之前，面板会列出可供绑定的审查回执。
 
 证据保留在其封存所在的聊天中。指纹仅证明内容未被篡改，并不构成审批。
 
@@ -350,6 +350,7 @@ Review this design for failure modes.
 | 0.1.6-win.3 | 2026年12月24日 | 安装程序欢迎页、完成页、页眉以及 Setup 与卸载程序采用 Freehand DG Ribbon 视觉资源。Delivery Guard Review 在离线预览中接受已保存的可刷新 ChatGPT 登录，并在显式点击 Send 时刷新过期令牌。审查保留预览时的连接与账户；发送前退出或切换连接会停止发送而非改用其他凭据。安装 ID、目录、快捷方式与 Setup 文件名保持不变。 |
 | 0.1.6-win.4 | 2026年12月24日 | 欢迎页展示双行标语“Give your AI agents a free hand.” / “Keep the final say.”（希伯来语使用对应译文）。Setup 文件名改为 `Freehand-DG-Windows-<version>-x64-Setup.exe`；更新器仍兼容旧文件名。Delivery Guard 新增可选本地证据命令：SHA-256 回执指纹、宿主结果与人工决定分离、过期证据标记、带预览的本地 PR 就绪报告、本地测试完整性检查（实验性）及操作员提供的可选 OffScript 记录。封存可绑定至 Delivery Guard 审查回执，否则为状态快照（`CAPTURED`）。不完整证据默认拒绝通过（fail closed）。可折叠的 Delivery evidence 面板在聊天旁展示证据。 |
 | [0.2.0-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.1) | 2026年12月27日 | 基于支持原生 ConPTY 的 Microsoft FreeHand v0.2.0 Preview。DG 使用独立配置文件 `.freehand-dg`。旧聊天保留在原处且不自动导入。 |
+| [0.2.0-win.2](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2) | 2026年12月28日 | 界面、手册和更新说明均支持九种语言。全新安装时默认使用独立的 DG 文件夹。安装程序会检查是否仍有 DG 进程在运行。 |
 
 ### 数据与密钥的存储位置
 
