@@ -243,7 +243,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/previous-win2"
           gh release download v0.1.6-win.2 -R "$GITHUB_REPOSITORY" -p "Freehand-Unofficial-Windows-0.1.6-win.2-x64-Setup.exe" -D "$RUNNER_TEMP/previous-win2"
           ls -l "$RUNNER_TEMP/previous-win2"
-      - name: Upgrade test (install 0.1.6-win.2, manual upgrade with the renamed Setup)
+      - name: Legacy location test (0.1.6-win.2 safe refusal, dedicated reinstall, smoke)
         shell: pwsh
         run: ./scripts/Test-Upgrade.ps1 -PreviousInstaller "$env:RUNNER_TEMP\previous-win2\Freehand-Unofficial-Windows-0.1.6-win.2-x64-Setup.exe" -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe" -Version $env:VERSION -PreviousVersion 0.1.6-win.2
       - name: Upload the installer

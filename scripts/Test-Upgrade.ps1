@@ -120,13 +120,21 @@ Write-Host "Seeded draft '$seedDraftKey' and preferences language=he, theme=omar
 
 Write-Host "==> Silent upgrade with the renamed Setup: $Installer"
 if ((Split-Path $Installer -Leaf) -cne "Freehand-DG-Windows-$Version-x64-Setup.exe") { throw "Unexpected Setup file name: $Installer" }
-$code = WaitProcess $Installer @("/S", "/currentuser") 300
-if ($code -ne 0) { throw "Upgrade installer exited with $code" }
+if ($PreviousVersion -eq "0.1.6-win.2") {
+  # Its historical default is now reserved for Microsoft FreeHand.
+  # Verify fail-closed behavior, then recover only the clean CI fixture.
+  . (Join-Path $PSScriptRoot "Test-LegacyReservedLocation.ps1")
+  Test-LegacyReservedLocation -Installer $Installer -LegacyDir $dir -StateFiles @((Join-Path $seedHome "workbench.sqlite3"), $stateFile)
+  $location = Join-Path $env:LOCALAPPDATA "Programs\freehand-dg"
+} else {
+  $code = WaitProcess $Installer @("/S", "/currentuser") 300
+  if ($code -ne 0) { throw "Upgrade installer exited with $code" }
+}
 $dir2 = InstalledDir
-if ($dir2 -ne $dir) { throw "The upgrade installed to $dir2 instead of the existing folder $dir" }
+if ($dir2 -ne $location) { throw "The install went to $dir2 instead of the expected folder $location" }
 $cli = Join-Path $dir2 "resources\freehand\freehand.exe"
 $location2 = InstallLocation
-if ($location2 -ne $location) { throw "The upgrade changed InstallLocation from $location to $location2" }
+if ($location2 -ne $location) { throw "InstallLocation is $location2 instead of $location" }
 Write-Host "InstallLocation after the upgrade: $location2"
 $after = (& $cli --version | Out-String).Trim()
 Write-Host "After upgrade: $after (the command-line tool reports the upstream version)"
