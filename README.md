@@ -32,9 +32,12 @@
   See exactly what you submitted for AI review. Know when the code has changed. Approve only when the evidence still matches.
 </p>
 
+> [!WARNING]
+> **Known Undo safety issue in Freehand DG 0.2.0-win.2.** Undo or rewind with file restoration can remove existing files Git ignores after ignore rules change or you switch branches. Avoid these operations in those cases. Inspect proposed removals and use reviewed Git restoration or backups instead. Promotional downloads are paused while a corrected release is being qualified. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
+
 <p align="center">
   <a href="#delivery-guard-demo">Watch the 35-second demo</a> ·
-  <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
+  <a href="docs/releases/0.2.0-win.2-acceptance.md">Read the win.2 safety notice</a> ·
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="#install">Installation and verification</a>
 </p>
@@ -46,8 +49,6 @@ Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/r
 **Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
 > **Before installing** — The Windows installer is **unsigned**. [Verify the checksum and back up your old profile](#install). DG now uses `%USERPROFILE%\.freehand-dg`. Earlier conversations stay in the old folder.
-
-> **Known Undo issue in 0.2.0-win.2:** Avoid Undo or rewind with file restoration after changing Git ignore rules or switching branches; an existing ignored file may be removed. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
 
 [Billing example](#after-the-review) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
@@ -113,6 +114,9 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 **Contents** · [Delivery Guard review](#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
 
 ## Install
+
+> [!WARNING]
+> **Known Undo safety issue in Freehand DG 0.2.0-win.2.** Undo or rewind with file restoration can remove existing files Git ignores after ignore rules change or you switch branches. Avoid these operations in those cases. Inspect proposed removals and use reviewed Git restoration or backups instead. Promotional downloads are paused while a corrected release is being qualified. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
 
 **Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
 
