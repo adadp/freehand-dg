@@ -176,6 +176,15 @@ test("a downloaded update is installed as Freehand DG quits, unless the service 
   assert.equal(nothing.updates.beforeQuit({ preventDefault() { throw new Error("no"); } }, () => {}), false);
 });
 
+test("full quit hands the already stopped service to the updater without a second shutdown", async () => {
+  const a=setup(); await a.updates.check(); await settle(); await settle();
+  let quits=0, prevented=0;
+  assert.equal(a.updates.beforeQuit({preventDefault(){prevented++;}},()=>{quits++;},true),true);
+  for(let i=0;i<5;i++)await settle();
+  assert.equal(prevented,1);assert.equal(quits,1);assert.equal(a.engine.autoInstallOnAppQuit,true);
+  assert.deepEqual(a.calls,[]);
+});
+
 function fakeWindows() {
   const made = [], handlers = {};
   class BrowserWindow extends EventEmitter {
@@ -243,7 +252,7 @@ test("the update window draws every state, with no Close button, and the page's 
   assert.match(main, /label: t\("Check for Updates…"\), click: WINDOWS \? \(\) => openUpdates\(\)/);
   assert.match(main, /checkUpdates: \(\) => openUpdates\(\)/);
   assert.match(main, /if \(WINDOWS\) windowsUpdates\(\)\.schedule\(\)/);
-  assert.match(main, /winUpdates\.beforeQuit\(event, \(\) => app\.quit\(\)\)/);
+  assert.match(main, /winUpdates\.beforeQuit\(event, \(\) => app\.quit\(\), serviceStoppedForQuit\)/);
   for (const name of ["open-updates", "download-update", "restart-to-update", "update-settings", "set-update-settings"]) {
     assert.match(main, new RegExp(`ipcMain\\.handle\\("${name}"`));
   }

@@ -15,7 +15,7 @@ function trayOnClose(state) {
 }
 
 function createTray({ app, Tray, Menu, Notification, image, readState, remember, checkUpdates, getWindow,
-  onUpdateQuit = null, t = (text) => text }) {
+  onUpdateQuit = null, onQuit = null, t = (text) => text }) {
   let tray = null;
 
   const show = () => {
@@ -30,7 +30,7 @@ function createTray({ app, Tray, Menu, Notification, image, readState, remember,
     { label: t("Show Freehand DG"), click: () => show() },
     { label: t("Check for Updates…"), click: () => checkUpdates() },
     { type: "separator" },
-    { label: t("Quit"), click: () => { app.isQuitting = true; app.quit(); } },
+    { label: t(onQuit ? "Quit Freehand completely" : "Quit"), click: () => { if (onQuit) return onQuit(); app.isQuitting = true; app.quit(); } },
   ]);
   const ensure = () => {
     if (tray && !tray.isDestroyed()) return tray;

@@ -95,8 +95,8 @@ test("the page offers the five themes and puts the chosen one on <html> before i
 test("Hebrew reads right to left: dir on <html>, logical properties, code stays left to right", () => {
   const web = (n) => read("src", "freehand", "web", n);
   assert.match(web("direction.js"), /freehandLocales\.apply\(document\.documentElement, language\)/);
-  assert.match(web("i18n.js"), /locales\.apply\(document\.documentElement, value\)/);
-  assert.match(web("workbench.js"), /freehandLocales\.apply\(document\.documentElement, prefs\.language\)/);
+  assert.match(web("i18n.js"), /locales\.apply\(document\.documentElement, code\)/);
+  assert.match(web("workbench.js"), /window\.freehandLanguage\(selectedLanguage\)/);
   // no physical left/right margins, paddings, borders or positions remain in the page's styles
   for (const file of ["app.css", "workbench.css", "panels.css"]) {
     let css = web(file).replace(/\/\*[\s\S]*?\*\//g, "");

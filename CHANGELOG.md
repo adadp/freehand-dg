@@ -5,6 +5,15 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.2.2-win.1] - 2026-12-30
+
+- Rebased on Microsoft FreeHand 0.2.2 Preview. Includes saved tool results, improved connection and sign-in handling, terminal improvements and upstream security fixes. The independent DG profile, identity and optional Delivery Guard behavior are preserved.
+- Adds Traditional Chinese, Indonesian, Turkish, Ukrainian and Vietnamese. The interface, native Windows controls, manuals, release history, accessibility and handwritten welcome artwork support eighteen languages, retaining Hebrew and Dutch.
+- Snapshots skip common partial downloads and individual files over 10 MiB. The 100 MiB changed-content budget applies across a turn, and low disk space can prevent checkpoint admission. History is bounded to 100 checkpoints per session and expires after 30 days without a new recorded boundary.
+- DG retains verified-handle admission, ignored-path protection and disclosure prevention, historical restoration checks and prepared-content restoration. A discarded or expired checkpoint is not a successfully consumed checkpoint; insufficient coverage must refuse file-restoring rewind before changing files or conversation history.
+- Conversation-only rewind does not wait for a file scan. Explicit full quit preserves drafts and stops an idle service; ongoing work or terminals prevent it. The existing DG native tray, updater and separate installation identity remain.
+- Delivery Guard approval integrity, review binding, first-attempt reliability, advisory acknowledgment and experimental integrations remain separate workstreams; this release does not claim they are fixed.
+
 ## [0.2.1-win.1] - 2026-12-30
 
 - Rebased on Microsoft FreeHand 0.2.1 Preview. Freehand DG retains its separate Windows data home, native menus, update feed, nine languages and existing Delivery Guard limits.

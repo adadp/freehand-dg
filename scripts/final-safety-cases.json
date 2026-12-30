@@ -438,12 +438,10 @@
         "node": "tests/test_snapshot_stale_lock.py::test_transient_error_clears_disabled_once_resolved"
       },
       "tests.test_snapshot_repositories::test_removing_a_symlink_to_a_repository_leaves_the_repository_alone": {
-        "node": "tests/test_snapshot_repositories.py::test_removing_a_symlink_to_a_repository_leaves_the_repository_alone",
-        "allowed_skip": "symlinks require privileges on Windows"
+        "node": "tests/test_snapshot_repositories.py::test_removing_a_symlink_to_a_repository_leaves_the_repository_alone"
       },
       "tests.test_snapshot_stale_lock::test_index_lock_is_not_removed_when_flock_is_not_held": {
-        "node": "tests/test_snapshot_stale_lock.py::test_index_lock_is_not_removed_when_flock_is_not_held",
-        "allowed_skip": "No module named 'fcntl'"
+        "node": "tests/test_snapshot_stale_lock.py::test_index_lock_is_not_removed_when_flock_is_not_held"
       },
       "tests.test_gitflow::test_1190_branch_started_from_origin_main[None-feature]": {
         "node": "tests/test_gitflow.py::test_1190_branch_started_from_origin_main[None-feature]"
@@ -531,6 +529,69 @@
       },
       "tests.test_gitflow::test_commit_and_push_from_the_header_and_the_pr_page_without_gh": {
         "node": "tests/test_gitflow.py::test_commit_and_push_from_the_header_and_the_pr_page_without_gh"
+      },
+      "tests.test_v022_snapshot_coverage::test_discarded_end_budget_keeps_message_but_blocks_earlier_combined_rewind": {
+        "node": "tests/test_v022_snapshot_coverage.py::test_discarded_end_budget_keeps_message_but_blocks_earlier_combined_rewind"
+      },
+      "tests.test_snapshot_limits::test_git_baseline_is_borrowed_without_spending_the_turn_budget": {
+        "node": "tests/test_snapshot_limits.py::test_git_baseline_is_borrowed_without_spending_the_turn_budget"
+      },
+      "tests.test_snapshot_limits::test_nested_private_state_is_not_part_of_the_turn": {
+        "node": "tests/test_snapshot_limits.py::test_nested_private_state_is_not_part_of_the_turn"
+      },
+      "tests.test_rewind_preview::test_an_empty_file_only_rewind_keeps_the_checkpoint": {
+        "node": "tests/test_rewind_preview.py::test_an_empty_file_only_rewind_keeps_the_checkpoint"
+      },
+      "tests.test_snapshot_limits::test_growing_file_is_not_a_deletion_even_when_forced": {
+        "node": "tests/test_snapshot_limits.py::test_growing_file_is_not_a_deletion_even_when_forced"
+      },
+      "tests.test_snapshot_limits::test_downloads_are_excluded_but_an_ordinary_document_is_saved": {
+        "node": "tests/test_snapshot_limits.py::test_downloads_are_excluded_but_an_ordinary_document_is_saved"
+      },
+      "tests.test_snapshot_limits::test_growth_during_add_cannot_write_a_large_blob": {
+        "node": "tests/test_snapshot_limits.py::test_growth_during_add_cannot_write_a_large_blob"
+      },
+      "tests.test_snapshot_limits::test_budget_failure_does_not_publish_a_partial_checkpoint": {
+        "node": "tests/test_snapshot_limits.py::test_budget_failure_does_not_publish_a_partial_checkpoint"
+      },
+      "tests.test_snapshot_limits::test_no_new_snapshot_when_disk_space_is_low": {
+        "node": "tests/test_snapshot_limits.py::test_no_new_snapshot_when_disk_space_is_low"
+      },
+      "tests.test_snapshot_limits::test_history_bound_idle_expiry_and_live_branch": {
+        "node": "tests/test_snapshot_limits.py::test_history_bound_idle_expiry_and_live_branch"
+      },
+      "tests.test_snapshot_limits::test_gc_only_removes_stale_temporary_objects": {
+        "node": "tests/test_snapshot_limits.py::test_gc_only_removes_stale_temporary_objects"
+      },
+      "tests.test_snapshot_limits::test_dry_run_does_not_clear_an_index_lock": {
+        "node": "tests/test_snapshot_limits.py::test_dry_run_does_not_clear_an_index_lock"
+      },
+      "tests.test_snapshot_limits::test_gc_reclaims_old_blobs_without_touching_another_session": {
+        "node": "tests/test_snapshot_limits.py::test_gc_reclaims_old_blobs_without_touching_another_session"
+      },
+      "tests.test_snapshot_limits::test_turn_shares_one_budget_and_never_falls_back_to_unsafe_undo": {
+        "node": "tests/test_snapshot_limits.py::test_turn_shares_one_budget_and_never_falls_back_to_unsafe_undo"
+      },
+      "tests.test_snapshot_limits::test_grown_after_turn_is_safe_even_in_force_and_single_file_restore": {
+        "node": "tests/test_snapshot_limits.py::test_grown_after_turn_is_safe_even_in_force_and_single_file_restore"
+      },
+      "tests.test_snapshot_limits::test_legacy_restore_will_not_remove_a_directory_holding_an_omitted_file": {
+        "node": "tests/test_snapshot_limits.py::test_legacy_restore_will_not_remove_a_directory_holding_an_omitted_file"
+      },
+      "tests.test_snapshot_limits::test_gc_respects_in_use_store_and_trash_pins": {
+        "node": "tests/test_snapshot_limits.py::test_gc_respects_in_use_store_and_trash_pins"
+      },
+      "tests.test_snapshot_limits::test_gc_skips_unknown_history_instead_of_guessing": {
+        "node": "tests/test_snapshot_limits.py::test_gc_skips_unknown_history_instead_of_guessing"
+      },
+      "tests.test_snapshot_limits::test_legacy_chain_migrates_only_after_live_anchors_are_pinned": {
+        "node": "tests/test_snapshot_limits.py::test_legacy_chain_migrates_only_after_live_anchors_are_pinned"
+      },
+      "tests.test_snapshot_limits::test_upgrade_reconsiders_old_one_mib_exclusions_but_respects_gitignore": {
+        "node": "tests/test_snapshot_limits.py::test_upgrade_reconsiders_old_one_mib_exclusions_but_respects_gitignore"
+      },
+      "tests.test_v022_snapshot_coverage::test_windows_verified_scratch_holds_bounded_bytes_if_live_file_grows_after_close": {
+        "node": "tests/test_v022_snapshot_coverage.py::test_windows_verified_scratch_holds_bounded_bytes_if_live_file_grows_after_close"
       }
     },
     "browser": {
@@ -632,6 +693,21 @@
       },
       "tests.test_web_1190_confirmation::test_1190_confirmation_destination[pull-pt]": {
         "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[pull-pt]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[zh-TW]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[zh-TW]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[id]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[id]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[tr]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[tr]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[uk]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[uk]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[vi]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[vi]"
       }
     }
   }

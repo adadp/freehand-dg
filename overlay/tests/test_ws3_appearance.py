@@ -7,7 +7,7 @@ from test_track_a_windows import endpoint
 
 PANEL="document.querySelector('.settings .workbench[data-section=appearance]')"
 LANG=PANEL+".querySelector('select:last-of-type')"  # use option values rather than languages/aria below
-LANG="[..."+PANEL+".querySelectorAll('select')].find(x=>[...x.options].map(o=>o.value).join()==='en,zh,he,fr,de,it,ja,ru,es,ko,pt,pl,nl')"
+LANG="[..."+PANEL+".querySelectorAll('select')].find(x=>[...x.options].map(o=>o.value).join()==='en,zh,he,fr,de,it,ja,ru,es,ko,pt,pl,nl,zh-TW,id,tr,uk,vi')"
 THEME="[..."+PANEL+".querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='omarchy'))"
 SETTINGS="document.querySelector('.settings .settings-page')"
 READY="Boolean("+PANEL+"?.querySelectorAll('select').length===4)"

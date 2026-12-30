@@ -1,6 +1,6 @@
 """Mandatory final safety cases for a fresh private/CI Windows source build.
 
-All outcomes must be ordinary passes except two explicitly admitted platform skips.
+All v0.2.2 Windows cases must be ordinary passes; native junction and lock analogs replace the earlier two platform skips.
 The existing snapshot-admission and two partial-rewind build gates remain separate.
 No remote service or provider is required for these cases.
 """

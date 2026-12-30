@@ -17,15 +17,15 @@ const keys = [
   "Files and conversation were restored, but Undo history could not be finalized. Inspect the workspace and history before further Undo.",
   "Files were restored, but conversation or Undo history could not be finalized. Inspect the workspace and history before further Undo."
 ];
-test("all twelve localized Undo persistence messages and exact wrappers resolve through the actual renderer",()=>{
+test("all seventeen localized Undo persistence messages and exact wrappers resolve through the actual renderer",()=>{
   const root={lang:"en",dir:"ltr"};
   const ctx={document:{documentElement:root,body:{},querySelectorAll:()=>[],createTreeWalker:()=>({nextNode:()=>false})},
     MutationObserver:class{observe(){} takeRecords(){return []}},NodeFilter:{SHOW_TEXT:4},requestAnimationFrame:f=>f()};
   ctx.window=ctx;vm.createContext(ctx);
-  for(const file of ["locale-registry.js","i18n-he.js","i18n-pilot.js","i18n.js"])vm.runInContext(fs.readFileSync(path.join(web,file),"utf8"),ctx);
+  for(const file of ["locale-registry.js","i18n-he.js","i18n-pilot.js","i18n-v022-locales.js","i18n-dg-legacy.js","i18n.js"])vm.runInContext(fs.readFileSync(path.join(web,file),"utf8"),ctx);
   const t=ctx.freehandI18n.translate;
   let count=0;
-  for(const id of ["he","zh","fr","de","it","ja","ru","es","ko","pt","pl","nl"]){
+  for(const id of ["he","zh","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"]){
     for(const key of keys){
       const catalog=id==="he"?ctx.freehandHebrew.table:ctx.freehandLocaleCatalogs[id].table;
       for(const prefix of ["","The files could not be restored: ","File restoration unavailable: "]){
@@ -37,6 +37,6 @@ test("all twelve localized Undo persistence messages and exact wrappers resolve 
       assert.equal(t(key,"en"),null);
     }
   }
-  assert.equal(count,360);
-  console.log("360 renderer catalog entries resolved; English remains the source fallback");
+  assert.equal(count,510);
+  console.log("510 renderer catalog entries resolved; English remains the source fallback");
 });

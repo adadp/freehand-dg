@@ -73,8 +73,8 @@ def test_real_timeout_recovery_rewind_and_consecutive_undo(project, monkeypatch,
     original_commit = snapshots.Snapshots._commit
     label = "Try again" if retry else "Forced timeout"
 
-    def barrier(snap, message, list_left_out=False):
-        commit = original_commit(snap, message, list_left_out=list_left_out)
+    def barrier(snap, message, list_left_out=False, **kwargs):
+        commit = original_commit(snap, message, list_left_out=list_left_out, **kwargs)
         if list_left_out and message == "before: " + label:
             unpublished.append(commit)
             blocked.set()

@@ -19,9 +19,9 @@ def test_existing_locales_switch_without_replacing_conversation(endpoint, chrome
         p.wait_for("Boolean("+menu+"?.querySelector('option[value=appearance]'))")
         select(p, menu, "appearance")
         p.wait_for(READY)
-        assert p.eval("Array.from(("+LANG+").options,x=>x.value)") == ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl"]
+        assert p.eval("Array.from(("+LANG+").options,x=>x.value)") == ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi"]
         for lang, tag, direction in (("he","he","rtl"),("zh","zh-CN","ltr"),("en","en","ltr"),
-                                     ("zh","zh-CN","ltr"),("he","he","rtl"),("ko","ko","ltr"),("pt","pt-BR","ltr"),("pl","pl","ltr"),("nl","nl","ltr"),("en","en","ltr")):
+                                     ("zh","zh-CN","ltr"),("he","he","rtl"),("ko","ko","ltr"),("pt","pt-BR","ltr"),("pl","pl","ltr"),("nl","nl","ltr"),('zh-TW','zh-TW',"ltr"),('id','id',"ltr"),('tr','tr',"ltr"),('uk','uk',"ltr"),('vi','vi',"ltr"),("en","en","ltr")):
             select(p, LANG, lang, focus=True)
             p.wait_for("document.documentElement.lang === "+json.dumps(tag)+" && "+READY)
             settled(p)

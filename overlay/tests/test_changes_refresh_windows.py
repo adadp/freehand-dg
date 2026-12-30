@@ -54,10 +54,10 @@ def test_windows_changes_refresh_counts(tmp_path, chrome_page, monkeypatch, sour
     notes = []
     lock = threading.Lock()
     commit = Snapshots._commit
-    def measured(self, subject):
+    def measured(self, subject, **kwargs):
         t = time.perf_counter()
         try:
-            return commit(self, subject)
+            return commit(self, subject, **kwargs)
         finally:
             with lock:
                 notes.append((subject, round((time.perf_counter()-t)*1000)))

@@ -165,6 +165,11 @@ def edited_fixture(project, old=OLD, *, add=True, legacy=False):
         # A separate externally generated, pinned upstream checkpoint is also qualified.
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(osutil, "WINDOWS", False)
+            # v0.2.2 disables clean filters for NEW non-Windows snapshots. Seed the historical
+            # attribute policy explicitly to reproduce an actual pre-v0.2.2 nonraw checkpoint.
+            attrs = c.snaps.git_dir / "info" / "attributes"
+            attrs.parent.mkdir(parents=True, exist_ok=True)
+            attrs.write_text("", encoding="utf-8")
             start = message(c, "Historical edit")
             (c.cwd / BORROWED).write_bytes(NEW.replace(b"\n", b"\r\n"))
             finish(c, start)
@@ -234,7 +239,14 @@ def test_preparation_faults_refuse_before_any_mutation(project, monkeypatch, tmp
             return real(argv, **kwargs)
         monkeypatch.setattr(subprocess, "run", unreadable)
     else:
-        monkeypatch.setattr(snapshots.shutil, "disk_usage", lambda _: SimpleNamespace(free=0))
+        real_usage = snapshots.shutil.disk_usage
+        def restore_only_space(folder):
+            # v0.2.2 checks snapshot admission disk space before restoration preparation.
+            # Inject the original B4 fault at actual restoration scratch, not the earlier capture.
+            if any(part.startswith(("fh-index-", "fh-restore-", "freehand-merge-")) for part in Path(folder).parts):
+                return SimpleNamespace(free=0)
+            return real_usage(folder)
+        monkeypatch.setattr(snapshots.shutil, "disk_usage", restore_only_space)
     events = mutations(monkeypatch, c)
     refuse(c, project, "rewind", {"n": 0, "what": "both", "force": True}, events,
            "Insufficient temporary storage" if mode == "insufficient-space" else "saved content")

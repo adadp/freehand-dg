@@ -26,7 +26,7 @@ const unq = (s) => s.match(new RegExp(lit, "g")).map((p) => JSON.parse(p)).join(
 function corpus(zhKeys) {
   const found = new Set(zhKeys);
   const pair = new RegExp(`(${lit}${joined})\\s*,\\s*(${lit}${joined})`, "g");
-  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && n !== "i18n.js" && n !== "i18n-he.js" && n !== "i18n-pilot.js")) {
+  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && !n.startsWith("i18n") && !n.startsWith("locale-"))) {
     const text = read(file);
     let m;
     while ((m = pair.exec(text))) {
@@ -44,28 +44,30 @@ function load(withHebrew = true) {
   const nodes = [], attributed = [];
   const textNode = (value) => { const n = { nodeValue: value, parentElement: { closest: () => null } }; nodes.push(n); return n; };
   const element = (attrs) => {
-    const el = { attrs: { ...attrs }, closest: () => null, getAttribute: (k) => (k in el.attrs ? el.attrs[k] : null),
+    const el = { attrs: { ...attrs }, matches:()=>false, closest: () => null, getAttribute: (k) => (k in el.attrs ? el.attrs[k] : null),
       setAttribute: (k, v) => { el.attrs[k] = String(v); }, hasAttribute: (k) => k in el.attrs,
       removeAttribute: (k) => { delete el.attrs[k]; } };
     attributed.push(el); return el;
   };
   const root = { isConnected: true, querySelectorAll: () => attributed };
-  const documentElement = { lang: "en" };
-  const document = { body: {}, documentElement, querySelectorAll: () => [root],
+  const documentElement = { lang: "en", dir:"ltr" };
+  const document = { body: {}, documentElement, querySelectorAll: selector => selector.startsWith(".file-open") ? [] : [root],
     createTreeWalker: () => { let i = -1; return { get currentNode() { return nodes[i]; }, nextNode: () => ++i < nodes.length }; } };
-  const ctx = { document, MutationObserver: class { observe() {} takeRecords() { return []; } }, NodeFilter: { SHOW_TEXT: 4 },
+  const ctx = { document, view:{state:{}}, $:()=>({dataset:{}}), Event:class{}, dispatchEvent(){}, MutationObserver: class { observe() {} takeRecords() { return []; } }, NodeFilter: { SHOW_TEXT: 4 },
     requestAnimationFrame: (f) => f(), console };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read("locale-registry.js"), ctx);
-  if (withHebrew) vm.runInContext(read("i18n-he.js"), ctx);
+  vm.runInContext(read("i18n-pilot.js"), ctx);
+  if (withHebrew) for(const f of ["i18n-he.js","i18n-v022-locales.js"])vm.runInContext(read(f),ctx);
+  vm.runInContext(read("i18n-dg-legacy.js"),ctx);
   vm.runInContext(read("i18n.js"), ctx);
   return { ctx, textNode, element, documentElement };
 }
 
 test("the Hebrew table covers every string the page translates", () => {
   const { ctx } = load();
-  const zhKeys = Object.keys(ctx.freehandI18n.zh);
+  const zhKeys = [...new Set([...Object.keys(ctx.freehandI18n.zh),...JSON.parse(read("dg-catalog-contract.json"))])];
   const all = corpus(zhKeys);
   const table = ctx.freehandHebrew.table;
   const missing = all.filter((s) => !(table[s] && table[s].trim()));
@@ -107,25 +109,25 @@ test("Settings -> Appearance -> Language offers Hebrew and the page sets lang=he
   const { ctx } = load();
   assert.ok(ctx.freehandLocales.choices().some(([id, name]) => id === "he" && name === "\u05e2\u05d1\u05e8\u05d9\u05ea \u00b7 Hebrew"));
   assert.match(workbench, /freehandLocales\.choices\(\)/);
-  assert.match(workbench, /freehandLocales\.apply\(document\.documentElement, prefs\.language\)/);
-  assert.match(read("index.html"), /<script src="\/i18n-he\.js"><\/script>\s*<script src="\/i18n\.js">/);
+  assert.match(workbench, /window\.freehandLanguage\(selectedLanguage\)/);
+  assert.match(read("index.html"), /<script src="\/i18n-he\.js"><\/script>\s*<script src="\/i18n-v022-locales\.js"><\/script>\s*<script src="\/i18n-dg-legacy\.js"><\/script>\s*<script src="\/i18n\.js">/);
   assert.match(read("index.html"), /<script src="\/i18n-pilot\.js"><\/script>\s*<script src="\/app\.js">/);
 });
 
-test("switching to Hebrew renders the table and patterns, and back restores English", () => {
+test("switching to Hebrew renders the table and patterns, and back restores English", async () => {
   const { ctx, textNode, element, documentElement } = load();
   const nodes = ["Settings", "Skills", "Add GitHub MCP server", "Retrying in 5s", "Not in the table at all"].map(textNode);
   const input = element({ placeholder: "Ask anything, or describe a task" });
-  ctx.freehandLanguage("he");
+  await ctx.freehandLanguage("he");
   assert.equal(documentElement.lang, "he");
   assert.deepEqual(nodes.map((n) => n.nodeValue), ["הגדרות", "Skills", "הוספת שרת GitHub MCP", "ניסיון חוזר בעוד \u20685\u2069 שנ׳",
     "Not in the table at all"]);
   assert.equal(input.attrs.placeholder, "שאלו כל דבר, או תארו משימה");
-  ctx.freehandLanguage("zh");                       // straight from Hebrew to Chinese: no Hebrew left behind
+  await ctx.freehandLanguage("zh");                       // straight from Hebrew to Chinese: no Hebrew left behind
   assert.equal(nodes[0].nodeValue, "设置");
-  ctx.freehandLanguage("he");
+  await ctx.freehandLanguage("he");
   assert.equal(nodes[0].nodeValue, "הגדרות");
-  ctx.freehandLanguage("en");
+  await ctx.freehandLanguage("en");
   assert.equal(documentElement.lang, "en");
   assert.deepEqual(nodes.map((n) => n.nodeValue), ["Settings", "Skills", "Add GitHub MCP server", "Retrying in 5s",
     "Not in the table at all"]);

@@ -5,6 +5,15 @@
 
 Changements apportés à la version Windows non officielle. Les changements propres au projet amont figurent dans le [journal des modifications de FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Les versions suivent le format `<upstream>-win.<n>` (voir le README).
 
+## [0.2.2-win.1] - 2026-12-30
+
+- Rebasage sur Microsoft FreeHand 0.2.2 Preview : conservation des résultats d’outils, améliorations des connexions, de l’authentification et du terminal, et correctifs de sécurité amont. Le profil et l’identité indépendants de DG et le caractère facultatif de Delivery Guard sont conservés.
+- Ajout du chinois traditionnel, de l’indonésien, du turc, de l’ukrainien et du vietnamien. Interface, commandes Windows natives, manuels, historique des versions, accessibilité et lettrages manuscrits d’accueil prennent en charge dix-huit langues, dont l’hébreu et le néerlandais.
+- Les instantanés excluent les téléchargements partiels courants et les fichiers de plus de 10 MiB. Le budget de contenu modifié est de 100 MiB pour un tour entier ; un espace disque insuffisant peut empêcher un point de restauration. Historique limité à 100 points par session et expirant après 30 jours sans nouvelle limite enregistrée.
+- DG conserve l’admission par des poignées de fichiers vérifiées, la protection des chemins ignorés et contre leur divulgation, les contrôles de restauration historiques et la restauration depuis le contenu préparé. Un point supprimé ou expiré n’est pas un point consommé avec succès ; une couverture insuffisante impose un refus avant toute modification des fichiers ou de l’historique de conversation.
+- Le retour en arrière limité à la conversation n’attend pas l’analyse des fichiers. La fermeture complète explicite enregistre les brouillons et arrête un service inactif ; les tâches ou terminaux actifs la bloquent. La zone de notification, le programme de mise à jour et l’identité d’installation distincte de DG sont conservés.
+- L’intégrité des approbations Delivery Guard, la liaison aux revues, la fiabilité au premier essai, l’acquittement des avis et les intégrations expérimentales restent des chantiers distincts ; cette version ne prétend pas les résoudre.
+
 ## [0.2.1-win.1] - 2026-12-30
 
 - Rebasé sur Microsoft FreeHand 0.2.1 Preview. Freehand DG conserve son dossier de données Windows distinct, ses menus natifs, son flux de mises à jour, ses neuf langues et les limites existantes de Delivery Guard.

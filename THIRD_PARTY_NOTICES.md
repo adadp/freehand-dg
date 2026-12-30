@@ -196,3 +196,7 @@ source repositories include their original license and copyright texts.
 The port repository retains these texts in `vendor/lettering/` and records
 the artwork recipe and font identities in `docs/LOCALIZATION-ARTWORK.md`.
 The English and Hebrew welcome artwork are unchanged.
+
+### Additional 0.2.2 welcome lettering
+
+Pacifico Regular (Vietnamese) and LXGW WenKai TC Regular (Traditional Chinese) are used to generate SVG vector outlines under the SIL Open Font License 1.1. Copyright and license texts are preserved in `vendor/lettering/Pacifico-OFL.txt` and `vendor/lettering/LXGWWenKaiTC-OFL.txt`. Pinned source hashes and URLs are recorded in `docs/LOCALIZATION-ARTWORK.md`. Font binaries are not shipped.

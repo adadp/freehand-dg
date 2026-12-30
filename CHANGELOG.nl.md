@@ -5,6 +5,15 @@
 
 Wijzigingen in de onofficiële Windows-build. De eigen wijzigingen van upstream staan in de [changelog van FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versies hebben het formaat `<upstream>-win.<n>` (zie de README).
 
+## [0.2.2-win.1] - 2026-12-30
+
+- Gebaseerd op Microsoft FreeHand 0.2.2 Preview, met opgeslagen toolresultaten, verbeterde verbindingen en aanmelding, terminalverbeteringen en upstream-beveiligingsfixes. Het onafhankelijke DG-profiel, de identiteit en het optionele Delivery Guard-gedrag blijven behouden.
+- Voegt Traditioneel Chinees, Indonesisch, Turks, Oekraïens en Vietnamees toe. Interface, native Windows-bediening, handleidingen, releasegeschiedenis, toegankelijkheid en handgeschreven welkomstillustraties ondersteunen achttien talen, waaronder Hebreeuws en Nederlands.
+- Snapshots slaan gangbare gedeeltelijke downloads en afzonderlijke bestanden boven 10 MiB over. Het budget voor gewijzigde inhoud is 100 MiB per beurt; weinig schijfruimte kan toelating van een herstelpunt verhinderen. Per sessie maximaal 100 herstelpunten; geschiedenis verloopt na 30 dagen zonder een nieuwe vastgelegde grens.
+- DG behoudt toelating via geverifieerde bestandshandles, bescherming van genegeerde paden en tegen openbaarmaking, historische herstelcontroles en herstel vanuit voorbereide inhoud. Een verwijderd of verlopen herstelpunt is niet succesvol verbruikt; bij onvoldoende dekking wordt bestandsherstel geweigerd voordat bestanden of gespreksgeschiedenis veranderen.
+- Alleen het gesprek terugspoelen wacht niet op een bestandsscan. Volledig afsluiten bewaart concepten en stopt een inactieve service; lopend werk of terminals verhinderen dit. Het bestaande DG-systeemvak, de updater en aparte installatie-identiteit blijven behouden.
+- Integriteit van Delivery Guard-goedkeuring, reviewbinding, betrouwbaarheid bij de eerste poging, erkenning van bevindingen en experimentele integraties blijven afzonderlijke werkstromen; deze release claimt geen oplossing.
+
 ## [0.2.1-win.1] - 2026-12-30
 
 - Gebaseerd op Microsoft FreeHand 0.2.1 Preview. Freehand DG behoudt zijn afzonderlijke Windows-gegevensmap, native menu's, updatefeed, negen talen en bestaande Delivery Guard-limieten.

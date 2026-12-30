@@ -52,3 +52,22 @@ Wording verified against the live Freehand DG website. Korean uses Nanum Pen Scr
 - pt: Dê liberdade aos seus agentes de IA. A palavra final é sua. | SVG SHA-256 ba2a0504ac520fea43d48a96a53adb61c7820ef1a57718ecfa0e75295daedffc
 - pl: Daj agentom AI wolną rękę. Ostatnie słowo należy do Ciebie. | SVG SHA-256 854845bba938181201974c11f9c406ee168a55be80c8380712f93f96faf1dba1
 - nl: Geef je AI-agenten de vrije hand. Jij hebt het laatste woord. | SVG SHA-256 586b1b92ebf8797824ebbb649e3bd7d09640c43d2c8b4ac61792b2f267ee4969
+
+## 0.2.2-win.1 additional artwork
+
+New locale wording was translated from the established DG welcome tagline. Indonesian, Turkish and Ukrainian use the previously pinned Caveat Regular; Vietnamese uses Pacifico Regular, and Traditional Chinese uses LXGW WenKai TC Regular. All required glyphs were verified against the pinned font cmap before outline generation. No font binaries are distributed.
+
+| Locale | Font | Wording (two lines) | SHA-256 of SVG |
+|---|---|---|---|
+| tr | Caveat | Yapay zekâ ajanlarınıza özgürlük tanıyın.<br>Son söz sizin olsun. | `2270bafa7407dcfe5feaed7eaeb81e88e0c67ded423ccc12144af6b96911d419` |
+| zh-TW | LXGW WenKai TC | 讓你的 AI 代理程式放手發揮。<br>最終決定權由你掌握。 | `c4dc8a69bc875de34426c62cba3136dc31ef20f10cd8a9c819adf6dd9c48f012` |
+| uk | Caveat | Дайте своїм ШІ-агентам волю.<br>Залиште останнє слово за собою. | `5c9d00599b531c502ff71183ba86f3170d5a5f6352927ddf5852ae8eb800cd2c` |
+| vi | Pacifico | Trao quyền tự do cho các tác nhân AI.<br>Giữ quyền quyết định cuối cùng. | `1bd852adc4aab967d5b73598a2a97457b78ea3ce27a18420c9c45b11824a5aad` |
+| id | Caveat | Beri agen AI Anda kebebasan.<br>Tetap pegang keputusan akhir. | `ca912f9683c13a531f9278e92b1aad9208931d3a97c2b427890ce3bda6550cb4` |
+
+Pinned new font and license inputs:
+
+- [pacifico/Pacifico-Regular.ttf](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/pacifico/Pacifico-Regular.ttf) · Git blob `27765d02ac13f241b1e207dbda7b2dd1b68280da` · SHA-256 `5b6c0d5334a7bf77dea52b975c5a0c408878c0f7115ed5b6fb151f634b7bf701`.
+- [pacifico/OFL.txt](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/pacifico/OFL.txt) · Git blob `33864cc8de4dd3ea8f3daab1154be28577918bae` · SHA-256 `a47e5daeda73568969395c656823102678f2eefb0d7d7ecb47aac4cc17e42204`.
+- [lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) · Git blob `58d7e60237900ffed823f929e13d2b2686483aba` · SHA-256 `4fcc5aec11cbbf737b0cfab7b63796f7f280087a7a656b2f13342cd5e5318d95`.
+- [lxgwwenkaitc/OFL.txt](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/lxgwwenkaitc/OFL.txt) · Git blob `4b0cd68dc387a714b67e4d652bb000c8e65ff0f9` · SHA-256 `4fff27d35db0e22cd81d58da6f20e09f415cf354a3338e3cf1fc0eb9222c7174`.

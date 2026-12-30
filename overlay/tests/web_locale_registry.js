@@ -9,11 +9,11 @@ const DESK = path.join(__dirname, "..", "desktop", "windows");
 const read = (file) => fs.readFileSync(path.join(WEB, file), "utf8");
 const registry = require(path.join(DESK, "locales.js"));
 
-test("renderer and desktop agree on the thirteen-locale inventory and enabled choices", () => {
+test("renderer and desktop agree on the eighteen-locale inventory and enabled choices", () => {
   assert.equal(read("locale-registry.js"), fs.readFileSync(path.join(DESK, "locales.js"), "utf8"));
-  assert.deepEqual(registry.entries.map(x => x.id), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl"]);
+  assert.deepEqual(registry.entries.map(x => x.id), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi"]);
   assert.deepEqual(registry.entries.filter(x => x.dir === "rtl").map(x => x.id), ["he"]);
-  assert.deepEqual(registry.choices().map(x => x[0]), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl"]);
+  assert.deepEqual(registry.choices().map(x => x[0]), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi"]);
   for (const key of ["zh", "zh-CN", "zh-Hans", "ZH-cn"]) assert.equal(registry.resolve(key).id, "zh");
   for (const key of ["xx", "__proto__", "", {}, null]) assert.equal(registry.resolve(key).id, "en");
   assert.equal(registry.find("bogus"), null);
@@ -26,7 +26,9 @@ function fixture(saved = "en", pilot = false) {
   // Actual region nodes returned by querySelectorAll are connected to the document.
   const region = { isConnected: true, querySelectorAll: () => attrs };
   const ctx = {
-    document: { body: {}, documentElement: root, querySelectorAll: () => [region],
+    view: { state: {} }, $: () => ({dataset:{},isContentEditable:false}), Event: class {}, dispatchEvent() {},
+    loadLocale: async () => ({default:{}}),
+    document: { body: {}, documentElement: root, querySelectorAll: selector => selector.startsWith(".file-open") ? [] : [region],
       createTreeWalker: () => { let i = -1; return { get currentNode() { return nodes[i]; }, nextNode: () => ++i < nodes.length }; } },
     MutationObserver: class { observe() {} takeRecords() { return []; } }, requestAnimationFrame: f => f(), NodeFilter: { SHOW_TEXT: 4 },
     localStorage: { getItem: () => JSON.stringify({ language: saved }) },
@@ -41,14 +43,16 @@ function fixture(saved = "en", pilot = false) {
     de: { table: { Settings: "Einstellungen", Search: "Suchen" }, patterns: {}, extra: [["^Synthetic (.+)$", "DE $1"]] },
     ja: { table: { Settings: "\u8a2d\u5b9a" }, patterns: {}, extra: [] },
   };
-  vm.runInContext(read("i18n.js"), ctx);
+  vm.runInContext(read("i18n-dg-legacy.js"), ctx);
+  // Empty base-pack stub deliberately exercises production legacy fallback. Real browser tests load actual packs.
+  vm.runInContext(read("i18n.js").replace('import("./locale-" + packIds.get(code) + ".js")','loadLocale(code)'), ctx);
   const node = (value, excluded = false) => {
-    const obj = { nodeValue: value, parentElement: { closest: () => excluded ? {} : null } };
+    const obj = { nodeValue: value, parentElement: { closest: selector => excluded && !selector.includes(".web-copy") && selector !== ".code-tools" ? {} : null } };
     nodes.push(obj); return obj;
   };
   const attr = (value, excluded = false) => {
     const a = { placeholder: value };
-    const obj = { a, closest: () => excluded ? {} : null, getAttribute: k => a[k] ?? null,
+    const obj = { a, matches:()=>false, closest: selector => excluded && !selector.includes(".web-copy") && selector !== ".code-tools" ? {} : null, getAttribute: k => a[k] ?? null,
       setAttribute: (k, v) => { a[k] = v; }, removeAttribute: k => { delete a[k]; },
       hasAttribute: k => Object.hasOwn(a, k) };
     attrs.push(obj); return obj;
@@ -65,31 +69,31 @@ test("first paint honors the existing Hebrew and Chinese preference aliases, wit
   }
 });
 
-test("switches among non-English catalogs recover original text and attributes on missing keys", () => {
+test("switches among non-English catalogs recover original text and attributes on missing keys", async () => {
   const { ctx, root, node, attr } = fixture("en", true);
   const settings = node("Settings"), search = node("Search"), dynamic = node("Synthetic 0042");
   const protectedText = node("Settings", true), protectedAttr = attr("Settings", true), tip = attr("Search");
-  ctx.freehandLanguage("de");
+  await ctx.freehandLanguage("de");
   assert.equal(settings.nodeValue, "Einstellungen"); assert.equal(search.nodeValue, "Suchen");
   assert.equal(dynamic.nodeValue, "DE 0042"); assert.equal(tip.a.placeholder, "Suchen");
-  ctx.freehandLanguage("ja");
+  await ctx.freehandLanguage("ja");
   assert.equal(root.lang, "ja"); assert.equal(search.nodeValue, "Search"); assert.equal(tip.a.placeholder, "Search");
   assert.equal(dynamic.nodeValue, "Synthetic 0042"); assert.equal(settings.nodeValue, "\u8a2d\u5b9a");
-  ctx.freehandLanguage("he"); assert.equal(root.dir, "rtl");
-  ctx.freehandLanguage("zh-CN"); assert.equal(root.lang, "zh-CN"); assert.equal(root.dir, "ltr");
-  ctx.freehandLanguage("en");
+  await ctx.freehandLanguage("he"); assert.equal(root.dir, "rtl");
+  await ctx.freehandLanguage("zh-CN"); assert.equal(root.lang, "zh-CN"); assert.equal(root.dir, "ltr");
+  await ctx.freehandLanguage("en");
   assert.deepEqual([settings.nodeValue, search.nodeValue, dynamic.nodeValue, tip.a.placeholder], ["Settings", "Search", "Synthetic 0042", "Search"]);
   assert.equal(protectedText.nodeValue, "Settings"); assert.equal(protectedAttr.a.placeholder, "Settings");
 });
 
-test("a newly rendered label replaces old source, and removed attributes are not resurrected", () => {
+test("a newly rendered label replaces old source, and removed attributes are not resurrected", async () => {
   const { ctx, node, attr } = fixture("en", true);
   const text = node("Settings"), tip = attr("Settings");
-  ctx.freehandLanguage("de");
+  await ctx.freehandLanguage("de");
   text.nodeValue = "Search"; tip.removeAttribute("placeholder");
-  ctx.freehandLanguage("ja");
+  await ctx.freehandLanguage("ja");
   assert.equal(text.nodeValue, "Search"); assert.equal(tip.a.placeholder, undefined);
-  ctx.freehandLanguage("de"); assert.equal(text.nodeValue, "Suchen");
+  await ctx.freehandLanguage("de"); assert.equal(text.nodeValue, "Suchen");
   assert.equal(tip.a.placeholder, undefined);
 });
 

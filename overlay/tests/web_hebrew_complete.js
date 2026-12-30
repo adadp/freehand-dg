@@ -21,7 +21,7 @@ function tables() {
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read(WEB, "locale-registry.js"), ctx);
-  vm.runInContext(read(WEB, "i18n-he.js"), ctx);
+  for(const f of ["i18n-he.js","i18n-pilot.js","i18n-v022-locales.js","i18n-dg-legacy.js"])vm.runInContext(read(WEB,f),ctx);
   vm.runInContext(read(WEB, "i18n.js"), ctx);
   return ctx.freehandI18n;
 }
@@ -34,7 +34,7 @@ const unq = (s) => s.match(new RegExp(lit, "g")).map((p) => JSON.parse(p)).join(
 const NOT_UI = new Set(["(prefers-reduced-motion: reduce)", "(prefers-color-scheme: dark)", "(max-width: 600px)",
   "New conversation Start without a project", "Binary files", "“npm uninstall -g @openai/codex”.", "MCP servers first.",
   "(guessed from the repository, not from the MCP Registry)", "(this folder is gone)", "Meta", "Alt", "Mod", "Home",
-  "ArrowDown", "ArrowUp", "Escape", "Enter", "Backspace", "Delete", "Insert", "PageUp", "PageDown"]);
+  "ArrowDown", "ArrowUp", "Escape", "Enter", "Backspace", "Delete", "Insert", "PageUp", "PageDown", "Ctrl+Q"]);
 
 function webStrings() {
   const contexts = [
@@ -49,7 +49,7 @@ function webStrings() {
   const ui = (s) => /^[A-Z“"(]/.test(s) && /[a-z]{2}/.test(s) && !/[{}<>=;]|^[A-Z_][A-Z0-9_]+$|^M[\d.]/.test(s);
   const prose = (s) => ui(s) && /\s/.test(s) && !/=>|\bfunction\b|\\n/.test(s);
   const found = new Map();
-  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && !["i18n.js", "i18n-he.js", "i18n-pilot.js", "file-icons.js"].includes(n))) {
+  for (const file of fs.readdirSync(WEB).filter((n) => n.endsWith(".js") && !n.startsWith("i18n") && !n.startsWith("locale-") && n!=="file-icons.js")) {
     const text = read(WEB, file);
     const at = (i) => `${file}:${text.slice(0, i).split("\n").length}`;
     for (const re of contexts) {
@@ -114,7 +114,7 @@ test("every English string of the desktop shell has Hebrew (menus, tray, dialogs
   const ctxs = [new RegExp(String.raw`\bt\(\s*` + S, "g"), new RegExp(String.raw`\brole\(\s*"\w+"\s*,\s*` + S, "g"),
     new RegExp(String.raw`\b(?:message|detail|title|label|body|checkboxLabel)\s*:\s*` + S, "g"),
     new RegExp(String.raw`new Error\(\s*` + S, "g")];
-  const files = ["main.js", ...fs.readdirSync(path.join(DESK, "windows")).filter((f) => f.endsWith(".js") && f !== "language.js" && f !== "locale-pilot.js")
+  const files = ["main.js", ...fs.readdirSync(path.join(DESK, "windows")).filter((f) => f.endsWith(".js") && f !== "language.js" && !f.startsWith("locale-"))
     .map((f) => `windows/${f}`), ...fs.readdirSync(DESK).filter((f) => /^(updates|recovery|notice|development)[\w-]*\.js$/.test(f))];
   let total = 0;
   const missing = [];

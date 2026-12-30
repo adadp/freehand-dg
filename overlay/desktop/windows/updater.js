@@ -167,7 +167,7 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
     const health = await within(callService("/api/ping"), 5000, "The service check");
     if (health.busy !== false) return false;
     await within(saveDrafts(), 5000, "Saving drafts").catch(() => {});
-    await within(callService("/api/shutdown", {}), 10000, "Stopping the service");
+    await within(callService("/api/shutdown", { only_if_idle: true }), 10000, "Stopping the service");
     return true;
   }
 
@@ -193,13 +193,13 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
 
   // app.on("before-quit"): a downloaded update is installed as Freehand quits, once the service is idle and stopped;
   // if it is busy (or does not answer), Freehand quits without it and offers it again next time
-  function beforeQuit(event, quit) {
+  function beforeQuit(event, quit, serviceStopped = false) {
     stopTimers();                                           // quitting: no more checks
     if (state.phase !== "ready" || quitHandled) return false;
     quitHandled = true;
     event.preventDefault();
     (async () => {
-      try { if (await stopService()) updater().autoInstallOnAppQuit = true; } catch { /* quits without installing */ }
+      try { if (serviceStopped || await stopService()) updater().autoInstallOnAppQuit = true; } catch { /* quits without installing */ }
       quit();
     })();
     return true;

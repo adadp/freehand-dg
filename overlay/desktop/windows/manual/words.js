@@ -55,3 +55,52 @@ Object.assign(module.exports, {
     "fallback": "De gevraagde handleiding is niet beschikbaar. De Engelse versie wordt weergegeven."
   }
 });
+
+// Additional v0.2.2 locale viewer words
+Object.assign(module.exports, {
+  "zh-TW": {
+    "contents": "目錄",
+    "loading": "正在載入手冊。",
+    "diagram": "無法繪制此圖表。",
+    "missing": "此安裝缺少手冊。請重新安裝 Freehand DG，或閱讀儲存庫中的 docs/FREEHAND-MANUAL.zh-TW.md。",
+    "failed": "無法開啟手冊： ",
+    "title": "Freehand DG 手冊",
+    "fallback": "無法提供所選的使用手冊。將顯示英文版本。"
+  },
+  "id": {
+    "contents": "Daftar Isi",
+    "loading": "Memuat panduan.",
+    "diagram": "Diagram ini tidak dapat digambar.",
+    "missing": "Berkas panduan tidak ada dalam instalasi ini. Instal ulang Freehand DG atau baca docs/FREEHAND-MANUAL.id.md di repositori.",
+    "failed": "Panduan tidak dapat dibuka: ",
+    "title": "Panduan Freehand DG",
+    "fallback": "Panduan yang diminta tidak tersedia. Menampilkan versi bahasa Inggris."
+  },
+  "tr": {
+    "contents": "İçindekiler",
+    "loading": "Kılavuz yükleniyor.",
+    "diagram": "Bu diyagram çizilemedi.",
+    "missing": "Bu kurulumda kılavuz dosyası yok. Freehand DG’yi yeniden kurun veya depodaki docs/FREEHAND-MANUAL.tr.md dosyasını okuyun.",
+    "failed": "Kılavuz açılamadı: ",
+    "title": "Freehand DG Kılavuzu",
+    "fallback": "İstenen kılavuz kullanılamıyor. İngilizce sürümü gösteriliyor."
+  },
+  "uk": {
+    "contents": "Зміст",
+    "loading": "Завантаження посібника.",
+    "diagram": "Не вдалося побудувати цю діаграму.",
+    "missing": "У цій інсталяції бракує файлу посібника. Повторно встановіть Freehand DG або прочитайте docs/FREEHAND-MANUAL.uk.md у репозиторії.",
+    "failed": "Не вдалося відкрити посібник: ",
+    "title": "Посібник Freehand DG",
+    "fallback": "Запитаний посібник недоступний. Показано англійську версію."
+  },
+  "vi": {
+    "contents": "Mục lục",
+    "loading": "Đang tải hướng dẫn.",
+    "diagram": "Không thể vẽ sơ đồ này.",
+    "missing": "Bản cài đặt này thiếu tệp hướng dẫn. Hãy cài đặt lại Freehand DG hoặc đọc docs/FREEHAND-MANUAL.vi.md trong kho mã.",
+    "failed": "Không thể mở hướng dẫn: ",
+    "title": "Hướng dẫn Freehand DG",
+    "fallback": "Hướng dẫn được yêu cầu không khả dụng. Đang hiển thị phiên bản tiếng Anh."
+  }
+});

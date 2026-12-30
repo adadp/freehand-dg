@@ -6,7 +6,9 @@ const path=require("node:path");
 const {createRequire}=require("node:module");
 const {test}=require("node:test");
 const desk=path.join(__dirname,"..","desktop","windows");
-const data=require(path.join(desk,"locale-pilot.js"));
+const original=require(path.join(desk,"locale-pilot.js"));
+const migration=require(path.join(desk,"locale-v022.js"));
+const data={...Object.fromEntries(Object.entries(original).map(([id,cat])=>[id,{...cat,table:{...cat.table,...migration.extra[id]}}])),...migration.new};
 const realRegistry=require(path.join(desk,"locales.js"));
 const context={module:{exports:{}}};
 vm.runInNewContext(fs.readFileSync(path.join(desk,"locales.js"),"utf8"),context);
@@ -30,9 +32,9 @@ const samples=[
   "Repository and updates: https://github.com/adadp/freehand-dg"
 ];
 
-test("all active and proposed native catalogs cover all 179 source keys and six dynamic patterns",()=>{
-  const keys=Object.keys(language.HE).sort();
-  assert.equal(keys.length,179);
+test("all active and proposed native catalogs cover all 187 source keys and six dynamic patterns",()=>{
+  const keys=[...new Set([...Object.keys(language.HE),...Object.keys(migration.extra.he)])].sort();
+  assert.equal(keys.length,187);
   for(const {id,tag,dir} of registry.entries){
     assert.equal(language.set(id),id);
     assert.equal(language.nativeLocale().tag,tag);
@@ -62,7 +64,7 @@ test("all active and proposed native catalogs cover all 179 source keys and six 
   }
   assert.equal(language.set("../invalid"),"en");
   assert.equal(language.t("File"),"File");
-  assert.deepEqual(Array.from(realRegistry.enabled,x=>x.id),["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl"],"all thirteen production locales enabled");
+  assert.deepEqual(Array.from(realRegistry.enabled,x=>x.id),["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"],"all eighteen production locales enabled");
 });
 
 test("native dialogs and updater/What's New/About messages use the selected locale without changing technical data",()=>{
@@ -85,4 +87,9 @@ test("native dialogs and updater/What's New/About messages use the selected loca
     assert.ok(content.built.includes("microsoft/FreeHand v0.2.0")&&content.built.includes("0042abcd"));
     assert.equal(content.note,cat["Unofficial Windows build, not affiliated with Microsoft. It is not sponsored or endorsed by Microsoft; FreeHand is Microsoft's project."]);
   }
+});
+
+test("the Windows package explicitly includes the migration locale module",()=>{
+  const config=require(path.join(desk,"..","electron-builder.win.js"));
+  for(const name of ["windows/language.js","windows/locale-pilot.js","windows/locale-v022.js","windows/locales.js"])assert.ok(config.files.includes(name),name);
 });

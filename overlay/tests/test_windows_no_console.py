@@ -235,7 +235,7 @@ INTERACTIVE = {
 LAUNCHERS = {"run", "Popen", "call", "check_call", "check_output"}
 # Native Windows job and detached launch primitives are verified through their callers and native osutil tests.
 NATIVE_HELPERS = {("osutil.py", "popen"), ("osutil.py", "popen_detached")}
-POSIX_ONLY = {("inputs.py", "_image_file"), ("ui.py", "notify")}
+POSIX_ONLY = {("inputs.py", "_image_file"), ("ui.py", "notify"), ("tui.py", "open_url")}  # Windows uses os.startfile.
 
 
 def launches():

@@ -75,7 +75,7 @@ test("the page tells the shell its language and the shell rebuilds its menus", (
   assert.match(read("desktop", "preload.js"), /setLanguage: process\.platform === "win32"/);
   assert.match(main, /ipcMain\.handle\("set-language"[\s\S]*?buildMenu\(\);\s*if \(tray\) tray\.rebuild\(\);/);
   assert.match(main, /lang\.set\(readState\(\)\.language\);\s*buildMenu\(\);/);            // right at the start
-  assert.match(read("src", "freehand", "web", "workbench.js"), /freehandDesktop\?\.setLanguage\?\.\(prefs\.language\)/);
+  assert.match(read("src", "freehand", "web", "workbench.js"), /freehandDesktop\?\.setLanguage\?\.\(selectedLanguage\)/);
   assert.match(read("desktop", "electron-builder.win.js"), /"windows\/language\.js"/);
 });
 
