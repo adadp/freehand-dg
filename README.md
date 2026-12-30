@@ -36,12 +36,9 @@
   See exactly what you submitted for AI review. Know when the code has changed. Approve only when the evidence still matches.
 </p>
 
-> [!IMPORTANT]
-> **Safety update 0.2.1-win.1:** addresses the confirmed ignored-file deletion and disclosure risks during Undo or file-restoring rewind. Users still on 0.2.0-win.2 should avoid these operations after ignore-rule changes or branch switches, back up their files and upgrade to the [signed safety release](https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1). Historical checkpoints can depend on Git objects that may disappear; restoration is refused if required saved content or coverage is unavailable. See the [new acceptance record](docs/releases/0.2.1-win.1-acceptance.md) and [previous safety finding](docs/releases/0.2.0-win.2-acceptance.md).
-
 <p align="center">
+  <strong><a href="https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1">Download the signed Windows x64 installer</a></strong> ·
   <a href="#delivery-guard-demo">Watch the 35-second demo</a> ·
-  <a href="https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1">Download signed Windows x64 release</a> ·
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="#install">Installation and verification</a>
 </p>
@@ -119,8 +116,7 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 
 ## Install
 
-> [!IMPORTANT]
-> **Safety update 0.2.1-win.1:** addresses the confirmed ignored-file deletion and disclosure risks during Undo or file-restoring rewind. Users still on 0.2.0-win.2 should avoid these operations after ignore-rule changes or branch switches, back up their files and upgrade to the [signed safety release](https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1). Historical checkpoints can depend on Git objects that may disappear; restoration is refused if required saved content or coverage is unavailable. See the [new acceptance record](docs/releases/0.2.1-win.1-acceptance.md) and [previous safety finding](docs/releases/0.2.0-win.2-acceptance.md).
+**Upgrading from 0.2.0-win.2?** Back up your files and [upgrade to 0.2.1-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1) before using Undo or restoring files with rewind.
 
 **Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
 
