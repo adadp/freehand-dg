@@ -26,8 +26,8 @@ Out of scope, because FreeHand works this way by design (see FreeHand's security
 
 ## Releases and what to verify
 
-- Installers are built by GitHub Actions from this repository and the exact upstream tag, and published with a `SHA256SUMS.txt`. See *Install* in the [README](README.md) for how to check the download.
-- Check the GitHub release notes for the installer's signing status. SmartScreen can warn about unsigned files. The updater reads this repository's releases and verifies the SHA-512 recorded in latest.yml.
+- Installers are built from this repository and the exact upstream tag, and published with a `SHA256SUMS.txt`. See *Install* in the [README](README.md) for how to check the download.
+- The 0.2.1-win.1 installer is signed by ADADP AI LTD through Microsoft Artifact Signing (Public Trust); verify the expected Authenticode publisher, Valid status and checksum. SmartScreen can still warn. The signed updater checks SHA-512 from latest.yml and the expected publisher. Older unsigned builds do not check the signature.
 
 ## Supported versions
 
