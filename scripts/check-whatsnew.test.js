@@ -37,13 +37,14 @@ test("this repository's notes match its changelog", () => {
 test("all-locale gate requires historical DG and upstream translations as well as current notes", () => {
   const translated = JSON.parse(JSON.stringify(good));
   for (const x of [...translated.releases, ...Object.values(translated.upstream)]) {
-    for (const i of x.items) for (const id of ["zh","fr","de","it","ja","ru","es"]) i[id] = "Localized " + id;
+    for (const i of x.items) for (const id of ["zh","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"]) i[id] = "Localized " + id;
   }
   assert.deepEqual(problems(LOG, translated, "0.1.5-win.2", true), []);
   delete translated.releases[0].items[0].de;
   delete translated.releases[1].items[0].fr;
   delete translated.upstream["0.1.5"].items[0].ja;
+  delete translated.upstream["0.1.5"].items[0]["zh-TW"];
   assert.deepEqual(problems(LOG, translated, "0.1.5-win.2", true).sort(), [
-    "0.1.5-win.2 #1: no de", "0.1.5-win.1 #1: no fr", "upstream 0.1.5 #1: no ja"
+    "0.1.5-win.2 #1: no de", "0.1.5-win.1 #1: no fr", "upstream 0.1.5 #1: no ja", "upstream 0.1.5 #1: no zh-TW"
   ].sort());
 });

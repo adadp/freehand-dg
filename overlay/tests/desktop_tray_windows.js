@@ -24,7 +24,7 @@ class FakeWindow extends EventEmitter {
   }
 }
 
-function setup(state = {}) {
+function setup(state = {}, onQuit = null) {
   const app = new EventEmitter();
   app.isQuitting = false;
   app.quits = 0;
@@ -50,7 +50,7 @@ function setup(state = {}) {
   const controller = createTray({ app, Tray, Menu, Notification, image: "icon.png",
     readState: () => ({ ...saved }), remember: (changes) => Object.assign(saved, changes),
     checkUpdates: () => updates.push("checked"), getWindow: () => win,
-    onUpdateQuit: (mark) => { updateQuit = mark; } });
+    onQuit, onUpdateQuit: (mark) => { updateQuit = mark; } });
   controller.attach(win);
   return { app, controller, trays, notices, updates, saved, get win() { return win; }, updateQuit: () => updateQuit(),
     item: (label) => trays.at(-1).menu.items.find((i) => i.label === label) };
@@ -166,4 +166,11 @@ test("main.js wires the tray on Windows: launching again shows the hidden window
   assert.match(builder, /"windows\/tray\.js"/);
   const page = fs.readFileSync(path.join(__dirname, "..", "src", "freehand", "web", "app.js"), "utf8");
   assert.match(page, /card\("Minimize to tray on close"/);
+});
+
+test("a full-quit tray action delegates to the idle-service and draft checks",()=>{
+  let called=0;const t=setup({},()=>{called++;});
+  assert.ok(t.item("Quit Freehand completely"));
+  t.item("Quit Freehand completely").click();
+  assert.equal(called,1);assert.equal(t.app.quits,0);assert.equal(t.win.destroyed,false);
 });

@@ -1,4 +1,4 @@
-"""Actual Windows Chrome qualification of the production thirteen-locale registry."""
+"""Actual Windows Chrome qualification of the production eighteen-locale registry."""
 import base64
 import json
 import os
@@ -17,9 +17,10 @@ LANG = "[..." + PANEL + ".querySelectorAll('select')].find(x=>[...x.options].som
 
 def assert_production_locales():
     text = (server.WEB / "locale-registry.js").read_text(encoding="utf-8")
-    assert re.findall(r'id: "([a-z]+)"[^\n]+enabled: true', text) == ["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl"]
+    assert re.findall(r'id: "([a-zA-Z-]+)"[^\n]+enabled: true', text) == ["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"]
     assert "enabled: false" not in text
-    assert server.STATIC["/locale-registry.js"][0] == text.encode("utf-8")
+    import zlib
+    assert zlib.decompress(server.LANGUAGE_PACKS["/locale-registry.js"]) == text.encode("utf-8")
 
 
 def test_pilot_actual_locale_switch(endpoint, chrome_binary, tmp_path, monkeypatch):
@@ -337,7 +338,7 @@ def test_l3_usage_context_locale(endpoint, chrome_binary, monkeypatch):
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("void openSettings('usage');true")
             p.wait_for("document.querySelector('.usage-empty')?.textContent==="+json.dumps(empty))
-            assert p.eval("document.querySelector('.usage-total b').textContent")=="$0.00"
+            assert p.eval("document.querySelector('.usage-total b').textContent")==p.eval("'$'+new Intl.NumberFormat(document.documentElement.lang,{minimumFractionDigits:2,maximumFractionDigits:2}).format(0)")
             p.eval("document.querySelector('.settings-close').click();true")
             p.wait_for("!document.querySelector('dialog.settings[open]')")
             p.eval("void openSettings('context');true")
@@ -491,7 +492,7 @@ def test_l3_windows_dynamic_messages(endpoint, chrome_binary, monkeypatch):
     try:
         p.eval("""setInput("Local draft 0042");input.setSelectionRange(0,5);
             window.l3dynamic={session:view.session,next:view.next,files:view.files};true""")
-        for lang in ("fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","en"):
+        for lang in ("fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","zh-TW","id","tr","uk","vi","en"):
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("""(()=>{document.querySelector('#l3-pattern-test')?.remove();
               const row=document.createElement('div');row.id='l3-pattern-test';
@@ -535,6 +536,11 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
         ("pt","pt-BR","Dê liberdade aos seus agentes de IA. A palavra final é sua."),
         ("pl","pl","Daj agentom AI wolną rękę. Ostatnie słowo należy do Ciebie."),
         ("nl","nl","Geef je AI-agenten de vrije hand. Jij hebt het laatste woord."),
+        ('zh-TW','zh-TW','讓你的 AI 代理程式放手發揮。 最終決定權由你掌握。'),
+        ('id','id','Beri agen AI Anda kebebasan. Tetap pegang keputusan akhir.'),
+        ('tr','tr','Yapay zekâ ajanlarınıza özgürlük tanıyın. Son söz sizin olsun.'),
+        ('uk','uk','Дайте своїм ШІ-агентам волю. Залиште останнє слово за собою.'),
+        ('vi','vi','Trao quyền tự do cho các tác nhân AI. Giữ quyền quyết định cuối cùng.'),
     )
     ui=Composer(endpoint,chrome_binary)
     p=ui.page
@@ -595,7 +601,7 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
         ui.close()
 
 def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monkeypatch):
-    """Real Settings changes, keyboard focus/AX names, and a fresh document restore all thirteen locale preferences."""
+    """Real Settings changes, keyboard focus/AX names, and a fresh document restore all eighteen locale preferences."""
     assert_production_locales()
     ui=Composer(endpoint,chrome_binary)
     p=ui.page
@@ -616,10 +622,10 @@ def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monk
         sid=p.eval("view.session")
         cwd=p.eval("view.cwd")
         model=p.eval("JSON.stringify(view.next)")
-        for lang,tag in (("en","en"),("he","he"),("fr","fr"),("de","de"),("it","it"),("ja","ja"),("ru","ru"),("es","es"),("zh","zh-CN"),("ko","ko"),("pt","pt-BR"),("pl","pl"),("nl","nl")):
+        for lang,tag in (("en","en"),("he","he"),("fr","fr"),("de","de"),("it","it"),("ja","ja"),("ru","ru"),("es","es"),("zh","zh-CN"),("ko","ko"),("pt","pt-BR"),("pl","pl"),("nl","nl"),('zh-TW','zh-TW'),('id','id'),('tr','tr'),('uk','uk'),('vi','vi')):
             p.eval("input.setSelectionRange(1,5);void openSettings('appearance');true")
             p.wait_for("Boolean("+PANEL+")&&Boolean("+LANG+")")
-            assert p.eval("["+LANG+"][0].options.length")==13
+            assert p.eval("["+LANG+"][0].options.length")==18
             if lang=="en":
                 p.eval(PANEL+".querySelectorAll('.seg button')[1].click();true")
                 p.wait_for("document.documentElement.dataset.density==='compact'&&"+PANEL+".querySelectorAll('.seg button[aria-pressed=true]').length===1")
@@ -670,13 +676,14 @@ def test_language_selector_autonyms_remain_literal(endpoint, chrome_binary):
         ["de", "Deutsch \u00b7 German"], ["it", "Italiano \u00b7 Italian"], ["ja", "\u65e5\u672c\u8a9e \u00b7 Japanese"],
         ["ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439 \u00b7 Russian"], ["es", "Espa\u00f1ol \u00b7 Spanish"],
         ["ko","한국어 · Korean"], ["pt","Português · Portuguese"], ["pl","Polski · Polish"], ["nl","Nederlands · Dutch"],
+        ["zh-TW","繁體中文 · Traditional Chinese"], ["id","Bahasa Indonesia · Indonesian"], ["tr","Türkçe · Turkish"], ["uk","Українська · Ukrainian"], ["vi","Tiếng Việt · Vietnamese"],
     ]
     ui = Composer(endpoint, chrome_binary)
     p = ui.page
     try:
         p.eval("void openSettings('appearance'); true")
         p.wait_for("Boolean(" + PANEL + ") && Boolean(" + LANG + ")")
-        for lang in ("ja", "he", "zh", "fr", "de", "it", "ru", "es", "ko", "pt", "pl", "nl", "en"):
+        for lang in ("ja", "he", "zh", "fr", "de", "it", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi", "en"):
             select(p, LANG, lang, focus=True)
             tag = {"zh":"zh-CN","pt":"pt-BR"}.get(lang,lang)
             p.wait_for("document.documentElement.lang===" + json.dumps(tag) +

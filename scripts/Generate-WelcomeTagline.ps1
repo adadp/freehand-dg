@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory)][string]$FontSha256,
   [Parameter(Mandatory)][string]$Line1,
   [Parameter(Mandatory)][string]$Line2,
-  [Parameter(Mandatory)][ValidateSet('fr','de','it','ja','ru','es','zh-CN','en','ko','pt','pt-BR','pl','nl')][string]$Lang,
+  [Parameter(Mandatory)][ValidateSet('fr','de','it','ja','ru','es','zh-CN','en','ko','pt','pt-BR','pl','nl','zh-TW','id','tr','uk','vi')][string]$Lang,
   [Parameter(Mandatory)][string]$Output
 )
 $ErrorActionPreference='Stop'

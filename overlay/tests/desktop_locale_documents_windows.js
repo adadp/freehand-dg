@@ -20,7 +20,7 @@ function load(filename) {
   });
   return module.exports;
 }
-test("manual loader reads exact thirteen allowlisted paths and declares the actual language", () => {
+test("manual loader reads exact eighteen allowlisted paths and declares the actual language", () => {
   const { manualPayload, manualFileName } = load("manual.js");
   for (const locale of registry.entries) {
     const calls = [];

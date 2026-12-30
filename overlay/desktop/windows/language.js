@@ -148,7 +148,9 @@ const PATTERNS = [
 ];
 
 // Additional native catalogs will use the same source-keyed table and ordered pattern pairs.
-const catalogs = Object.freeze({ he: { table: HE, patterns: PATTERNS }, ...require("./locale-pilot") });
+const migration = require("./locale-v022");
+const previous = { he: { table: HE, patterns: PATTERNS }, ...require("./locale-pilot") };
+const catalogs = Object.freeze({ ...Object.fromEntries(Object.entries(previous).map(([id, data]) => [id, { ...data, table: Object.assign(data.table, migration.extra[id]) }])), ...migration.new });
 const catalog = (language) => {
   const id = locales.resolve(language).id;
   return Object.hasOwn(catalogs, id) ? catalogs[id] : null;

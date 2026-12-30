@@ -15,6 +15,11 @@ EXPECTED = {
     "pt": "Não foi possível restaurar os arquivos: O conteúdo salvo necessário está indisponível ou corrompido. Nenhum arquivo foi restaurado.",
     "pl": "Nie udało się przywrócić plików: Wymagana zapisana zawartość jest niedostępna lub uszkodzona. Nie przywrócono żadnych plików.",
     "nl": "De bestanden konden niet worden hersteld: Vereiste opgeslagen inhoud is niet beschikbaar of beschadigd. Er zijn geen bestanden hersteld.",
+    "zh-TW": "無法還原檔案：所需的已儲存內容無法使用或已損壞。未還原任何檔案。",
+    "id": "Berkas tidak dapat dipulihkan: Konten tersimpan yang diperlukan tidak tersedia atau rusak. Tidak ada berkas yang dipulihkan.",
+    "tr": "Dosyalar geri yüklenemedi: gerekli kayıtlı içerik eksik veya bozuk. Hiçbir dosya geri yüklenmedi.",
+    "uk": "Не вдалося відновити файли: не вдалося підготувати необхідний збережений вміст у тимчасовому сховищі. Жодного файлу не відновлено.",
+    "vi": "Không thể khôi phục các tệp: Nội dung đã lưu cần thiết không khả dụng hoặc bị hỏng. Không có tệp nào được khôi phục.",
 }
 
 @pytest.mark.parametrize("language", list(EXPECTED))

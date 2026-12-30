@@ -5,6 +5,15 @@
 
 Alterações na compilação não oficial para Windows. As alterações do upstream estão no [changelog do FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). As versões seguem o formato `<upstream>-win.<n>` (veja o README).
 
+## [0.2.2-win.1] - 2026-12-30
+
+- Rebaseado no Microsoft FreeHand 0.2.2 Preview, com resultados de ferramentas salvos, melhorias de conexão, login e terminal, e correções de segurança upstream. O perfil e a identidade independentes do DG e o comportamento opcional do Delivery Guard são preservados.
+- Adiciona chinês tradicional, indonésio, turco, ucraniano e vietnamita. Interface, controles nativos do Windows, manuais, histórico de versões, acessibilidade e arte manuscrita de boas-vindas oferecem suporte a dezoito idiomas, incluindo hebraico e neerlandês.
+- Snapshots ignoram downloads parciais comuns e arquivos individuais acima de 10 MiB. O orçamento de conteúdo alterado é de 100 MiB por turno; pouco espaço em disco pode impedir um ponto de restauração. Histórico limitado a 100 pontos por sessão, com expiração após 30 dias sem novo limite registrado.
+- O DG mantém admissão por identificadores de arquivo verificados, proteção de caminhos ignorados e contra divulgação, verificações históricas e restauração a partir de conteúdo preparado. Um ponto descartado ou expirado não é um ponto consumido com sucesso; cobertura insuficiente exige recusa antes de alterar arquivos ou histórico da conversa.
+- Rebobinar apenas a conversa não espera a varredura de arquivos. A saída completa explícita salva rascunhos e para o serviço ocioso; tarefas ou terminais ativos impedem isso. A bandeja nativa do DG, o atualizador e a identidade de instalação separada são preservados.
+- Integridade de aprovação do Delivery Guard, vinculação à revisão, confiabilidade na primeira tentativa, reconhecimento de avisos e integrações experimentais continuam separados; esta versão não afirma corrigi-los.
+
 ## [0.2.1-win.1] - 2026-12-30
 
 - Atualizado sobre o Microsoft FreeHand 0.2.1 Preview. O Freehand DG mantém seu diretório de dados separado no Windows, menus nativos, feed de atualizações, nove idiomas e os limites existentes do Delivery Guard.

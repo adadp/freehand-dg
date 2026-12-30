@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       upstream_tag:
-        description: "microsoft/FreeHand tag to build (default: pinned v0.2.1)"
-        default: v0.2.1
+        description: "microsoft/FreeHand tag to build (default: pinned v0.2.2)"
+        default: v0.2.2
         required: true
       version:
         description: "App version (empty: the next <upstream>-win.<n>)"
@@ -16,7 +16,7 @@ on:
     inputs:
       upstream_tag:
         type: string
-        default: v0.2.1
+        default: v0.2.2
       version:
         type: string
         default: ""
@@ -50,7 +50,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          tag="${INPUT_TAG:-v0.2.1}"
+          tag="${INPUT_TAG:-v0.2.2}"
           if [ "$tag" = latest ]; then
             tag=$(gh api 'repos/microsoft/FreeHand/releases?per_page=30' --jq '[.[] | select(.draft | not)][0].tag_name')
           fi
@@ -113,7 +113,9 @@ jobs:
           log="$RUNNER_TEMP/logs/patch-apply.log"
           git -c core.autocrlf=false -c advice.detachedHead=false clone --quiet --depth 1 --branch "$UPSTREAM_TAG" \
             https://github.com/microsoft/FreeHand.git "$RUNNER_TEMP/up"
-          if [ "$UPSTREAM_TAG" = v0.2.1 ]; then
+          if [ "$UPSTREAM_TAG" = v0.2.2 ]; then
+            node scripts/source-identity.js commit --src "$RUNNER_TEMP/up" --expect 3650ace04a9d71e786bea5e60e77171f7be65fb5
+          elif [ "$UPSTREAM_TAG" = v0.2.1 ]; then
             node scripts/source-identity.js commit --src "$RUNNER_TEMP/up" --expect 455669e5320e6da19cb6c4835992adac763d4bf7
           elif [ "$UPSTREAM_TAG" = v0.2.0 ]; then
             node scripts/source-identity.js commit --src "$RUNNER_TEMP/up" --expect 51617ce7b2dd50bf6e340a920ecb166b28b30683
@@ -196,6 +198,21 @@ jobs:
         run: node scripts/verify-release.js out $env:VERSION
       - name: Smoke test (silent install, CLI, server, app, uninstall)
         run: ./scripts/Test-Installer.ps1 -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe"
+      - name: Download and verify the published 0.2.1-win.1 Setup
+        if: env.VERSION == '0.2.2-win.1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous-v021-win1"
+          gh release download v0.2.1-win.1 -R "$GITHUB_REPOSITORY" -p "Freehand-DG-Windows-0.2.1-win.1-x64-Setup.exe" -D "$RUNNER_TEMP/previous-v021-win1"
+          cd "$RUNNER_TEMP/previous-v021-win1"
+          echo "33e97af119ba0ed60107efee686ab15884c76078fd10c37c6cf91b30cb20a78f  Freehand-DG-Windows-0.2.1-win.1-x64-Setup.exe" | sha256sum -c -
+      - name: Upgrade test (install 0.2.1-win.1, upgrade with new Setup)
+        if: env.VERSION == '0.2.2-win.1'
+        shell: pwsh
+        run: ./scripts/Test-Upgrade.ps1 -PreviousInstaller "$env:RUNNER_TEMP\previous-v021-win1\Freehand-DG-Windows-0.2.1-win.1-x64-Setup.exe" -Installer "out\Freehand-DG-Windows-$env:VERSION-x64-Setup.exe" -Version $env:VERSION -PreviousVersion 0.2.1-win.1
       - name: Download and verify the published 0.2.0-win.2 Setup
         if: env.VERSION == '0.2.1-win.1'
         env:

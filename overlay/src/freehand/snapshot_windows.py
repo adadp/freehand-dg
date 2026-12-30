@@ -105,7 +105,9 @@ def _scratch(git_dir: Path):
             entry.unlink(missing_ok=True)
         folder.rmdir()
 
-def stage(git: Any, git_dir: Path, project: Path, untracked: list[str], gitlink: Any) -> None:
+def stage(git: Any, git_dir: Path, project: Path, untracked: list[str], gitlink: Any, *,
+          remaining: int, max_file: int, suffixes: tuple[str, ...], check_expired: Any,
+          limit_error: Any, paths: list[str] | None = None) -> tuple[list[str], int]:
     """Resolve and copy the complete admission set before writing any Git objects or index entries."""
     algo = git("rev-parse", "--show-object-format").strip()
     old: dict[str, tuple[str, str]] = {}
@@ -116,11 +118,18 @@ def stage(git: Any, git_dir: Path, project: Path, untracked: list[str], gitlink:
             raise OSError("the snapshot index is unmerged")
         old[path] = mode, oid
     zero = "0" * hashlib.new(algo).digest_size * 2
-    new: dict[str, tuple[str, str]] = {}
+    def selected(name: str) -> bool:
+        return paths is None or any(name == p or name.startswith(p + "/") or p.startswith(name + "/") for p in paths)
+    new = {name: value for name, value in old.items() if not selected(name)}
+    skipped: list[str] = []
+    used = 0
     with _scratch(git_dir) as (scratch, files):
         paths_to_hash = []
         expected = []
         for name in dict.fromkeys([*old, *(p.rstrip("/") for p in untracked)]):
+            if not selected(name):
+                continue
+            check_expired()
             parts = name.split("/")
             if any(p in ("", ".", "..") or "\\" in p or ":" in p or "\ufffd" in p for p in parts):
                 raise OSError("a selected path has no unambiguous Windows name")
@@ -131,20 +140,36 @@ def stage(git: Any, git_dir: Path, project: Path, untracked: list[str], gitlink:
                     oid = gitlink(name)
                     if re.fullmatch("[0-9a-f]{" + str(len(zero)) + "}", oid):
                         new[name] = ("160000", oid)
+                    else:
+                        skipped.append(name + "/")
                 if source is None:
                     continue
                 mode = "100755" if old.get(name, ("", ""))[0] == "100755" else "100644"
                 size = os.fstat(source.fileno()).st_size
+                if size > max_file or name.lower().endswith(suffixes):
+                    skipped.append(name)
+                    continue
                 digest = hashlib.new(algo, f"blob {size}\0".encode("ascii"))
                 target = scratch / str(len(paths_to_hash))
                 with target.open("xb") as copy:
                     files.add(target)
-                    while block := source.read(1024 * 1024):
+                    left = size
+                    while left:
+                        check_expired()
+                        block = source.read(min(left, 1024 * 1024))
+                        if not block:
+                            raise OSError("a verified file changed size during snapshot admission")
                         digest.update(block)
                         copy.write(block)
+                        left -= len(block)
+                    if source.read(1):
+                        raise OSError("a verified file changed size during snapshot admission")
                 oid = digest.hexdigest()
                 new[name] = mode, oid
                 if old.get(name) != (mode, oid):
+                    if size > remaining - used:
+                        raise limit_error("Changes exceed the file snapshot budget. No partial checkpoint was saved.")
+                    used += size
                     paths_to_hash.append(target.as_posix())
                     expected.append(oid)
                 else:
@@ -160,3 +185,4 @@ def stage(git: Any, git_dir: Path, project: Path, untracked: list[str], gitlink:
                        if old.get(path) != (mode, oid))
         if records:
             git("update-index", "-z", "--index-info", data="".join(records).encode("utf-8"))
+    return skipped, used

@@ -14,11 +14,11 @@
   Needs Git for Windows, Node.js 22.12+ and uv (-InstallMissing installs them with winget).
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.1 -InstallMissing
+  powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.2 -InstallMissing
 #>
 [CmdletBinding()]
 param(
-  [string] $Ref = "v0.2.1",
+  [string] $Ref = "v0.2.2",
   # The app version: <upstream>-win.<n> for releases. Local builds default to <upstream>-win.0, which every release
   # of the same upstream version updates.
   [string] $Version = "",
@@ -124,7 +124,7 @@ try {
     node $identity @idArgs
   } $patchLog
 
-  # The in-app manual (Help -> Freehand DG Manual): the viewer's libraries and all thirteen manuals live in this repository, not
+  # The in-app manual (Help -> Freehand DG Manual): the viewer's libraries and all eighteen manuals live in this repository, not
   # in the patch, so the patch stays small. They are checked against vendor\manual\SHA256SUMS and copied into the app.
   Step "Adding the manual viewer's libraries and the manual"
   $manualDir = Join-Path $src "desktop\windows\manual"
@@ -137,9 +137,9 @@ try {
     Copy-Item $file $vendorDir -Force
   }
   Copy-Item (Join-Path $repoRoot "vendor\manual\LICENSES.txt") $vendorDir -Force
-  Run "Stage thirteen manuals" { node (Join-Path $repoRoot "scripts\stage-manuals.js") (Join-Path $repoRoot "docs") $manualDir } (Join-Path $Logs "manuals.log")
+  Run "Stage eighteen manuals" { node (Join-Path $repoRoot "scripts\stage-manuals.js") (Join-Path $repoRoot "docs") $manualDir } (Join-Path $Logs "manuals.log")
 
-  # What's new (desktop\windows\whatsnew.js): the notes of every release, in all thirteen languages, live in this repository
+  # What's new (desktop\windows\whatsnew.js): the notes of every release, in all eighteen languages, live in this repository
   # (whatsnew\releases.json) and are checked against CHANGELOG.md, then copied into the app like the manual
   Step "Adding the What's new notes"
   Run "check-whatsnew" { node (Join-Path $repoRoot "scripts\check-whatsnew.js") $Version --all-locales } (Join-Path $Logs "whatsnew.log")
@@ -172,8 +172,8 @@ try {
     # the skill archive test reads the port repository's own fixture (it is not part of the upstream tree)
     $env:FREEHAND_TEST_SKILL_ZIP = Join-Path $repoRoot "tests\fixtures\android-kotlin-skill.zip"
     if (-not (Test-Path -LiteralPath $env:FREEHAND_TEST_SKILL_ZIP)) { throw "Missing test fixture: $env:FREEHAND_TEST_SKILL_ZIP" }
-    Run "Windows port tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_windows_port.py tests/test_windows_no_console.py tests/test_windows_extras.py tests/test_windows_acp.py tests/test_workbench_open_folder_windows.py tests/test_session_discovery_windows_port.py tests/test_winpty.py tests/test_win_dg_home.py tests/test_connections.py tests/test_updates.py::test_frozen_windows_never_checks_or_prompts_for_upstream_pypi } (Join-Path $Logs "tests-required.log")
-    Run "Ignored-file safety and Windows snapshot admission" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_snapshot_ignored_safety.py tests/test_snapshot_app_state.py tests/test_snapshots.py } (Join-Path $Logs "tests-snapshot-safety.log")
+    Run "Windows port tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_windows_port.py tests/test_windows_no_console.py tests/test_tui.py::test_open_url_windows_uses_native_shell_without_console tests/test_windows_extras.py tests/test_windows_acp.py tests/test_workbench_open_folder_windows.py tests/test_session_discovery_windows_port.py tests/test_winpty.py tests/test_win_dg_home.py tests/test_connections.py tests/test_updates.py::test_frozen_windows_never_checks_or_prompts_for_upstream_pypi } (Join-Path $Logs "tests-required.log")
+    Run "Ignored-file safety and Windows snapshot admission" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_snapshot_ignored_safety.py tests/test_snapshot_app_state.py tests/test_snapshots.py tests/test_web_locales.py } (Join-Path $Logs "tests-snapshot-safety.log")
     # A successful pytest exit is not sufficient when a required case is absent or skipped.
     $rewindReport = Join-Path $Logs ("tests-rewind-safety-" + [guid]::NewGuid().ToString("N") + ".xml")
     if (Test-Path -LiteralPath $rewindReport) { throw "Unexpected existing rewind report: $rewindReport" }
@@ -215,7 +215,7 @@ try {
     Run "Delivery Guard offline tests" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_delivery_guard.py tests/test_delivery_guard_evidence.py tests/test_dg_chatgpt_signin.py tests/test_win_dg_review_port.py } (Join-Path $Logs "tests-delivery-guard.log")
     Run "Delivery Guard composer and connection alias browser regressions" { uv run --no-sync pytest -q -rs -p no:cacheprovider --suite=browser --require-browser tests/test_dg_composer_windows.py tests/test_web_model_picker_groups.py::test_dg_default_alias_does_not_hide_a_connection_from_another_session tests/test_delivery_guard_plan.py::test_direct_work_stops_when_candidate_scope_is_unavailable tests/test_ws3_appearance.py::test_welcome_artwork_english_hebrew_all_themes tests/test_locale_foundation_windows.py tests/test_locale_pilot_windows.py } (Join-Path $Logs "tests-port-browser.log")
     Run "ACP tests (upstream's, on Windows)" { uv run --no-sync pytest -q -rs -p no:cacheprovider tests/test_acp.py tests/test_acp_mcp.py } (Join-Path $Logs "tests-acp.log")
-    Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/web_locale_registry.js tests/web_locale_pilot.js tests/web_undo_persistence_locale.js tests/desktop_locale_catalogs_windows.js tests/desktop_locale_documents_windows.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js tests/desktop_contextmenu_windows.js tests/desktop_shortcuts_windows.js tests/desktop_installer_branding_windows.js tests/desktop_attribution_windows.js tests/desktop_git_prerequisite_windows.js tests/desktop_profile_windows.js } (Join-Path $Logs "tests-required.log")
+    Run "Updater tests" { node --test tests/desktop_updates_windows.js tests/desktop_updates.js tests/desktop_release_updates.js tests/desktop_about_windows.js tests/desktop_tray_windows.js tests/desktop_manual_windows.js tests/desktop_language_windows.js tests/web_hebrew.js tests/web_hebrew_complete.js tests/web_locale_registry.js tests/web_locale_pilot.js tests/web_undo_persistence_locale.js tests/web_v022_catalogs.js tests/desktop_v022_quit_windows.js tests/desktop_locale_catalogs_windows.js tests/desktop_locale_documents_windows.js tests/desktop_themes_windows.js tests/desktop_update_window_windows.js tests/desktop_startup_windows.js tests/desktop_whatsnew_windows.js tests/desktop_contextmenu_windows.js tests/desktop_shortcuts_windows.js tests/desktop_installer_branding_windows.js tests/desktop_attribution_windows.js tests/desktop_git_prerequisite_windows.js tests/desktop_profile_windows.js } (Join-Path $Logs "tests-required.log")
     if ($FullSuite) {
       Step "Upstream's whole suite (information only)"
       $ErrorActionPreference = "Continue"

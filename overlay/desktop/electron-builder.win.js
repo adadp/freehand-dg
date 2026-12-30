@@ -36,7 +36,7 @@ module.exports = {
   // Keep the executable copyright text as it was (it followed upstream's author) instead of deriving it from author above.
   copyright: "Copyright © 2026 Microsoft Corporation",
   files: [...base.files.filter((name) => name !== "build/icon-mac.png"), "build/freehand-dg.png",
-    "build/freehand-dg-tray.png", "windows/about.js", "windows/tray.js", "windows/language.js", "windows/locales.js", "windows/locale-pilot.js", "windows/manual.js",
+    "build/freehand-dg-tray.png", "windows/about.js", "windows/tray.js", "windows/language.js", "windows/locales.js", "windows/locale-pilot.js", "windows/locale-v022.js", "windows/manual.js",
     "windows/manual/**/*", "windows/themes.js", "windows/about/**/*", "windows/shared/**/*",
     "windows/updater.js", "windows/updatewindow.js", "windows/update/**/*",
     "windows/startup.js", "windows/profile.js", "windows/contextmenu.js", "windows/whatsnew.js", "windows/whatsnew/**/*"],
