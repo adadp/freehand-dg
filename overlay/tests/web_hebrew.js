@@ -49,11 +49,11 @@ function load(withHebrew = true) {
       removeAttribute: (k) => { delete el.attrs[k]; } };
     attributed.push(el); return el;
   };
-  const root = { querySelectorAll: () => attributed };
+  const root = { isConnected: true, querySelectorAll: () => attributed };
   const documentElement = { lang: "en" };
   const document = { body: {}, documentElement, querySelectorAll: () => [root],
     createTreeWalker: () => { let i = -1; return { get currentNode() { return nodes[i]; }, nextNode: () => ++i < nodes.length }; } };
-  const ctx = { document, MutationObserver: class { observe() {} }, NodeFilter: { SHOW_TEXT: 4 },
+  const ctx = { document, MutationObserver: class { observe() {} takeRecords() { return []; } }, NodeFilter: { SHOW_TEXT: 4 },
     requestAnimationFrame: (f) => f(), console };
   ctx.window = ctx;
   vm.createContext(ctx);

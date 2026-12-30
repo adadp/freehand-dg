@@ -1,0 +1,638 @@
+{
+  "version": 1,
+  "existing_separate_build_gate_cases": [
+    "tests.test_rewind_preview::test_file_comparison_refusal_keeps_conversation_and_checkpoint[code]",
+    "tests.test_rewind_preview::test_file_comparison_refusal_keeps_conversation_and_checkpoint[both]",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_not_added_to_default_changes_or_removed[undo-changed]",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_not_added_to_default_changes_or_removed[undo-branch-switch]",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_not_added_to_default_changes_or_removed[undo-unchanged]",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_not_added_to_default_changes_or_removed[rewind-changed]",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_not_added_to_default_changes_or_removed[rewind-branch-switch]",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_not_added_to_default_changes_or_removed[rewind-unchanged]",
+    "tests.test_snapshot_ignored_safety::test_legacy_checkpoint_without_inventory_no_destructive_ambiguous_addition[undo]",
+    "tests.test_snapshot_ignored_safety::test_legacy_checkpoint_without_inventory_no_destructive_ambiguous_addition[rewind]",
+    "tests.test_snapshot_ignored_safety::test_legacy_checkpoint_without_inventory_no_destructive_ambiguous_addition[selected]",
+    "tests.test_snapshot_ignored_safety::test_legacy_without_turn_end_refuses_user_facing_restore",
+    "tests.test_snapshot_ignored_safety::test_ignored_case_spelling_change_is_still_protected",
+    "tests.test_snapshot_ignored_safety::test_legacy_ambiguous_descendant_cannot_leak_via_allowed_parent_pathspec",
+    "tests.test_snapshot_ignored_safety::test_ignored_path_remains_private_when_rules_change_during_capture",
+    "tests.test_snapshot_ignored_safety::test_both_ignored_inventory_boundaries_survive_a_rule_swap",
+    "tests.test_snapshot_ignored_safety::test_after_undo_restored_ignore_rules_protect_cached_path_in_next_turn",
+    "tests.test_snapshot_ignored_safety::test_nested_app_data_never_appears_in_ignored_metadata",
+    "tests.test_snapshot_app_state::test_stable_snapshots_and_normal_undo[sibling]",
+    "tests.test_snapshot_app_state::test_stable_snapshots_and_normal_undo[nested]",
+    "tests.test_snapshot_app_state::test_stable_snapshots_and_normal_undo[managed]",
+    "tests.test_snapshot_app_state::test_equal_root_disables_snapshots_and_restore",
+    "tests.test_snapshots::test_ignores_case_matches_the_file_system",
+    "tests.test_snapshots::test_undo_keeps_a_file_renamed_only_in_case_where_the_work_tree_ignores_case",
+    "tests.test_snapshots::test_undo_restores_modified_deleted_and_removes_added_files",
+    "tests.test_snapshots::test_a_diff_names_a_file_with_chinese_in_its_name_as_it_is",
+    "tests.test_snapshots::test_snapshots_never_touch_the_projects_own_repository",
+    "tests.test_snapshots::test_two_undos_go_back_two_turns",
+    "tests.test_snapshots::test_undo_is_off_in_the_home_directory",
+    "tests.test_snapshots::test_undo_command_in_the_repl_restores_files_and_tells_the_model",
+    "tests.test_snapshots::test_undo_in_the_repl_asks_before_overwriting_an_edit_and_the_next_undo_puts_it_back",
+    "tests.test_snapshots::test_large_files_and_what_can_be_made_again_are_left_out_and_stay_out",
+    "tests.test_snapshots::test_a_nested_repository_with_no_commit_yet_is_left_out_and_undo_stays_on",
+    "tests.test_snapshots::test_the_first_model_call_does_not_wait_for_the_snapshot_but_commands_do",
+    "tests.test_snapshots::test_sessions_in_one_folder_share_one_store_and_a_repository_lends_its_objects",
+    "tests.test_snapshots::test_a_session_from_before_the_shared_store_keeps_its_own",
+    "tests.test_snapshots::test_a_checkpoint_dropped_by_undo_cannot_be_restored",
+    "tests.test_snapshots::test_rewind_takes_back_only_the_turns_lines_and_keeps_edits_made_between_them",
+    "tests.test_snapshots::test_rewind_keeps_edits_to_other_files_when_the_turn_touched_a_name_git_reads_as_a_glob",
+    "tests.test_snapshots::test_the_same_lines_changed_between_turns_stop_the_rewind_until_forced_and_can_be_put_back",
+    "tests.test_snapshots::test_an_interrupted_index_write_keeps_the_previous_checkpoints[write]",
+    "tests.test_snapshots::test_an_interrupted_index_write_keeps_the_previous_checkpoints[replace]",
+    "tests.test_snapshots::test_a_briefly_busy_windows_index_can_be_replaced_without_losing_checkpoints",
+    "tests.test_snapshots::test_the_index_is_changed_while_the_snapshot_lock_is_held",
+    "tests.test_snapshots::test_undo_keeps_a_later_edit_elsewhere_in_the_file",
+    "tests.test_snapshots::test_files_whose_lines_cannot_be_merged_are_conflicts",
+    "tests.test_snapshots::test_a_file_the_person_already_put_back_is_left_alone",
+    "tests.test_snapshots::test_undo_preserves_line_endings_with_git_for_windows_defaults[\\n-False]",
+    "tests.test_snapshots::test_undo_preserves_line_endings_with_git_for_windows_defaults[\\r\\n-True]",
+    "tests.test_snapshots::test_windows_roots_disable_undo",
+    "tests.test_snapshots::test_checkout_batches_are_planned_before_removing_files",
+    "tests.test_snapshots::test_diff_counts_edits_without_hiding_line_endings_only_changes",
+    "tests.test_snapshots::test_slow_checkpoint_does_not_hold_bash_or_publish_after_timeout[False]",
+    "tests.test_snapshots::test_slow_checkpoint_does_not_hold_bash_or_publish_after_timeout[True]",
+    "tests.test_snapshots::test_checkpoint_wait_budget_starts_at_first_command_and_is_not_renewed",
+    "tests.test_snapshots::test_warm_index_is_shared_but_only_send_decides_what_undo_restores",
+    "tests.test_snapshots::test_warmup_requires_trust_and_skips_folders_containing_private_state",
+    "tests.test_snapshots::test_new_terminal_session_warms_before_the_first_message",
+    "tests.test_snapshots::test_a_first_command_waits_longer_for_the_snapshot_on_windows[True-10.0]",
+    "tests.test_snapshots::test_a_first_command_waits_longer_for_the_snapshot_on_windows[False-2.0]",
+    "tests.test_snapshots::test_late_warmup_does_not_publish_or_rewind_a_timed_out_turn",
+    "tests.test_snapshots::test_damaged_warm_index_falls_back_to_a_normal_checkpoint",
+    "tests.test_snapshots::test_warm_checkpoint_refreshes_new_and_edited_files_in_one_scan",
+    "tests.test_snapshots::test_undo_does_not_delete_what_now_sits_where_a_deleted_file_was[foo/notes.txt-]",
+    "tests.test_snapshots::test_undo_does_not_delete_what_now_sits_where_a_deleted_file_was[foo/build.log-*.log\\n]",
+    "tests.test_snapshots::test_undo_does_not_delete_what_now_sits_where_a_deleted_file_was[foo-foo\\n]",
+    "tests.test_snapshots::test_undo_in_the_repl_does_not_offer_to_overwrite_a_folder_where_a_deleted_file_was",
+    "tests.test_snapshots::test_undo_of_a_file_turned_into_a_folder_is_not_a_conflict",
+    "tests.test_snapshots::test_undo_does_not_delete_an_empty_folder_where_a_deleted_file_was",
+    "tests.test_snapshots::test_undo_keeps_files_that_were_ignored_when_the_turn_started[*.log\\n]",
+    "tests.test_snapshots::test_undo_keeps_files_that_were_ignored_when_the_turn_started[None]",
+    "tests.test_snapshots::test_going_back_several_turns_restores_a_formerly_ignored_file_as_far_as_it_is_known",
+    "tests.test_snapshots::test_undo_without_a_recorded_turn_end_and_a_single_file_revert_keep_formerly_ignored_files",
+    "tests.test_snapshots::test_undo_still_removes_new_files_beside_ignored_ones",
+    "tests.test_snapshots::test_undo_keeps_the_files_of_a_repository_without_a_commit_whose_git_folder_was_removed",
+    "tests.test_snapshots::test_warm_live_and_unchanged_capture_use_verified_bytes"
+  ],
+  "groups": {
+    "core": {
+      "tests.test_workbench::test_safe_undo_preserves_other_files_and_refuses_same_file_edit": {
+        "node": "tests/test_workbench.py::test_safe_undo_preserves_other_files_and_refuses_same_file_edit"
+      },
+      "tests.test_workbench::test_safe_undo_refuses_ambiguous_overlapping_turns": {
+        "node": "tests/test_workbench.py::test_safe_undo_refuses_ambiguous_overlapping_turns"
+      },
+      "tests.test_workbench::test_legacy_or_unfinished_undo_is_not_assumed_to_be_this_sessions_work": {
+        "node": "tests/test_workbench.py::test_legacy_or_unfinished_undo_is_not_assumed_to_be_this_sessions_work"
+      },
+      "tests.test_gitflow::test_one_file_is_put_back_and_the_rest_stay": {
+        "node": "tests/test_gitflow.py::test_one_file_is_put_back_and_the_rest_stay"
+      },
+      "tests.test_gitflow::test_file_revert_refuses_a_directory_before_touching_any_selected_file": {
+        "node": "tests/test_gitflow.py::test_file_revert_refuses_a_directory_before_touching_any_selected_file"
+      },
+      "tests.test_gitflow::test_file_revert_recovery_is_bound_to_the_selection_and_preserves_new_edits": {
+        "node": "tests/test_gitflow.py::test_file_revert_recovery_is_bound_to_the_selection_and_preserves_new_edits"
+      },
+      "tests.test_gitflow::test_file_revert_refuses_a_stale_confirmation": {
+        "node": "tests/test_gitflow.py::test_file_revert_refuses_a_stale_confirmation"
+      },
+      "tests.test_gitflow::test_file_recovery_never_replaces_a_new_directory": {
+        "node": "tests/test_gitflow.py::test_file_recovery_never_replaces_a_new_directory"
+      },
+      "tests.test_local_action_boundaries::test_undo_refuses_when_a_folder_became_a_link_out_of_the_work_tree[undo]": {
+        "node": "tests/test_local_action_boundaries.py::test_undo_refuses_when_a_folder_became_a_link_out_of_the_work_tree[undo]"
+      },
+      "tests.test_local_action_boundaries::test_undo_refuses_when_a_folder_became_a_link_out_of_the_work_tree[rewind]": {
+        "node": "tests/test_local_action_boundaries.py::test_undo_refuses_when_a_folder_became_a_link_out_of_the_work_tree[rewind]"
+      },
+      "tests.test_local_action_boundaries::test_restore_writes_a_file_in_place_of_a_link_never_through_it": {
+        "node": "tests/test_local_action_boundaries.py::test_restore_writes_a_file_in_place_of_a_link_never_through_it"
+      },
+      "tests.test_local_action_boundaries::test_undo_and_rewind_still_restore_ordinary_files": {
+        "node": "tests/test_local_action_boundaries.py::test_undo_and_rewind_still_restore_ordinary_files"
+      },
+      "tests.test_local_action_boundaries::test_junctions_behave_like_directory_links_during_undo_and_cleanup": {
+        "node": "tests/test_local_action_boundaries.py::test_junctions_behave_like_directory_links_during_undo_and_cleanup"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[read-False-undo]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[read-False-undo]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[read-False-both]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[read-False-both]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[read-True-undo]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[read-True-undo]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[read-True-both]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[read-True-both]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[text-False-undo]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[text-False-undo]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[text-False-both]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[text-False-both]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[text-True-undo]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[text-True-undo]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_healthy_abc[text-True-both]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_healthy_abc[text-True-both]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[missing]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[missing]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[mismatch]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[mismatch]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[duplicate]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[duplicate]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[discarded]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[discarded]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[unfinished]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[unfinished]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[conversation]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[conversation]"
+      },
+      "tests.test_r3_healthy_consumption::test_exact_proof_failure_never_falls_back[missing-start]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_exact_proof_failure_never_falls_back[missing-start]"
+      },
+      "tests.test_r3_healthy_consumption::test_restore_publication_faults[before-intent]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_restore_publication_faults[before-intent]"
+      },
+      "tests.test_r3_healthy_consumption::test_restore_publication_faults[index-before]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_restore_publication_faults[index-before]"
+      },
+      "tests.test_r3_healthy_consumption::test_restore_publication_faults[index-after]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_restore_publication_faults[index-after]"
+      },
+      "tests.test_r3_healthy_consumption::test_restore_publication_faults[transcript]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_restore_publication_faults[transcript]"
+      },
+      "tests.test_r3_healthy_consumption::test_restore_publication_faults[final-state]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_restore_publication_faults[final-state]"
+      },
+      "tests.test_r3_healthy_consumption::test_b4_later_scratch_write_failure": {
+        "node": "tests/test_r3_healthy_consumption.py::test_b4_later_scratch_write_failure"
+      },
+      "tests.test_r3_healthy_consumption::test_actual_retry_consumes_exact_read_only_checkpoint[False]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_actual_retry_consumes_exact_read_only_checkpoint[False]"
+      },
+      "tests.test_r3_healthy_consumption::test_actual_retry_consumes_exact_read_only_checkpoint[True]": {
+        "node": "tests/test_r3_healthy_consumption.py::test_actual_retry_consumes_exact_read_only_checkpoint[True]"
+      },
+      "tests.test_r3_healthy_consumption::test_terminal_real_read_only_then_combined_and_undo": {
+        "node": "tests/test_r3_healthy_consumption.py::test_terminal_real_read_only_then_combined_and_undo"
+      },
+      "tests.test_r3_rewind_coverage::test_real_timeout_recovery_rewind_and_consecutive_undo[False-False]": {
+        "node": "tests/test_r3_rewind_coverage.py::test_real_timeout_recovery_rewind_and_consecutive_undo[False-False]"
+      },
+      "tests.test_r3_rewind_coverage::test_real_timeout_recovery_rewind_and_consecutive_undo[True-False]": {
+        "node": "tests/test_r3_rewind_coverage.py::test_real_timeout_recovery_rewind_and_consecutive_undo[True-False]"
+      },
+      "tests.test_r3_rewind_coverage::test_real_timeout_recovery_rewind_and_consecutive_undo[False-True]": {
+        "node": "tests/test_r3_rewind_coverage.py::test_real_timeout_recovery_rewind_and_consecutive_undo[False-True]"
+      },
+      "tests.test_r3_rewind_coverage::test_real_timeout_recovery_rewind_and_consecutive_undo[True-True]": {
+        "node": "tests/test_r3_rewind_coverage.py::test_real_timeout_recovery_rewind_and_consecutive_undo[True-True]"
+      },
+      "tests.test_r3_rewind_coverage::test_healthy_previously_undone_later_turn_is_not_a_gap": {
+        "node": "tests/test_r3_rewind_coverage.py::test_healthy_previously_undone_later_turn_is_not_a_gap"
+      },
+      "tests.test_r3_rewind_coverage::test_empty_diff_eligible_or_refused_without_silent_downgrade[True]": {
+        "node": "tests/test_r3_rewind_coverage.py::test_empty_diff_eligible_or_refused_without_silent_downgrade[True]"
+      },
+      "tests.test_r3_rewind_coverage::test_empty_diff_eligible_or_refused_without_silent_downgrade[False]": {
+        "node": "tests/test_r3_rewind_coverage.py::test_empty_diff_eligible_or_refused_without_silent_downgrade[False]"
+      },
+      "tests.test_r3_rewind_coverage::test_terminal_rewind_options_and_undo_refuse_intervening_gap": {
+        "node": "tests/test_r3_rewind_coverage.py::test_terminal_rewind_options_and_undo_refuse_intervening_gap"
+      },
+      "tests.test_r3_rewind_coverage::test_legacy_healthy_consumed_turn_with_removed_message_row": {
+        "node": "tests/test_r3_rewind_coverage.py::test_legacy_healthy_consumed_turn_with_removed_message_row"
+      },
+      "tests.test_rewind_preview::test_preview_lists_owned_files_and_counts_without_changing_anything": {
+        "node": "tests/test_rewind_preview.py::test_preview_lists_owned_files_and_counts_without_changing_anything"
+      },
+      "tests.test_rewind_preview::test_preview_uses_the_selected_message_not_just_the_latest_turn": {
+        "node": "tests/test_rewind_preview.py::test_preview_uses_the_selected_message_not_just_the_latest_turn"
+      },
+      "tests.test_rewind_preview::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\u2028]": {
+        "node": "tests/test_rewind_preview.py::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\u2028]"
+      },
+      "tests.test_rewind_preview::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\u2029]": {
+        "node": "tests/test_rewind_preview.py::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\u2029]"
+      },
+      "tests.test_rewind_preview::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\x85]": {
+        "node": "tests/test_rewind_preview.py::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\x85]"
+      },
+      "tests.test_rewind_preview::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\n]": {
+        "node": "tests/test_rewind_preview.py::test_rewind_matches_preview_when_a_message_contains_a_line_separator[\\n]"
+      },
+      "tests.test_rewind_preview::test_preview_conflict_still_allows_conversation_only": {
+        "node": "tests/test_rewind_preview.py::test_preview_conflict_still_allows_conversation_only"
+      },
+      "tests.test_rewind_preview::test_a_conflict_stops_the_rewind_until_forced_and_the_change_can_be_put_back": {
+        "node": "tests/test_rewind_preview.py::test_a_conflict_stops_the_rewind_until_forced_and_the_change_can_be_put_back"
+      },
+      "tests.test_rewind_preview::test_preview_reports_missing_unfinished_and_busy_checkpoints": {
+        "node": "tests/test_rewind_preview.py::test_preview_reports_missing_unfinished_and_busy_checkpoints"
+      },
+      "tests.test_rewind_preview::test_a_checkpoint_dropped_by_undo_is_not_offered_for_rewind": {
+        "node": "tests/test_rewind_preview.py::test_a_checkpoint_dropped_by_undo_is_not_offered_for_rewind"
+      },
+      "tests.test_server::test_what_a_turn_changed_is_shown_undone_and_rewound": {
+        "node": "tests/test_server.py::test_what_a_turn_changed_is_shown_undone_and_rewound"
+      },
+      "tests.test_server::test_stopped_receipt_is_already_idle_and_can_rewind": {
+        "node": "tests/test_server.py::test_stopped_receipt_is_already_idle_and_can_rewind"
+      },
+      "tests.test_server::test_rewind_explains_other_busy_conversation_but_allows_conversation_only": {
+        "node": "tests/test_server.py::test_rewind_explains_other_busy_conversation_but_allows_conversation_only"
+      },
+      "tests.test_interactive::test_esc_esc_rewinds_the_conversation_and_the_files_to_before_a_message": {
+        "node": "tests/test_interactive.py::test_esc_esc_rewinds_the_conversation_and_the_files_to_before_a_message"
+      },
+      "tests.test_r3_restore_content::test_nonraw_legacy_checkout_filters[healthy]": {
+        "node": "tests/test_r3_restore_content.py::test_nonraw_legacy_checkout_filters[healthy]"
+      },
+      "tests.test_r3_restore_content::test_nonraw_legacy_checkout_filters[missing]": {
+        "node": "tests/test_r3_restore_content.py::test_nonraw_legacy_checkout_filters[missing]"
+      },
+      "tests.test_r3_restore_content::test_nonraw_legacy_checkout_filters[loss-after-preparation]": {
+        "node": "tests/test_r3_restore_content.py::test_nonraw_legacy_checkout_filters[loss-after-preparation]"
+      },
+      "tests.test_r3_restore_content::test_legacy_checkout_form_preserves_actual_ownership[independent-edit]": {
+        "node": "tests/test_r3_restore_content.py::test_legacy_checkout_form_preserves_actual_ownership[independent-edit]"
+      },
+      "tests.test_r3_restore_content::test_legacy_checkout_form_preserves_actual_ownership[overlapping-edit]": {
+        "node": "tests/test_r3_restore_content.py::test_legacy_checkout_form_preserves_actual_ownership[overlapping-edit]"
+      },
+      "tests.test_r3_restore_content::test_legacy_checkout_form_preserves_actual_ownership[forced-overlap]": {
+        "node": "tests/test_r3_restore_content.py::test_legacy_checkout_form_preserves_actual_ownership[forced-overlap]"
+      },
+      "tests.test_r3_restore_content::test_raw_eol_only_edit_remains_a_real_byte_change": {
+        "node": "tests/test_r3_restore_content.py::test_raw_eol_only_edit_remains_a_real_byte_change"
+      },
+      "tests.test_r3_restore_content::test_actual_multifile_undo_borrowed_object[healthy]": {
+        "node": "tests/test_r3_restore_content.py::test_actual_multifile_undo_borrowed_object[healthy]"
+      },
+      "tests.test_r3_restore_content::test_actual_multifile_undo_borrowed_object[missing]": {
+        "node": "tests/test_r3_restore_content.py::test_actual_multifile_undo_borrowed_object[missing]"
+      },
+      "tests.test_r3_restore_content::test_actual_multifile_undo_borrowed_object[loss-after-preparation]": {
+        "node": "tests/test_r3_restore_content.py::test_actual_multifile_undo_borrowed_object[loss-after-preparation]"
+      },
+      "tests.test_r3_restore_content::test_missing_before_every_mutation[rewind-code-False]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_before_every_mutation[rewind-code-False]"
+      },
+      "tests.test_r3_restore_content::test_missing_before_every_mutation[rewind-code-True]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_before_every_mutation[rewind-code-True]"
+      },
+      "tests.test_r3_restore_content::test_missing_before_every_mutation[rewind-both-False]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_before_every_mutation[rewind-both-False]"
+      },
+      "tests.test_r3_restore_content::test_missing_before_every_mutation[rewind-both-True]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_before_every_mutation[rewind-both-True]"
+      },
+      "tests.test_r3_restore_content::test_missing_before_every_mutation[revert-files-False]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_before_every_mutation[revert-files-False]"
+      },
+      "tests.test_r3_restore_content::test_missing_before_every_mutation[undo-single-False]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_before_every_mutation[undo-single-False]"
+      },
+      "tests.test_r3_restore_content::test_preparation_faults_refuse_before_any_mutation[corrupt]": {
+        "node": "tests/test_r3_restore_content.py::test_preparation_faults_refuse_before_any_mutation[corrupt]"
+      },
+      "tests.test_r3_restore_content::test_preparation_faults_refuse_before_any_mutation[unreadable]": {
+        "node": "tests/test_r3_restore_content.py::test_preparation_faults_refuse_before_any_mutation[unreadable]"
+      },
+      "tests.test_r3_restore_content::test_preparation_faults_refuse_before_any_mutation[insufficient-space]": {
+        "node": "tests/test_r3_restore_content.py::test_preparation_faults_refuse_before_any_mutation[insufficient-space]"
+      },
+      "tests.test_r3_restore_content::test_missing_saved_commit_or_tree_refuses[commit]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_saved_commit_or_tree_refuses[commit]"
+      },
+      "tests.test_r3_restore_content::test_missing_saved_commit_or_tree_refuses[tree]": {
+        "node": "tests/test_r3_restore_content.py::test_missing_saved_commit_or_tree_refuses[tree]"
+      },
+      "tests.test_r3_restore_content::test_historical_multisource_rewind[False]": {
+        "node": "tests/test_r3_restore_content.py::test_historical_multisource_rewind[False]"
+      },
+      "tests.test_r3_restore_content::test_historical_multisource_rewind[True]": {
+        "node": "tests/test_r3_restore_content.py::test_historical_multisource_rewind[True]"
+      },
+      "tests.test_r3_restore_content::test_large_already_tracked_raw_payload_not_artificially_limited": {
+        "node": "tests/test_r3_restore_content.py::test_large_already_tracked_raw_payload_not_artificially_limited"
+      },
+      "tests.test_r3_restore_content::test_verified_merge_input_and_fatal_error_is_not_forceable[healthy]": {
+        "node": "tests/test_r3_restore_content.py::test_verified_merge_input_and_fatal_error_is_not_forceable[healthy]"
+      },
+      "tests.test_r3_restore_content::test_verified_merge_input_and_fatal_error_is_not_forceable[missing-merge-input]": {
+        "node": "tests/test_r3_restore_content.py::test_verified_merge_input_and_fatal_error_is_not_forceable[missing-merge-input]"
+      },
+      "tests.test_r3_restore_content::test_verified_merge_input_and_fatal_error_is_not_forceable[fatal-merge]": {
+        "node": "tests/test_r3_restore_content.py::test_verified_merge_input_and_fatal_error_is_not_forceable[fatal-merge]"
+      },
+      "tests.test_r3_restore_content::test_saved_recovery_token_not_consumed_when_content_missing[selected]": {
+        "node": "tests/test_r3_restore_content.py::test_saved_recovery_token_not_consumed_when_content_missing[selected]"
+      },
+      "tests.test_r3_restore_content::test_saved_recovery_token_not_consumed_when_content_missing[forced]": {
+        "node": "tests/test_r3_restore_content.py::test_saved_recovery_token_not_consumed_when_content_missing[forced]"
+      },
+      "tests.test_snapshot_repositories::test_undo_checks_the_whole_plan_before_touching_any_files[advanced-False]": {
+        "node": "tests/test_snapshot_repositories.py::test_undo_checks_the_whole_plan_before_touching_any_files[advanced-False]"
+      },
+      "tests.test_snapshot_repositories::test_undo_checks_the_whole_plan_before_touching_any_files[advanced-True]": {
+        "node": "tests/test_snapshot_repositories.py::test_undo_checks_the_whole_plan_before_touching_any_files[advanced-True]"
+      },
+      "tests.test_snapshot_repositories::test_undo_checks_the_whole_plan_before_touching_any_files[added-False]": {
+        "node": "tests/test_snapshot_repositories.py::test_undo_checks_the_whole_plan_before_touching_any_files[added-False]"
+      },
+      "tests.test_snapshot_repositories::test_undo_checks_the_whole_plan_before_touching_any_files[added-True]": {
+        "node": "tests/test_snapshot_repositories.py::test_undo_checks_the_whole_plan_before_touching_any_files[added-True]"
+      },
+      "tests.test_snapshot_repositories::test_every_restore_entry_point_protects_the_repository[restore]": {
+        "node": "tests/test_snapshot_repositories.py::test_every_restore_entry_point_protects_the_repository[restore]"
+      },
+      "tests.test_snapshot_repositories::test_every_restore_entry_point_protects_the_repository[restore_paths]": {
+        "node": "tests/test_snapshot_repositories.py::test_every_restore_entry_point_protects_the_repository[restore_paths]"
+      },
+      "tests.test_snapshot_repositories::test_every_restore_entry_point_protects_the_repository[restore_to]": {
+        "node": "tests/test_snapshot_repositories.py::test_every_restore_entry_point_protects_the_repository[restore_to]"
+      },
+      "tests.test_snapshot_repositories::test_every_restore_entry_point_protects_the_repository[preview_restore_to]": {
+        "node": "tests/test_snapshot_repositories.py::test_every_restore_entry_point_protects_the_repository[preview_restore_to]"
+      },
+      "tests.test_snapshot_repositories::test_ordinary_file_restore_does_not_block_an_unaffected_repository[False]": {
+        "node": "tests/test_snapshot_repositories.py::test_ordinary_file_restore_does_not_block_an_unaffected_repository[False]"
+      },
+      "tests.test_snapshot_repositories::test_ordinary_file_restore_does_not_block_an_unaffected_repository[True]": {
+        "node": "tests/test_snapshot_repositories.py::test_ordinary_file_restore_does_not_block_an_unaffected_repository[True]"
+      },
+      "tests.test_snapshot_repositories::test_git_files_and_linked_worktrees_are_also_protected[gitfile]": {
+        "node": "tests/test_snapshot_repositories.py::test_git_files_and_linked_worktrees_are_also_protected[gitfile]"
+      },
+      "tests.test_snapshot_repositories::test_git_files_and_linked_worktrees_are_also_protected[worktree]": {
+        "node": "tests/test_snapshot_repositories.py::test_git_files_and_linked_worktrees_are_also_protected[worktree]"
+      },
+      "tests.test_snapshot_repositories::test_git_files_and_linked_worktrees_are_also_protected[submodule]": {
+        "node": "tests/test_snapshot_repositories.py::test_git_files_and_linked_worktrees_are_also_protected[submodule]"
+      },
+      "tests.test_snapshot_repositories::test_restoring_a_file_does_not_delete_a_directory_containing_a_repository": {
+        "node": "tests/test_snapshot_repositories.py::test_restoring_a_file_does_not_delete_a_directory_containing_a_repository"
+      },
+      "tests.test_snapshot_repositories::test_restoring_old_child_paths_does_not_write_into_a_new_repository": {
+        "node": "tests/test_snapshot_repositories.py::test_restoring_old_child_paths_does_not_write_into_a_new_repository"
+      },
+      "tests.test_snapshot_repositories::test_an_unreadable_directory_aborts_the_plan_before_any_changes": {
+        "node": "tests/test_snapshot_repositories.py::test_an_unreadable_directory_aborts_the_plan_before_any_changes"
+      },
+      "tests.test_snapshot_repositories::test_repository_marker_uses_the_filesystems_case_rules": {
+        "node": "tests/test_snapshot_repositories.py::test_repository_marker_uses_the_filesystems_case_rules"
+      },
+      "tests.test_snapshot_repository_api::test_restore_api_reports_the_protected_path_without_partial_changes[undo-body0]": {
+        "node": "tests/test_snapshot_repository_api.py::test_restore_api_reports_the_protected_path_without_partial_changes[undo-body0]"
+      },
+      "tests.test_snapshot_repository_api::test_restore_api_reports_the_protected_path_without_partial_changes[rewind-body1]": {
+        "node": "tests/test_snapshot_repository_api.py::test_restore_api_reports_the_protected_path_without_partial_changes[rewind-body1]"
+      },
+      "tests.test_snapshot_repository_api::test_restore_api_reports_the_protected_path_without_partial_changes[revert-files-body2]": {
+        "node": "tests/test_snapshot_repository_api.py::test_restore_api_reports_the_protected_path_without_partial_changes[revert-files-body2]"
+      },
+      "tests.test_snapshot_repository_api::test_rewind_preview_disables_file_restore_but_conversation_only_still_works": {
+        "node": "tests/test_snapshot_repository_api.py::test_rewind_preview_disables_file_restore_but_conversation_only_still_works"
+      },
+      "tests.test_snapshot_repository_api::test_selective_restore_still_works_after_a_blocked_undo": {
+        "node": "tests/test_snapshot_repository_api.py::test_selective_restore_still_works_after_a_blocked_undo"
+      },
+      "tests.test_snapshot_repository_terminal::test_terminal_reports_the_protected_repository_without_exiting[undo]": {
+        "node": "tests/test_snapshot_repository_terminal.py::test_terminal_reports_the_protected_repository_without_exiting[undo]"
+      },
+      "tests.test_snapshot_repository_terminal::test_terminal_reports_the_protected_repository_without_exiting[rewind]": {
+        "node": "tests/test_snapshot_repository_terminal.py::test_terminal_reports_the_protected_repository_without_exiting[rewind]"
+      },
+      "tests.test_snapshot_repository_terminal::test_terminal_reports_the_protected_repository_without_exiting[rewind-conversation]": {
+        "node": "tests/test_snapshot_repository_terminal.py::test_terminal_reports_the_protected_repository_without_exiting[rewind-conversation]"
+      },
+      "tests.test_snapshot_stale_lock::test_stale_index_lock_is_cleaned_before_checkpoint": {
+        "node": "tests/test_snapshot_stale_lock.py::test_stale_index_lock_is_cleaned_before_checkpoint"
+      },
+      "tests.test_snapshot_stale_lock::test_stale_index_lock_is_cleaned_before_diff_and_undo": {
+        "node": "tests/test_snapshot_stale_lock.py::test_stale_index_lock_is_cleaned_before_diff_and_undo"
+      },
+      "tests.test_snapshot_stale_lock::test_timeout_cleans_up_lock_and_recovers_on_next_checkpoint": {
+        "node": "tests/test_snapshot_stale_lock.py::test_timeout_cleans_up_lock_and_recovers_on_next_checkpoint"
+      },
+      "tests.test_snapshot_stale_lock::test_repeated_timeouts_disable_snapshots_permanently": {
+        "node": "tests/test_snapshot_stale_lock.py::test_repeated_timeouts_disable_snapshots_permanently"
+      },
+      "tests.test_snapshot_stale_lock::test_transient_error_clears_disabled_once_resolved": {
+        "node": "tests/test_snapshot_stale_lock.py::test_transient_error_clears_disabled_once_resolved"
+      },
+      "tests.test_snapshot_repositories::test_removing_a_symlink_to_a_repository_leaves_the_repository_alone": {
+        "node": "tests/test_snapshot_repositories.py::test_removing_a_symlink_to_a_repository_leaves_the_repository_alone",
+        "allowed_skip": "symlinks require privileges on Windows"
+      },
+      "tests.test_snapshot_stale_lock::test_index_lock_is_not_removed_when_flock_is_not_held": {
+        "node": "tests/test_snapshot_stale_lock.py::test_index_lock_is_not_removed_when_flock_is_not_held",
+        "allowed_skip": "No module named 'fcntl'"
+      },
+      "tests.test_gitflow::test_1190_branch_started_from_origin_main[None-feature]": {
+        "node": "tests/test_gitflow.py::test_1190_branch_started_from_origin_main[None-feature]"
+      },
+      "tests.test_gitflow::test_1190_branch_started_from_origin_main[upstream-main]": {
+        "node": "tests/test_gitflow.py::test_1190_branch_started_from_origin_main[upstream-main]"
+      },
+      "tests.test_gitflow::test_1190_branch_started_from_origin_main[tracking-main]": {
+        "node": "tests/test_gitflow.py::test_1190_branch_started_from_origin_main[tracking-main]"
+      },
+      "tests.test_gitflow::test_1190_branch_started_from_origin_main[simple-feature]": {
+        "node": "tests/test_gitflow.py::test_1190_branch_started_from_origin_main[simple-feature]"
+      },
+      "tests.test_gitflow::test_1190_explicit_push_remote_preserves_pull_tracking": {
+        "node": "tests/test_gitflow.py::test_1190_explicit_push_remote_preserves_pull_tracking"
+      },
+      "tests.test_local_action_boundaries::test_push_goes_only_to_the_confirmed_target": {
+        "node": "tests/test_local_action_boundaries.py::test_push_goes_only_to_the_confirmed_target"
+      },
+      "tests.test_local_action_boundaries::test_push_refuses_a_target_that_changed_after_confirming": {
+        "node": "tests/test_local_action_boundaries.py::test_push_refuses_a_target_that_changed_after_confirming"
+      },
+      "tests.test_local_action_boundaries::test_push_upstream_must_be_a_configured_remote_by_exact_name[--receive-pack=./evil.sh]": {
+        "node": "tests/test_local_action_boundaries.py::test_push_upstream_must_be_a_configured_remote_by_exact_name[--receive-pack=./evil.sh]"
+      },
+      "tests.test_local_action_boundaries::test_push_upstream_must_be_a_configured_remote_by_exact_name[-o]": {
+        "node": "tests/test_local_action_boundaries.py::test_push_upstream_must_be_a_configured_remote_by_exact_name[-o]"
+      },
+      "tests.test_local_action_boundaries::test_push_upstream_must_be_a_configured_remote_by_exact_name[]": {
+        "node": "tests/test_local_action_boundaries.py::test_push_upstream_must_be_a_configured_remote_by_exact_name[]"
+      },
+      "tests.test_local_action_boundaries::test_push_upstream_must_be_a_configured_remote_by_exact_name[un known]": {
+        "node": "tests/test_local_action_boundaries.py::test_push_upstream_must_be_a_configured_remote_by_exact_name[un known]"
+      },
+      "tests.test_local_action_boundaries::test_push_upstream_must_be_a_configured_remote_by_exact_name[nope]": {
+        "node": "tests/test_local_action_boundaries.py::test_push_upstream_must_be_a_configured_remote_by_exact_name[nope]"
+      },
+      "tests.test_local_action_boundaries::test_push_ignores_a_receive_pack_the_repository_configures": {
+        "node": "tests/test_local_action_boundaries.py::test_push_ignores_a_receive_pack_the_repository_configures"
+      },
+      "tests.test_local_action_boundaries::test_summary_reports_where_a_push_goes": {
+        "node": "tests/test_local_action_boundaries.py::test_summary_reports_where_a_push_goes"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state0-None]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state0-None]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state1-None]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state1-None]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state2-commit]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state2-commit]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state3-commit]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state3-commit]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state4-commit-push]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state4-commit-push]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state5-commit-push-pr]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state5-commit-push-pr]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state6-commit-push]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state6-commit-push]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state7-pull]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state7-pull]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state8-None]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state8-None]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state9-push]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state9-push]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state10-push-pr]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state10-push-pr]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state11-view-pr]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state11-view-pr]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state12-pr]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state12-pr]"
+      },
+      "tests.test_gitflow::test_the_quick_action_follows_the_branch[state13-None]": {
+        "node": "tests/test_gitflow.py::test_the_quick_action_follows_the_branch[state13-None]"
+      },
+      "tests.test_gitflow::test_commit_and_push_from_the_header_and_the_pr_page_without_gh": {
+        "node": "tests/test_gitflow.py::test_commit_and_push_from_the_header_and_the_pr_page_without_gh"
+      }
+    },
+    "browser": {
+      "tests.test_web_file_revert::test_confirm_whole_file_and_put_it_back[M-en]": {
+        "node": "tests/test_web_file_revert.py::test_confirm_whole_file_and_put_it_back[M-en]"
+      },
+      "tests.test_web_file_revert::test_confirm_whole_file_and_put_it_back[A-en]": {
+        "node": "tests/test_web_file_revert.py::test_confirm_whole_file_and_put_it_back[A-en]"
+      },
+      "tests.test_web_file_revert::test_confirm_whole_file_and_put_it_back[D-en]": {
+        "node": "tests/test_web_file_revert.py::test_confirm_whole_file_and_put_it_back[D-en]"
+      },
+      "tests.test_web_file_revert::test_confirm_whole_file_and_put_it_back[A-zh]": {
+        "node": "tests/test_web_file_revert.py::test_confirm_whole_file_and_put_it_back[A-zh]"
+      },
+      "tests.test_web_file_revert::test_confirm_whole_file_and_put_it_back[M-zh]": {
+        "node": "tests/test_web_file_revert.py::test_confirm_whole_file_and_put_it_back[M-zh]"
+      },
+      "tests.test_web_rewind_compatibility::test_old_service_previews_the_selected_checkpoint_and_rewinds_real_files[0]": {
+        "node": "tests/test_web_rewind_compatibility.py::test_old_service_previews_the_selected_checkpoint_and_rewinds_real_files[0]"
+      },
+      "tests.test_web_rewind_compatibility::test_old_service_previews_the_selected_checkpoint_and_rewinds_real_files[1]": {
+        "node": "tests/test_web_rewind_compatibility.py::test_old_service_previews_the_selected_checkpoint_and_rewinds_real_files[1]"
+      },
+      "tests.test_web_rewind_compatibility::test_old_service_does_not_substitute_the_latest_checkpoint_for_an_unrecorded_earlier_one": {
+        "node": "tests/test_web_rewind_compatibility.py::test_old_service_does_not_substitute_the_latest_checkpoint_for_an_unrecorded_earlier_one"
+      },
+      "tests.test_web_rewind_compatibility::test_old_service_no_changes_is_not_reported_as_a_preview_failure": {
+        "node": "tests/test_web_rewind_compatibility.py::test_old_service_no_changes_is_not_reported_as_a_preview_failure"
+      },
+      "tests.test_web_snapshot_repositories::test_undo_explains_the_block_and_individual_files_can_still_be_restored[en]": {
+        "node": "tests/test_web_snapshot_repositories.py::test_undo_explains_the_block_and_individual_files_can_still_be_restored[en]"
+      },
+      "tests.test_web_snapshot_repositories::test_undo_explains_the_block_and_individual_files_can_still_be_restored[zh]": {
+        "node": "tests/test_web_snapshot_repositories.py::test_undo_explains_the_block_and_individual_files_can_still_be_restored[zh]"
+      },
+      "tests.test_web_snapshot_repositories::test_rewind_preview_explains_why_only_the_conversation_can_go_back[en]": {
+        "node": "tests/test_web_snapshot_repositories.py::test_rewind_preview_explains_why_only_the_conversation_can_go_back[en]"
+      },
+      "tests.test_web_snapshot_repositories::test_rewind_preview_explains_why_only_the_conversation_can_go_back[zh]": {
+        "node": "tests/test_web_snapshot_repositories.py::test_rewind_preview_explains_why_only_the_conversation_can_go_back[zh]"
+      },
+      "tests.test_web_snapshot_wait::test_show_skipped_snapshot_for_a_completed_command": {
+        "node": "tests/test_web_snapshot_wait.py::test_show_skipped_snapshot_for_a_completed_command"
+      },
+      "tests.test_web_snapshot_wait::test_open_project_warms_before_creating_a_session": {
+        "node": "tests/test_web_snapshot_wait.py::test_open_project_warms_before_creating_a_session"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[before-intent-ko]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[before-intent-ko]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[before-intent-pt]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[before-intent-pt]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[before-intent-pl]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[before-intent-pl]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[before-intent-nl]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[before-intent-nl]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[index-before-ko]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[index-before-ko]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[index-before-pt]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[index-before-pt]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[index-before-pl]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[index-before-pl]"
+      },
+      "tests.test_web_recovery_locale_windows::test_recovery_warning_preserves_mutation_distinction[index-before-nl]": {
+        "node": "tests/test_web_recovery_locale_windows.py::test_recovery_warning_preserves_mutation_distinction[index-before-nl]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[ko]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[ko]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[pt]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[pt]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[pl]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[pl]"
+      },
+      "tests.test_locale_r3_refusal_windows::test_missing_saved_content_browser_refusal_preserves_state[nl]": {
+        "node": "tests/test_locale_r3_refusal_windows.py::test_missing_saved_content_browser_refusal_preserves_state[nl]"
+      },
+      "tests.test_web_1190_confirmation::test_1190_confirmation_destination[push-pr-en]": {
+        "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[push-pr-en]"
+      },
+      "tests.test_web_1190_confirmation::test_1190_confirmation_destination[push-pr-he]": {
+        "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[push-pr-he]"
+      },
+      "tests.test_web_1190_confirmation::test_1190_confirmation_destination[push-pr-pt]": {
+        "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[push-pr-pt]"
+      },
+      "tests.test_web_1190_confirmation::test_1190_confirmation_destination[pull-en]": {
+        "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[pull-en]"
+      },
+      "tests.test_web_1190_confirmation::test_1190_confirmation_destination[pull-he]": {
+        "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[pull-he]"
+      },
+      "tests.test_web_1190_confirmation::test_1190_confirmation_destination[pull-pt]": {
+        "node": "tests/test_web_1190_confirmation.py::test_1190_confirmation_destination[pull-pt]"
+      }
+    }
+  }
+}

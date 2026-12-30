@@ -15,3 +15,43 @@ module.exports = {
   es: {"contents": "Contenido", "loading": "Cargando el manual.", "diagram": "No se pudo mostrar este diagrama.", "missing": "El manual no está incluido en esta instalación. Reinstala Freehand DG o consulta el manual en el repositorio.", "failed": "No se pudo abrir el manual: ", "title": "Manual de Freehand DG", "fallback": "El manual en español no está disponible. Se muestra la versión en inglés."},
   zh: {"contents": "目录", "loading": "正在加载手册。", "diagram": "无法绘制此图表。", "missing": "此安装缺少手册。请重新安装 Freehand DG，或在代码仓库中阅读手册。", "failed": "无法打开手册：", "title": "Freehand DG 手册", "fallback": "简体中文手册不可用，正在显示英文版。"},
 };
+
+// Additional locale catalogs; production registry controls admission.
+Object.assign(module.exports, {
+  "ko": {
+    "contents": "목차",
+    "loading": "매뉴얼을 불러오는 중입니다.",
+    "diagram": "이 다이어그램을 그릴 수 없습니다.",
+    "missing": "이 설치에 매뉴얼 파일이 없습니다. Freehand DG를 다시 설치하거나 저장소의 docs/FREEHAND-MANUAL.ko.md를 읽으세요.",
+    "failed": "매뉴얼을 열 수 없습니다: ",
+    "title": "Freehand DG 매뉴얼",
+    "fallback": "요청한 매뉴얼을 사용할 수 없습니다. 영어 버전을 표시합니다."
+  },
+  "pt": {
+    "contents": "Conteúdo",
+    "loading": "Carregando o manual.",
+    "diagram": "Não foi possível desenhar este diagrama.",
+    "missing": "O arquivo do manual está ausente nesta instalação. Reinstale o Freehand DG ou consulte docs/FREEHAND-MANUAL.pt.md no repositório.",
+    "failed": "Não foi possível abrir o manual: ",
+    "title": "Manual do Freehand DG",
+    "fallback": "O manual solicitado não está disponível. Exibindo a versão em inglês."
+  },
+  "pl": {
+    "contents": "Spis treści",
+    "loading": "Wczytywanie podręcznika.",
+    "diagram": "Nie udało się narysować tego diagramu.",
+    "missing": "W tej instalacji brakuje pliku podręcznika. Zainstaluj ponownie Freehand DG lub przeczytaj docs/FREEHAND-MANUAL.pl.md w repozytorium.",
+    "failed": "Nie udało się otworzyć podręcznika: ",
+    "title": "Podręcznik Freehand DG",
+    "fallback": "Żądany podręcznik jest niedostępny. Wyświetlam wersję angielską."
+  },
+  "nl": {
+    "contents": "Inhoud",
+    "loading": "Handleiding laden.",
+    "diagram": "Dit diagram kon niet worden weergegeven.",
+    "missing": "Het handleidingbestand ontbreekt in deze installatie. Installeer Freehand DG opnieuw of lees docs/FREEHAND-MANUAL.nl.md in de repository.",
+    "failed": "De handleiding kon niet worden geopend: ",
+    "title": "Freehand DG-handleiding",
+    "fallback": "De gevraagde handleiding is niet beschikbaar. De Engelse versie wordt weergegeven."
+  }
+});

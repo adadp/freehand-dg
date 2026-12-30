@@ -5,6 +5,16 @@
 
 Änderungen im inoffiziellen Windows-Build. Die eigenen Änderungen des Upstream-Projekts stehen im [FreeHand-Changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versionen folgen dem Schema `<upstream>-win.<n>` (siehe README).
 
+## [0.2.1-win.1] - 2026-12-30
+
+- Basiert auf Microsoft FreeHand 0.2.1 Preview. Freehand DG behält sein separates Windows-Datenverzeichnis, die nativen Menüs, den Update-Kanal, neun Sprachen und die bestehenden Delivery Guard-Grenzen.
+- Ergänzt die bisherigen neun Sprachen um Koreanisch, brasilianisches Portugiesisch, Polnisch und Niederländisch. Oberfläche, native Windows-Menüs und -Dialoge, Barrierefreiheitsbeschriftungen, Handbücher, Versionsverlauf und handschriftliche Begrüßungsslogans unterstützen jetzt dreizehn Sprachen. Die Sprachauswahl zeigt stets den Eigennamen der Sprache gefolgt von ihrer englischen Bezeichnung.
+- Rückgängig und Zurückspulen mit Dateiwiederherstellung schützen bereits vorhandene ignorierte Dateien, wenn sich Git-Ignorierregeln oder der Branch ändern. Die standardmäßige Änderungsansicht zeigt deren Inhalte nicht. Historische Prüfpunkte mit unzureichenden Nachweisen bewahren mehrdeutige Dateien oder verweigern die Wiederherstellung; fehlt das aufgezeichnete Ende des Durchgangs, wird sie verweigert. Sichern Sie Ihre Dateien und prüfen Sie vorgeschlagene Änderungen vor der Wiederherstellung.
+- Fehlen erforderliche Prüfpunkte oder gespeicherte Inhalte, wird die Dateiwiederherstellung vor Änderungen an Dateien oder am Unterhaltungsverlauf verweigert. Prüfpunkte können von Git-Objekten im Projekt abhängen, die bei der Repository-Bereinigung verschwinden können; sie sind keine Datensicherung.
+- Erkennt eine Arbeitsbereichserfassung einen inkonsistenten Git-Zustand oder Dateibestand, bleibt sie unverifiziert. Unvollständige, veraltete oder abweichende Prüfnachweise können weiterhin nicht genehmigt werden. Dieses Sicherheitsrelease verspricht weder bessere Erstgenehmigungsraten noch unabhängig authentifizierte Bedieneridentität.
+- Unter Windows beträgt die begrenzte Wartezeit auf einen Prüfpunkt zehn Sekunden. Abgeschlossene Prüfpunkte, die bei einer erfolgreichen Wiederherstellung ordnungsgemäß verbraucht wurden, blockieren ein späteres gültiges Rückgängigmachen nicht mehr. Kann der Wiederherstellungsverlauf nicht abgeschlossen werden, wird eine weitere Dateiwiederherstellung verweigert; Dateien oder der Unterhaltungsverlauf können bereits geändert worden sein. Prüfen Sie Arbeitsbereich und Verlauf vor einem weiteren Rückgängig; wiederholen Sie die Wiederherstellung nicht.
+- Ein Push zielt normalerweise auf den Namen des aktuellen Branches auf dem gewählten Remote, selbst wenn dieser einen anders benannten Branch verfolgt. Explizite upstream- oder tracking-Einstellungen werden berücksichtigt. Push- und Pull-Request-Bestätigungen zeigen das genaue Push-Ziel, Pull zeigt den verfolgten Branch.
+
 ## [0.2.0-win.2] - 2026-12-28
 
 - Französisch, Deutsch, Italienisch, Japanisch, Russisch und Spanisch kommen zu Englisch, Hebräisch und vereinfachtem Chinesisch hinzu. Wählen Sie Ihre Sprache unter Einstellungen → Darstellung. Hebräisch behält die Leserichtung von rechts nach links; für die anderen Sprachen gilt links nach rechts. Die Sprachauswahl zeigt unabhängig von der aktiven Sprache immer den Eigennamen jeder Sprache gefolgt vom englischen Namen an.

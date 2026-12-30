@@ -177,7 +177,7 @@ SOFTWARE.
 
 The French, German, Italian, Russian and Spanish tagline SVG outlines were
 generated from **Caveat Regular**; Japanese from **Klee One Regular**;
-Simplified Chinese from **Ma Shan Zheng Regular**. Font software was used
+Simplified Chinese from **Ma Shan Zheng Regular**; Korean from **Nanum Pen Script Regular**. Font software was used
 solely to produce static SVG artwork; no font binaries are distributed or
 loaded by the application.
 
@@ -187,6 +187,9 @@ loaded by the application.
   ([source at 8b05327](https://github.com/googlefonts/Klee/tree/8b0532731b63ad8a445ca341d8d7d941079b83ab)).
 - Ma Shan Zheng: Copyright 2018 The Ma Shan Zheng Project Authors
   ([source at 6bfdbe2](https://github.com/googlefonts/mashanzheng/tree/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab)).
+
+- Nanum Pen Script: Copyright (c) 2010, NHN Corporation
+  ([source at d50d12f](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/nanumpenscript)).
 
 Each font is licensed under the SIL Open Font License 1.1; the pinned
 source repositories include their original license and copyright texts.

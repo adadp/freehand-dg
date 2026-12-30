@@ -9,11 +9,11 @@ const DESK = path.join(__dirname, "..", "desktop", "windows");
 const read = (file) => fs.readFileSync(path.join(WEB, file), "utf8");
 const registry = require(path.join(DESK, "locales.js"));
 
-test("renderer and desktop agree on the nine-locale inventory and enabled choices", () => {
+test("renderer and desktop agree on the thirteen-locale inventory and enabled choices", () => {
   assert.equal(read("locale-registry.js"), fs.readFileSync(path.join(DESK, "locales.js"), "utf8"));
-  assert.deepEqual(registry.entries.map(x => x.id), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es"]);
+  assert.deepEqual(registry.entries.map(x => x.id), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl"]);
   assert.deepEqual(registry.entries.filter(x => x.dir === "rtl").map(x => x.id), ["he"]);
-  assert.deepEqual(registry.choices().map(x => x[0]), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es"]);
+  assert.deepEqual(registry.choices().map(x => x[0]), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl"]);
   for (const key of ["zh", "zh-CN", "zh-Hans", "ZH-cn"]) assert.equal(registry.resolve(key).id, "zh");
   for (const key of ["xx", "__proto__", "", {}, null]) assert.equal(registry.resolve(key).id, "en");
   assert.equal(registry.find("bogus"), null);
@@ -23,10 +23,12 @@ test("renderer and desktop agree on the nine-locale inventory and enabled choice
 function fixture(saved = "en", pilot = false) {
   const nodes = [], attrs = [];
   const root = { lang: "en", dir: "ltr" };
+  // Actual region nodes returned by querySelectorAll are connected to the document.
+  const region = { isConnected: true, querySelectorAll: () => attrs };
   const ctx = {
-    document: { body: {}, documentElement: root, querySelectorAll: () => [{ querySelectorAll: () => attrs }],
+    document: { body: {}, documentElement: root, querySelectorAll: () => [region],
       createTreeWalker: () => { let i = -1; return { get currentNode() { return nodes[i]; }, nextNode: () => ++i < nodes.length }; } },
-    MutationObserver: class { observe() {} }, requestAnimationFrame: f => f(), NodeFilter: { SHOW_TEXT: 4 },
+    MutationObserver: class { observe() {} takeRecords() { return []; } }, requestAnimationFrame: f => f(), NodeFilter: { SHOW_TEXT: 4 },
     localStorage: { getItem: () => JSON.stringify({ language: saved }) },
   };
   ctx.window = ctx;

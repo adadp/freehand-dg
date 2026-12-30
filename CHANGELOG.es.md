@@ -5,6 +5,16 @@
 
 Cambios en la compilación no oficial para Windows. Los cambios propios del proyecto upstream figuran en el [registro de cambios de FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Las versiones siguen el formato `<upstream>-win.<n>` (consulta el README).
 
+## [0.2.1-win.1] - 2026-12-30
+
+- Basado en Microsoft FreeHand 0.2.1 Preview. Freehand DG conserva su carpeta de datos independiente en Windows, los menús nativos, el canal de actualización, nueve idiomas y los límites existentes de Delivery Guard.
+- Añade coreano, portugués de Brasil, polaco y neerlandés a los nueve idiomas existentes. La interfaz, los menús y diálogos nativos de Windows, las etiquetas de accesibilidad, los manuales, el historial de versiones y los lemas de bienvenida manuscritos admiten ahora trece idiomas. El selector siempre muestra el nombre de cada idioma en su propia lengua seguido del nombre en inglés.
+- Deshacer y retroceder con restauración de archivos protegen los archivos ignorados preexistentes cuando cambian las reglas de Git o la rama. La vista de cambios predeterminada no expone su contenido. Los puntos de control históricos sin pruebas suficientes conservan los archivos ambiguos o rechazan la restauración; si falta el final registrado del turno, se rechaza. Haz una copia de seguridad y revisa los cambios propuestos antes de restaurar.
+- Si faltan puntos de control necesarios o contenido guardado, la restauración de archivos se rechaza antes de modificar archivos o el historial del chat. Los puntos de control pueden depender de objetos Git del proyecto que podrían desaparecer al limpiar el repositorio; no sustituyen a una copia de seguridad.
+- Una captura del espacio de trabajo que detecta un estado Git o inventario incoherente permanece sin verificar. Las pruebas de revisión incompletas, obsoletas o divergentes siguen sin poder aprobarse. Esta versión de seguridad no promete mejores tasas de aprobación al primer intento ni una identidad del operador autenticada de forma independiente.
+- La espera de un punto de control en Windows está limitada a diez segundos. Los puntos de control completados y consumidos legítimamente en una restauración exitosa ya no impiden una acción de deshacer válida posterior. Si no se puede finalizar el historial de restauración, se rechaza cualquier restauración de archivos posterior; es posible que los archivos o el historial de conversación ya hayan cambiado. Revisa el espacio de trabajo y el historial antes de volver a deshacer; no repitas la restauración.
+- Normalmente, un push apunta al nombre de la rama actual en el remoto seleccionado, aunque la rama siga otra con un nombre diferente. Se respetan las configuraciones explícitas upstream o tracking. Las confirmaciones de push y pull request muestran el destino exacto, y Pull muestra la rama seguida.
+
 ## [0.2.0-win.2] - 2026-12-28
 
 - Se añaden francés, alemán, italiano, japonés, ruso y español, junto al inglés, hebreo y chino simplificado. Elige el idioma en Configuración → Apariencia. El hebreo conserva la disposición de derecha a izquierda; los demás idiomas se muestran de izquierda a derecha. El selector muestra siempre el nombre de cada idioma en su propia lengua seguido del nombre en inglés, independientemente del idioma activo.

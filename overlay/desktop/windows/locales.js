@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ADADP AI LTD (ADADP original localization contributions; upstream and third-party rights retained)
 // SPDX-License-Identifier: MIT
 // Shared locale contract. The desktop copy is byte-checked against the renderer copy.
-// All nine verified locale catalogs are selectable in this release.
+// All thirteen candidate locale catalogs are selectable after complete catalog admission.
 (function (factory) {
   "use strict";
   const registry = factory();
@@ -19,6 +19,10 @@
     { id: "ja", tag: "ja", name: "\u65e5\u672c\u8a9e", englishName: "Japanese", dir: "ltr", enabled: true },
     { id: "ru", tag: "ru", name: "\u0420\u0443\u0441\u0441\u043a\u0438\u0439", englishName: "Russian", dir: "ltr", enabled: true },
     { id: "es", tag: "es", name: "Espa\u00f1ol", englishName: "Spanish", dir: "ltr", enabled: true },
+    { id: "ko", tag: "ko", name: "한국어", englishName: "Korean", dir: "ltr", enabled: true },
+    { id: "pt", tag: "pt-BR", name: "Português", englishName: "Portuguese", dir: "ltr", enabled: true },
+    { id: "pl", tag: "pl", name: "Polski", englishName: "Polish", dir: "ltr", enabled: true },
+    { id: "nl", tag: "nl", name: "Nederlands", englishName: "Dutch", dir: "ltr", enabled: true },
   ].map((entry) => Object.freeze({ ...entry, aliases: Object.freeze(entry.aliases || []) })));
   const enabled = Object.freeze(entries.filter((entry) => entry.enabled));
   function find(value) {

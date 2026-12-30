@@ -30,9 +30,9 @@ const samples=[
   "Repository and updates: https://github.com/adadp/freehand-dg"
 ];
 
-test("all active and proposed native catalogs cover all 172 source keys and six dynamic patterns",()=>{
+test("all active and proposed native catalogs cover all 179 source keys and six dynamic patterns",()=>{
   const keys=Object.keys(language.HE).sort();
-  assert.equal(keys.length,172);
+  assert.equal(keys.length,179);
   for(const {id,tag,dir} of registry.entries){
     assert.equal(language.set(id),id);
     assert.equal(language.nativeLocale().tag,tag);
@@ -62,7 +62,7 @@ test("all active and proposed native catalogs cover all 172 source keys and six 
   }
   assert.equal(language.set("../invalid"),"en");
   assert.equal(language.t("File"),"File");
-  assert.deepEqual(Array.from(realRegistry.enabled,x=>x.id),["en","zh","he","fr","de","it","ja","ru","es"],"all nine production locales enabled");
+  assert.deepEqual(Array.from(realRegistry.enabled,x=>x.id),["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl"],"all thirteen production locales enabled");
 });
 
 test("native dialogs and updater/What's New/About messages use the selected locale without changing technical data",()=>{

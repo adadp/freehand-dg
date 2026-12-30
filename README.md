@@ -21,7 +21,11 @@
   <a href="docs/FREEHAND-MANUAL.it.md">Italiano&nbsp;·&nbsp;Italian</a> |
   <a href="docs/FREEHAND-MANUAL.ja.md">日本語&nbsp;·&nbsp;Japanese</a> |
   <a href="docs/FREEHAND-MANUAL.ru.md">Русский&nbsp;·&nbsp;Russian</a> |
-  <a href="docs/FREEHAND-MANUAL.es.md">Español&nbsp;·&nbsp;Spanish</a>
+  <a href="docs/FREEHAND-MANUAL.es.md">Español&nbsp;·&nbsp;Spanish</a> |
+  <a href="docs/FREEHAND-MANUAL.ko.md">한국어&nbsp;·&nbsp;Korean</a> |
+  <a href="docs/FREEHAND-MANUAL.pt.md">Português&nbsp;·&nbsp;Portuguese</a> |
+  <a href="docs/FREEHAND-MANUAL.pl.md">Polski&nbsp;·&nbsp;Polish</a> |
+  <a href="docs/FREEHAND-MANUAL.nl.md">Nederlands&nbsp;·&nbsp;Dutch</a>
 </p>
 
 <p align="center">
@@ -32,23 +36,22 @@
   See exactly what you submitted for AI review. Know when the code has changed. Approve only when the evidence still matches.
 </p>
 
-> [!WARNING]
-> **Known Undo safety issue in Freehand DG 0.2.0-win.2.** Undo or rewind with file restoration can remove existing files Git ignores after ignore rules change or you switch branches. Avoid these operations in those cases. Inspect proposed removals and use reviewed Git restoration or backups instead. Promotional downloads are paused while a corrected release is being qualified. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
-
 <p align="center">
   <a href="#delivery-guard-demo">Watch the 35-second demo</a> ·
-  <a href="docs/releases/0.2.0-win.2-acceptance.md">Read the win.2 safety notice</a> ·
+  <a href="https://github.com/adadp/freehand-dg/releases/latest">Download for Windows x64</a> ·
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="#install">Installation and verification</a>
 </p>
 
 Freehand DG is an independent Windows edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). **Delivery Guard** lets you send a specific diff for review with no shell or tools, then check whether the code still matches that review before recording a local decision.
 
-Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) and [Freehand DG 0.2.0-win.2](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The app supports nine languages, including right-to-left Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
+Both [Microsoft FreeHand v0.2.0 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) and [Freehand DG 0.2.0-win.2](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The 0.2.1-win.1 app supports thirteen languages, including right-to-left Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
 
 **Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
 > **Before installing** — The Windows installer is **unsigned**. [Verify the checksum and back up your old profile](#install). DG now uses `%USERPROFILE%\.freehand-dg`. Earlier conversations stay in the old folder.
+
+> **Known Undo issue in 0.2.0-win.2:** Avoid Undo or rewind with file restoration after changing Git ignore rules or switching branches; an existing ignored file may be removed. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
 
 [Billing example](#after-the-review) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
@@ -115,9 +118,6 @@ Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible
 
 ## Install
 
-> [!WARNING]
-> **Known Undo safety issue in Freehand DG 0.2.0-win.2.** Undo or rewind with file restoration can remove existing files Git ignores after ignore rules change or you switch branches. Avoid these operations in those cases. Inspect proposed removals and use reviewed Git restoration or backups instead. Promotional downloads are paused while a corrected release is being qualified. See the [dated acceptance record and safety finding](docs/releases/0.2.0-win.2-acceptance.md).
-
 **Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
 
 DG 0.2.0-win.2 uses `%USERPROFILE%\.freehand-dg`. Microsoft FreeHand and older DG builds use `%USERPROFILE%\.freehand` by default. An empty conversation list after upgrading is expected. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
@@ -166,13 +166,13 @@ Shows:
 - buttons for the license and notices (`NOTICE-UNOFFICIAL.txt`) and the third-party notices (`THIRD_PARTY_NOTICES.txt`, `LICENSES.chromium.html`), all installed next to the app
 
 ### Help → Freehand DG Manual (F1)
-- A short manual, in its own window: what Freehand is, what this build adds, and a few recommended workflows. The [English manual](docs/FREEHAND-MANUAL.md) and eight localized manuals are bundled with the app and linked in the language selector above.
+- A short manual, in its own window: what Freehand is, what this build adds, and a few recommended workflows. The [English manual](docs/FREEHAND-MANUAL.md) and twelve localized manuals are bundled with the app and linked in the language selector above.
 - Also under **Settings → Freehand DG Manual → Open the manual** (the Freehand group, after About).
 - The viewer works offline. [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) and [Mermaid](https://github.com/mermaid-js/mermaid) are bundled from [`vendor/manual/`](vendor/manual) (checked against `SHA256SUMS` by the build, licenses installed next to the app as `THIRD_PARTY_MANUAL_VIEWER.txt`), and nothing is loaded from the internet. HTML in the Markdown is sanitized, web links open in your default browser, `#` links and the Contents list scroll inside the page, and it follows the app's light or dark theme.
 - The Markdown pipeline follows the viewer of `saharben/adadp-kanban-roadmap` (Copyright (c) 2026 ADADP AI LTD).
 
 ### Settings → Appearance → Language
-- All nine languages are available in the application UI, Windows menus, tray, dialogs, updater, Delivery Guard messages, manuals and What's New history. The language picker uses fixed native and English names so you can switch back even if you do not read the active language.
+- All thirteen languages are available in the application UI, Windows menus, tray, dialogs, updater, Delivery Guard messages, manuals and What's New history. The language picker uses fixed native and English names so you can switch back even if you do not read the active language.
 - The welcome tagline is bundled as script-appropriate handwritten or calligraphic artwork, with no remote font requests. The manual opens in the selected language; missing documents are identified as an English fallback.
 - The main page uses RTL in Hebrew; code, paths, commands, terminals, identifiers and evidence fingerprints remain literal. Changing the language does not change the selected model or grant approval.
 - **ACP** (`freehand acp`, new in FreeHand v0.1.4) works on Windows since 0.1.4-win.2: a thread reads stdin and writes block, because Windows pipes cannot be polled with `select()`.

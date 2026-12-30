@@ -9,13 +9,13 @@ on:
     inputs:
       upstream_tag:
         description: "microsoft/FreeHand tag to build and release (latest: its newest release)"
-        default: v0.2.0
+        default: v0.2.1
         required: true
   workflow_call:
     inputs:
       upstream_tag:
         type: string
-        default: v0.2.0
+        default: v0.2.1
 
 permissions:
   contents: read

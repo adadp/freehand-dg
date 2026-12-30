@@ -1086,3 +1086,28 @@ def test_deferred_captures_observing_b_after_review_a_completed_are_unverified(e
         assert "Review binding: **unverified**" in text and "Review binding: **matches_review**" not in text
     finally:
         gate.set()
+
+
+def test_workspace_capture_rejects_mixed_git_and_file_state(endpoint, tmp_path, monkeypatch):
+    """A post-Git-read edit must invalidate the capture; never seal it as a coherent observation."""
+    root = project(endpoint, tmp_path)
+    billing = root / "src" / "billing.py"
+    billing.write_text("def total():\n    return 105.3 + 42\n", encoding="utf-8")
+    baseline = ev.workspace_snapshot(root)
+    assert not baseline.get("incomplete") and baseline["files_sha256"]
+    repository = ev.repository
+    invoked = False
+
+    def changed_after_read(cwd):
+        nonlocal invoked
+        result = repository(cwd)
+        if not invoked:
+            invoked = True
+            billing.write_text("def total():\n    return 105.3\n", encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(ev, "repository", changed_after_read)
+    mixed = ev.workspace_snapshot(root)
+    assert invoked and mixed["changes_sha256"] == baseline["changes_sha256"]
+    assert mixed["files_sha256"] is None
+    assert "project Git state changed during workspace capture" in mixed["incomplete"]

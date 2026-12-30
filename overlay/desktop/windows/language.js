@@ -187,3 +187,13 @@ const role = (name, english, language = current) => (catalog(language) ? { role:
 const hasCatalog = (language = current) => Boolean(catalog(language));
 const nativeLocale = (language = current) => locales.resolve(hasCatalog(language) ? language : "en");
 module.exports = { t, set, get, dialogOptions, role, hasCatalog, nativeLocale, HE };
+// Microsoft FreeHand v0.2.1 migration: additional existing-locale strings.
+Object.assign(HE, {
+  "Quit Freehand, then open the disk image and drag Freehand to Applications to finish installing.": "יש לצאת מ-Freehand, לפתוח את תמונת הדיסק ולגרור את Freehand לתיקיית היישומים כדי להשלים את ההתקנה.",
+  "Show in Finder": "הצגה ב-Finder",
+  "Open the downloaded disk image to install.": "יש לפתוח את תמונת הדיסק שהורדה כדי להתקין.",
+  "Update downloaded. Quit Freehand when idle to install it.": "העדכון הורד. יש לצאת מ-Freehand כשאין פעילות כדי להתקינו.",
+  "Drafts were not saved": "הטיוטות לא נשמרו",
+  "Invalid update preference": "העדפת עדכון לא תקינה",
+  "Could not save update preference": "לא ניתן לשמור את העדפת העדכון"
+});

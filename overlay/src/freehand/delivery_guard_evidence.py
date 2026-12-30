@@ -221,7 +221,7 @@ MAX_SNAPSHOT_BYTES = 256 * 1024 * 1024
 
 
 def workspace_snapshot(cwd) -> dict:
-    """The project state at one moment: Git HEAD, the working-tree change digest and a digest of every project file.
+    """Observe project state: Git HEAD, the working-tree change digest and a digest of every project file.
 
     Recorded on a review receipt when the review starts (review time) and again when it ends, and compared with the
     seal-time state later. A read that fails is listed in "incomplete"; such a snapshot never compares as equal."""
@@ -279,6 +279,24 @@ def workspace_snapshot(cwd) -> dict:
             digest = "unreadable"
             incomplete.append("project file could not be read at review time: " + rel[:120])
         entries.append([rel, digest])
+    # A capture is an observation over an interval, not an atomic workspace snapshot.
+    # In particular the Git change digest is read before the aggregate file digest. A
+    # concurrent edit can otherwise produce a mixed-time identity. Re-read the Git
+    # state and inventory at the end; any observed drift makes this capture ineligible
+    # for review binding. Do not wait for capture in the dispatch/timer path.
+    if root is not None and repo["available"]:
+        final_root, final_repo = project_root(cwd)
+        if (not final_repo.get("available") or final_root != root
+                or final_repo.get("head") != repo.get("head")
+                or final_repo.get("changes_sha256") != repo.get("changes_sha256")
+                or final_repo.get("dirty") != repo.get("dirty")):
+            incomplete.append("project Git state changed during workspace capture")
+        if final_repo.get("incomplete"):
+            incomplete.append("final Git state could not be read during workspace capture")
+        ok, final_listed = _git_ok(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        final_names = sorted(set(n for n in final_listed.split(b"\0") if n)) if ok else None
+        if not ok or final_names != names:
+            incomplete.append("project file inventory changed or could not be read during workspace capture")
     snap["files_count"] = len(entries)
     snap["files_sha256"] = None if incomplete else sha256(canonical(entries))
     snap["files"] = {rel: digest for rel, digest in entries}

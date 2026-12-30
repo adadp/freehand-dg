@@ -220,7 +220,7 @@ def test_an_editor_the_person_asked_for_gets_no_console_but_its_own_window(windo
     windows.setattr(server.sys, "platform", "linux")      # the generic opener branch; this checks its flags only
     f = tmp_path / "a.py"
     f.write_text("x")
-    server.linked_file_action(f, "reveal")
+    server.run_file_command(f, "reveal")  # v0.2.1 separates reveal from protected preview actions
     assert seen[0]["creationflags"] & NO_WINDOW and "startupinfo" not in seen[0]
 
 

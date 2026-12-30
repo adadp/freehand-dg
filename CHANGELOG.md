@@ -5,6 +5,16 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.2.1-win.1] - 2026-12-30
+
+- Rebased on Microsoft FreeHand 0.2.1 Preview. Freehand DG retains its separate Windows data home, native menus, update feed, nine languages and existing Delivery Guard limits.
+- Adds Korean, Brazilian Portuguese, Polish and Dutch to the existing nine languages. The interface, native Windows menus and dialogs, accessibility labels, manuals, release history and handwritten welcome taglines now support thirteen languages. The language selector always displays the native name followed by the English name.
+- Undo and file-restoring rewind protect pre-existing ignored files when Git ignore rules or branches change. Default Changes output does not expose their contents. Historical checkpoints without enough evidence preserve ambiguous files or refuse restoration; a missing turn end refuses restoration. Back up your files and inspect proposed changes before restoring.
+- File restoration is refused before changing files or conversation history if required checkpoints or saved content are unavailable. Checkpoints may depend on Git objects in your project that can disappear during repository cleanup; they are not a backup.
+- A workspace capture that detects inconsistent Git state or file inventory stays unverified. Incomplete, stale or divergent review evidence still cannot be approved. This safety release does not promise improved first-attempt approval rates or independently authenticated operator identity.
+- The Windows checkpoint wait is bounded at ten seconds. Completed checkpoints that were legitimately consumed by a successful restore no longer prevent a subsequent healthy Undo. If restoration history cannot be finalized, further file restoration is refused; files or conversation history may already have changed. Inspect the workspace and history before further Undo; do not repeat the restore.
+- A push normally targets the current branch name on the selected remote, even when the branch tracks a differently named branch. Explicit upstream or tracking settings are honored. Push and pull request confirmations show the precise push destination, and Pull shows the tracked branch.
+
 ## [0.2.0-win.2] - 2026-12-28
 
 - Adds French, German, Italian, Japanese, Russian and Spanish alongside English, Hebrew and Simplified Chinese. Choose your language in Settings → Appearance. Hebrew retains right-to-left layout; the other languages use left-to-right layout. The language selector always uses each language’s native name followed by its English name, regardless of the active language.

@@ -43,3 +43,12 @@ The unchanged generic server static-file map accepts SVG and the existing PyInst
 ## Approved Hebrew refinement (win.2)
 
 Gveret Levin outlines and AI order unchanged. ViewBox expanded proportionally around center to -20 -4.79 399 95.58, approximately 10% smaller visible lettering. SHA-256 `0b023073d4c4e9f7f0cc00df8d3045b8a3b47cc7fa67fcce4709977dec790e7c`. Approved by the owner after four theme screenshots, actual RTL and explicit motion verification. The other eight assets remain byte-identical.
+
+## Additional candidate artwork (ko, pt, pl, nl)
+
+Wording verified against the live Freehand DG website. Korean uses Nanum Pen Script Regular (OFL 1.1); Portuguese, Polish and Dutch use pinned Caveat Regular. No font binaries are distributed. The Korean font is supplied by google/fonts at d50d12f162efc7bde4ce60f64b03949c56c9f317, git blob 565747d0573126bb057d0675151c894bf019d7a5, SHA-256 6f0d1ab29c7894010dc88831fb7a0a51edb79136e450344183de5b1a8b52bd43. Each glyph was verified against the font cmap.
+
+- ko: AI 에이전트에게 자율성을 주세요. 최종 결정은 여러분의 몫입니다. | SVG SHA-256 e822992eb9048e81a53962df90be5b004e504fc330e1a2732bfe535aa298251f
+- pt: Dê liberdade aos seus agentes de IA. A palavra final é sua. | SVG SHA-256 ba2a0504ac520fea43d48a96a53adb61c7820ef1a57718ecfa0e75295daedffc
+- pl: Daj agentom AI wolną rękę. Ostatnie słowo należy do Ciebie. | SVG SHA-256 854845bba938181201974c11f9c406ee168a55be80c8380712f93f96faf1dba1
+- nl: Geef je AI-agenten de vrije hand. Jij hebt het laatste woord. | SVG SHA-256 586b1b92ebf8797824ebbb649e3bd7d09640c43d2c8b4ac61792b2f267ee4969

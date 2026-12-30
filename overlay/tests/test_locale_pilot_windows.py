@@ -1,4 +1,4 @@
-"""Actual Windows Chrome qualification of the production nine-locale registry."""
+"""Actual Windows Chrome qualification of the production thirteen-locale registry."""
 import base64
 import json
 import os
@@ -17,7 +17,7 @@ LANG = "[..." + PANEL + ".querySelectorAll('select')].find(x=>[...x.options].som
 
 def assert_production_locales():
     text = (server.WEB / "locale-registry.js").read_text(encoding="utf-8")
-    assert re.findall(r'id: "([a-z]+)"[^\n]+enabled: true', text) == ["en","zh","he","fr","de","it","ja","ru","es"]
+    assert re.findall(r'id: "([a-z]+)"[^\n]+enabled: true', text) == ["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl"]
     assert "enabled: false" not in text
     assert server.STATIC["/locale-registry.js"][0] == text.encode("utf-8")
 
@@ -123,7 +123,7 @@ def test_pilot_welcome_and_evidence(endpoint, chrome_binary, tmp_path, monkeypat
                 select(p,THEME,theme)
                 p.wait_for("Boolean("+PANEL+")&&Boolean("+LANG+")")
                 select(p,LANG,lang)
-                p.wait_for("document.documentElement.lang==="+json.dumps(lang))
+                p.wait_for("document.documentElement.lang==="+json.dumps({"pt":"pt-BR","zh":"zh-CN"}.get(lang,lang)))
                 assert p.eval(THEME+".value")==theme
                 p.eval("document.querySelector('.settings-close').click();true")
                 p.wait_for("!document.querySelector('dialog.settings[open]')")
@@ -156,18 +156,22 @@ def test_pilot_welcome_and_evidence(endpoint, chrome_binary, tmp_path, monkeypat
             ("it","SHA-256 del requisito","In sospeso"),
             ("ru","SHA-256 требования","Ожидается"),
             ("es","SHA-256 del requisito","Pendiente"),
-            ("zh","要求 SHA-256","待定")):
+            ("zh","要求 SHA-256","待处理"),
+            ("ko","요구 사항 SHA-256","대기 중"),
+            ("pt","SHA-256 do requisito","Pendente"),
+            ("pl","SHA-256 wymagania","Oczekujące"),
+            ("nl","SHA-256 van vereiste","In afwachting")):
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-req'))")
             p.eval("document.querySelector('.dg-ev-details').open=true;true")
             p.wait_for("document.querySelector('#dg-evidence-panel').innerText.includes("+json.dumps(label)+")")
-            expected_header={"de":"◇ Nachweise","ja":"◇ 証拠","fr":"◇ Preuves","it":"◇ Evidenze","ru":"◇ Доказательства","es":"◇ Evidencias","zh":"◇ 证据"}[lang]
+            expected_header={"de":"◇ Nachweise","ja":"◇ 証拠","fr":"◇ Preuves","it":"◇ Evidenze","ru":"◇ Доказательства","es":"◇ Evidencias","zh":"◇ 证据","ko":"◇ 증거","pt":"◇ Evidências","pl":"◇ Dowody","nl":"◇ Bewijs"}[lang]
             p.wait_for("document.querySelector('#dg-evidence-open')?.textContent==="+json.dumps(expected_header))
             assert requirement == p.eval("document.querySelector('#dg-evidence-panel .dg-ev-req').textContent")
             values=p.eval("[...document.querySelectorAll('#dg-evidence-panel bdi.raw')].map(x=>x.textContent)")
             assert "Search" in values and "Appearance" in values
             assert pending in p.eval("document.querySelector('#dg-evidence-panel .dg-ev-grid').innerText")
-            policy_start={"de":"Genehmigungsrichtlinie", "ja":"承認方針", "fr":"Politique d’approbation", "it":"Politica di approvazione", "ru":"Политика одобрения", "es":"Política de aprobación", "zh":"批准策略"}[lang]
+            policy_start={"de":"Genehmigungsrichtlinie", "ja":"承認方針", "fr":"Politique d’approbation", "it":"Politica di approvazione", "ru":"Политика одобрения", "es":"Política de aprobación", "zh":"批准策略","ko":"승인 정책","pt":"Política de aprovação","pl":"Polityka zatwierdzania","nl":"Goedkeuringsbeleid"}[lang]
             p.wait_for("document.querySelector('.dg-ev-policy')?.textContent.startsWith("+json.dumps(policy_start)+")")
             assert "HOLD" == seal["acceptance"]
 
@@ -198,10 +202,14 @@ def test_l3_core_locale_transitions(endpoint, chrome_binary, monkeypatch):
             ("es","Configuración","Tema y espaciado"),
             ("zh",None,"主题与间距"),
             ("he",None,None),
+            ("ko","설정","테마 및 간격"),
+            ("pt","Configurações","Tema e espaçamento"),
+            ("pl","Ustawienia","Motyw i odstępy"),
+            ("nl","Instellingen","Thema en tussenruimte"),
             ("en","Settings","Theme and spacing"),
         ]:
             select(p,LANG,lang,focus=True)
-            tag="zh-CN" if lang=="zh" else lang
+            tag={"zh":"zh-CN","pt":"pt-BR"}.get(lang,lang)
             p.wait_for("document.documentElement.lang==="+json.dumps(tag)+"&&Boolean("+PANEL+")&&Boolean("+LANG+")")
             settled(p)
             assert p.eval("document.documentElement.dir")==("rtl" if lang=="he" else "ltr")
@@ -241,9 +249,13 @@ def test_l3_navigation_and_git_locale(client, chrome_page, monkeypatch):
         ("ja","選択した差分をレビュー","上部にピン留め"),
         ("ru","Проверить выбранную разницу","Закрепить вверху"),
         ("es","Revisar diff seleccionado","Fijar arriba"),
+        ("ko","선택한 diff 검토","맨 위에 고정"),
+        ("pt","Revisar diff selecionado","Fixar no topo"),
+        ("pl","Sprawdź wybrany diff","Przypnij na górze"),
+        ("nl","Geselecteerde diff beoordelen","Bovenaan vastmaken"),
     ]:
         p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
-        p.wait_for("document.documentElement.lang==="+json.dumps(lang))
+        p.wait_for("document.documentElement.lang==="+json.dumps({"pt":"pt-BR","zh":"zh-CN"}.get(lang,lang)))
         p.eval("freehandWorkbench.open('git')")
         p.wait_for("Boolean(document.querySelector('.git-files .wb-row.on'))")
         p.wait_for("Array.from(document.querySelectorAll('.wb-review button')).some(b=>b.textContent==="+json.dumps(review)+")")
@@ -285,6 +297,10 @@ def test_l3_models_locale_without_connection_or_model_change(endpoint, chrome_bi
             ("ja","接続一覧","接続を追加"),
             ("ru","Ваши подключения","Добавить подключение"),
             ("es","Tus conexiones","Añadir conexión"),
+            ("ko","내 연결","연결 추가"),
+            ("pt","Suas conexões","Adicionar conexão"),
+            ("pl","Twoje połączenia","Dodaj połączenie"),
+            ("nl","Je verbindingen","Verbinding toevoegen"),
         ]:
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.wait_for("document.querySelector('dialog.settings')?.innerText.includes("+json.dumps(heading)+")")
@@ -313,6 +329,10 @@ def test_l3_usage_context_locale(endpoint, chrome_binary, monkeypatch):
             ("ja","この期間の支出はありません。","自動で要約する"),
             ("ru","За этот период расходов нет.","Автоматически суммировать"),
             ("es","No hay gastos en este período.","Resumir automáticamente"),
+            ("ko","이 기간에 지출이 없습니다.","자동 요약"),
+            ("pt","Nenhum gasto neste período.","Resumir automaticamente"),
+            ("pl","Brak wydatków w tym okresie.","Podsumuj automatycznie"),
+            ("nl","Geen uitgaven in deze periode.","Automatisch samenvatten"),
         ]:
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("void openSettings('usage');true")
@@ -344,6 +364,10 @@ def test_l3_tools_skills_locale(endpoint, chrome_binary, monkeypatch):
             ("ja","サーバーを追加","あなたのスキル"),
             ("ru","Добавить сервер","Ваши навыки"),
             ("es","Añadir un servidor","Sus habilidades"),
+            ("ko","서버 추가","내 스킬"),
+            ("pt","Adicionar um servidor","Suas skills"),
+            ("pl","Dodaj serwer","Twoje umiejętności"),
+            ("nl","Een server toevoegen","Je skills"),
         ]:
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("void openSettings('mcp');true")
@@ -375,6 +399,10 @@ def test_l3_file_editor_preferences_locale(endpoint, chrome_binary, monkeypatch)
             ("ja","ファイルを開くアプリ"),
             ("ru","Открывать файлы в"),
             ("es","Abrir archivos con"),
+            ("ko","파일을 열 앱"),
+            ("pt","Abrir arquivos em"),
+            ("pl","Otwórz pliki w"),
+            ("nl","Bestanden openen in"),
         ]:
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("void openSettings('defaults');true")
@@ -404,6 +432,10 @@ def test_l3_activity_empty_locale(endpoint, chrome_binary, monkeypatch):
             ("ja","実行中の項目なし","失敗なし","すべて確認済み"),
             ("ru","Ничего не выполняется","Нет ошибок","Всё просмотрено"),
             ("es","Nada en ejecución","Nada ha fallado","Todo al día"),
+            ("ko","실행 중인 항목 없음","실패 없음","모든 항목 확인 완료"),
+            ("pt","Nada em execução","Nada falhou","Tudo em dia"),
+            ("pl","Nic nie działa","Nic nie zawiodło","Wszystko na bieżąco"),
+            ("nl","Niets actief","Niets mislukt","Alles bijgewerkt"),
         ]:
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("freehandWorkbench.open('tasks')")
@@ -432,6 +464,10 @@ def test_l3_whitespace_labels_and_raw_values(endpoint, chrome_binary, monkeypatc
             ("ru","Объём: "),
             ("es","Alcance: "),
             ("zh","范围： "),
+            ("ko","범위: "),
+            ("pt","Escopo: "),
+            ("pl","Zakres: "),
+            ("nl","Scope: "),
             ("en","Scope: "),
         ]:
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
@@ -455,7 +491,7 @@ def test_l3_windows_dynamic_messages(endpoint, chrome_binary, monkeypatch):
     try:
         p.eval("""setInput("Local draft 0042");input.setSelectionRange(0,5);
             window.l3dynamic={session:view.session,next:view.next,files:view.files};true""")
-        for lang in ("fr","de","it","ja","ru","es","zh","en"):
+        for lang in ("fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","en"):
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("""(()=>{document.querySelector('#l3-pattern-test')?.remove();
               const row=document.createElement('div');row.id='l3-pattern-test';
@@ -495,6 +531,10 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
         ("ru","ru","Дайте ИИ-агентам свободу действий. Последнее слово за вами."),
         ("es","es","Da rienda suelta a tus agentes de IA. Tú tienes la última palabra."),
         ("zh","zh-CN","让 AI 智能体放手去做。 最终由你拍板。"),
+        ("ko","ko","AI 에이전트에게 자율성을 주세요. 최종 결정은 여러분의 몫입니다."),
+        ("pt","pt-BR","Dê liberdade aos seus agentes de IA. A palavra final é sua."),
+        ("pl","pl","Daj agentom AI wolną rękę. Ostatnie słowo należy do Ciebie."),
+        ("nl","nl","Geef je AI-agenten de vrije hand. Jij hebt het laatste woord."),
     )
     ui=Composer(endpoint,chrome_binary)
     p=ui.page
@@ -555,7 +595,7 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
         ui.close()
 
 def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monkeypatch):
-    """Real Settings changes, keyboard focus/AX names, and a fresh document restore all nine locale preferences."""
+    """Real Settings changes, keyboard focus/AX names, and a fresh document restore all thirteen locale preferences."""
     assert_production_locales()
     ui=Composer(endpoint,chrome_binary)
     p=ui.page
@@ -576,10 +616,10 @@ def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monk
         sid=p.eval("view.session")
         cwd=p.eval("view.cwd")
         model=p.eval("JSON.stringify(view.next)")
-        for lang,tag in (("en","en"),("he","he"),("fr","fr"),("de","de"),("it","it"),("ja","ja"),("ru","ru"),("es","es"),("zh","zh-CN")):
+        for lang,tag in (("en","en"),("he","he"),("fr","fr"),("de","de"),("it","it"),("ja","ja"),("ru","ru"),("es","es"),("zh","zh-CN"),("ko","ko"),("pt","pt-BR"),("pl","pl"),("nl","nl")):
             p.eval("input.setSelectionRange(1,5);void openSettings('appearance');true")
             p.wait_for("Boolean("+PANEL+")&&Boolean("+LANG+")")
-            assert p.eval("["+LANG+"][0].options.length")==9
+            assert p.eval("["+LANG+"][0].options.length")==13
             if lang=="en":
                 p.eval(PANEL+".querySelectorAll('.seg button')[1].click();true")
                 p.wait_for("document.documentElement.dataset.density==='compact'&&"+PANEL+".querySelectorAll('.seg button[aria-pressed=true]').length===1")
@@ -629,15 +669,16 @@ def test_language_selector_autonyms_remain_literal(endpoint, chrome_binary):
         ["he", "\u05e2\u05d1\u05e8\u05d9\u05ea \u00b7 Hebrew"], ["fr", "Fran\u00e7ais \u00b7 French"],
         ["de", "Deutsch \u00b7 German"], ["it", "Italiano \u00b7 Italian"], ["ja", "\u65e5\u672c\u8a9e \u00b7 Japanese"],
         ["ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439 \u00b7 Russian"], ["es", "Espa\u00f1ol \u00b7 Spanish"],
+        ["ko","한국어 · Korean"], ["pt","Português · Portuguese"], ["pl","Polski · Polish"], ["nl","Nederlands · Dutch"],
     ]
     ui = Composer(endpoint, chrome_binary)
     p = ui.page
     try:
         p.eval("void openSettings('appearance'); true")
         p.wait_for("Boolean(" + PANEL + ") && Boolean(" + LANG + ")")
-        for lang in ("ja", "he", "zh", "fr", "de", "it", "ru", "es", "en"):
+        for lang in ("ja", "he", "zh", "fr", "de", "it", "ru", "es", "ko", "pt", "pl", "nl", "en"):
             select(p, LANG, lang, focus=True)
-            tag = "zh-CN" if lang == "zh" else lang
+            tag = {"zh":"zh-CN","pt":"pt-BR"}.get(lang,lang)
             p.wait_for("document.documentElement.lang===" + json.dumps(tag) +
                        "&&Boolean(" + PANEL + ")&&Boolean(" + LANG + ")")
             settled(p)

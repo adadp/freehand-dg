@@ -5,6 +5,16 @@
 
 Modifiche nella build Windows non ufficiale. Le modifiche proprie del progetto upstream sono nel [changelog di FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Le versioni seguono lo schema `<upstream>-win.<n>` (vedi il README).
 
+## [0.2.1-win.1] - 2026-12-30
+
+- Basato su Microsoft FreeHand 0.2.1 Preview. Freehand DG mantiene la propria cartella dati Windows separata, i menu nativi, il canale di aggiornamento, nove lingue e i limiti esistenti di Delivery Guard.
+- Aggiunge coreano, portoghese brasiliano, polacco e neerlandese alle nove lingue esistenti. Interfaccia, menu e finestre di dialogo nativi di Windows, etichette di accessibilità, manuali, cronologia delle versioni e slogan di benvenuto scritti a mano supportano ora tredici lingue. Il selettore mostra sempre il nome della lingua nella lingua stessa, seguito dal nome inglese.
+- Annulla e il riavvolgimento con ripristino dei file proteggono i file ignorati preesistenti quando cambiano le regole di esclusione Git o il ramo. La vista Modifiche predefinita non ne espone il contenuto. I checkpoint storici con prove insufficienti preservano i file ambigui o rifiutano il ripristino; se manca la fine del turno, il ripristino viene rifiutato. Esegui un backup e verifica le modifiche proposte prima di ripristinare.
+- Se mancano checkpoint necessari o contenuti salvati, il ripristino dei file viene rifiutato prima di modificare file o cronologia della conversazione. I checkpoint possono dipendere da oggetti Git del progetto che possono scomparire durante la pulizia del repository; non sostituiscono un backup.
+- Una cattura dell'area di lavoro che rileva uno stato Git o un inventario incoerente resta non verificata. Le prove di revisione incomplete, obsolete o divergenti non possono essere approvate. Questa versione di sicurezza non promette migliori tassi di approvazione al primo tentativo né un'identità dell'operatore autenticata in modo indipendente.
+- Su Windows l’attesa del checkpoint è limitata a dieci secondi. I checkpoint completati e legittimamente consumati da un ripristino riuscito non impediscono più un successivo annullamento valido. Se non è possibile finalizzare la cronologia di ripristino, ulteriori ripristini di file vengono rifiutati; i file o la cronologia della conversazione potrebbero essere già cambiati. Controlla l’area di lavoro e la cronologia prima di ulteriori annullamenti; non ripetere il ripristino.
+- Un push normalmente punta al nome del ramo corrente sul remoto selezionato, anche se il ramo segue un ramo con un nome diverso. Le impostazioni esplicite upstream o tracking sono rispettate. Le conferme di push e pull request mostrano la destinazione precisa del push, mentre Pull mostra il ramo seguito.
+
 ## [0.2.0-win.2] - 2026-12-28
 
 - Aggiunge francese, tedesco, italiano, giapponese, russo e spagnolo oltre a inglese, ebraico e cinese semplificato. Scegli la lingua in Impostazioni → Aspetto. L’ebraico mantiene il layout da destra a sinistra; le altre lingue usano quello da sinistra a destra. Il selettore della lingua mostra sempre il nome nativo di ogni lingua seguito dal nome inglese, indipendentemente dalla lingua attiva.
