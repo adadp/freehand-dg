@@ -5,6 +5,12 @@
 
 Modifiche nella build Windows non ufficiale. Le modifiche proprie del progetto upstream sono nel [changelog di FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Le versioni seguono lo schema `<upstream>-win.<n>` (vedi il README).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Aggiunti arabo e hindi: interfaccia desktop, manuali, cronologia delle versioni, accessibilità e grafica di benvenuto supportano ora 20 lingue.
+- Riprogettato Prova Delivery Guard con schede di esempio riconoscibili, spaziatura migliore, focus da tastiera e stile coerente con il tema. I comandi nativi non utilizzabili durante una finestra modale vengono disattivati e ripristinati alla chiusura.
+- La finestra Informazioni presenta Freehand DG come edizione Windows indipendente mantenuta da ADADP AI LTD, mantenendo l’attribuzione e la dichiarazione di non affiliazione a Microsoft.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Le ricevute di Delivery Guard più chiare separano il risultato, la provenienza esatta della decisione locale e l’attuale possibilità di approvare. I dettagli tecnici restano disponibili e le letture passive dello stato vengono registrate senza affollare la conversazione.

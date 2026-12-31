@@ -15,11 +15,11 @@ function fixture() {
  return ctx;
 }
 const fields=s=>[...s.matchAll(/\$\d+|\{\w+\}/g)].map(m=>m[0]).sort();
-test("all 17 translated locales cover the complete combined base and DG inventory",async()=>{
+test("all 19 translated locales cover the complete combined base and DG inventory",async()=>{
  const ctx=fixture();
  const base=vm.runInNewContext(read("locale-fr.js").replace(/^export default /,"(").replace(/;\s*$/, ")"));
  const keys=[...new Set([...Object.keys(base),...JSON.parse(read("dg-catalog-contract.json"))])];
- assert.equal(keys.length,2168);
+ assert.equal(keys.length,2171);
  const missing=[],bad=[];
  for(const {id,tag} of ctx.freehandLocales.enabled){
    if(id==="en")continue;
@@ -33,4 +33,24 @@ test("all 17 translated locales cover the complete combined base and DG inventor
  }
  console.log("Catalog admission",keys.length,"source keys",missing.length,"missing",bad.length,"placeholder differences");
  assert.deepEqual(missing,[]); assert.deepEqual(bad,[]);
+});
+test("Arabic and Hindi preserve full pattern inventories and mixed-direction technical values",async()=>{
+ const ctx=fixture(), catalog=ctx.freehandLocaleCatalogs;
+ const ref=catalog.id;
+ for (const id of ["ar","hi"]) {
+   const data=catalog[id]; assert.ok(data,id);
+   assert.deepEqual(Object.keys(data.patterns).sort(),Object.keys(ref.patterns).sort(),id);
+   assert.equal(data.extra.length,102,id);
+   for (const key of Object.keys(ref.patterns)) assert.deepEqual(fields(data.patterns[key]),fields(ref.patterns[key]),id+":"+key);
+   assert.deepEqual(data.extra.map(x=>x[0]),ref.extra.map(x=>x[0]),id);
+   for(let i=0;i<data.extra.length;i++)assert.deepEqual(fields(data.extra[i][1]),fields(ref.extra[i][1]),id+":"+i);
+   await ctx.freehandLanguage(id);
+   const t=ctx.freehandI18n.translate;
+   for (const [sample,marker] of [["Unexpected interface error: E-0042","E-0042"],["The model looked at C:\\work\\0042.txt","C:\\work\\0042.txt"],["3 of 12","3"]]) {
+     const value=t(sample,id);
+     assert.ok(value && value!==sample && value.includes(marker), id+":"+sample);
+     if(id==="ar")assert.ok(value.includes("\u2068"+marker+"\u2069"),value);
+   }
+   assert.equal(ctx.document.documentElement.dir,id==="ar"?"rtl":"ltr");
+ }
 });

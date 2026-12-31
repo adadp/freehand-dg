@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Checks whatsnew/releases.json (the What's new window's notes) against CHANGELOG.md: every
-// release of the changelog has its entry, with the same date, nothing else is listed, each item has English and Hebrew (and all nine locales with --all-locales), and
+// release of the changelog has its entry, with the same date, nothing else is listed, each item has English and Hebrew (and all enabled locales with --all-locales), and
 // a release based on a new upstream version carries upstream's changes. The build runs it with the version it builds.
 //   node scripts/check-whatsnew.js [version] [--all-locales]
 "use strict";

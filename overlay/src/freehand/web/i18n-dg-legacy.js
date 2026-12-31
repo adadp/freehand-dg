@@ -344,7 +344,7 @@
     // Additional Windows message templates are fallback-only, after all original lookups.
     // Compile once per locale; never translate a captured name, path or code value.
     if (!he) for (const [re, text] of extraByLocale[id] || []) {
-      if (text && re.test(key)) return key.replace(re, text);
+      if (text && re.test(key)) return key.replace(re, locale.dir === "rtl" ? isolate(text) : text);
     }
     return null;
   };

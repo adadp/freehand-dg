@@ -607,9 +607,9 @@ async function rendered(language, state) {
 
 const preamble = "# Freehand DG 0.2.2-win.2\n**Signed installer**\n> [!IMPORTANT]\n> Shared Undo warning.\n- **SHA-256:** abc123\n## Changes\nShared change paragraph.";
 const suffix = "## Further details\nShared postscript.";
-const section = ({ id, name }) => {
+const section = ({ id, name, dir }) => {
   const lines = Array.from({ length: 96 }, (_, i) => "- LOCALE_" + id + "_LINE_" + String(i).padStart(3, "0") + " " + "details ".repeat(12));
-  if (id === "he") lines.unshift('<div dir="rtl">'), lines.push("</div>");
+  if (dir === "rtl") lines.unshift('<div dir="rtl">'), lines.push("</div>");
   return "### " + name + "\n" + lines.join("\n");
 };
 const multilingual = [preamble, ...registry.enabled.map(section), suffix].join("\n");
@@ -617,7 +617,7 @@ function readyNotes(notes, overrides = {}) {
   return { phase: "ready", current: "0.2.2-win.1", version: "0.2.2-win.2", notesVersion: "0.2.2-win.2", notes, ...overrides };
 }
 
-test("all eighteen locales show the selected complete section and shared release information; installed and target versions are distinct", async () => {
+test("all twenty locales show the selected complete section and shared release information; installed and target versions are distinct", async () => {
   assert.ok(multilingual.length > 4000 && multilingual.split("\n").length > 80);
   assert.notEqual(releaseNotes(multilingual), null);
   for (const locale of registry.enabled) {
@@ -639,8 +639,8 @@ test("all eighteen locales show the selected complete section and shared release
     for (const other of registry.enabled.filter(e => e.id !== locale.id)) assert.ok(!displayed.includes("LOCALE_" + other.id + "_LINE_"), other.id);
     assert.doesNotMatch(displayed, /\[!IMPORTANT\]|<div|<\/div>|\*\*/);
     assert.equal(get("notes").children.find(p => p.textContent === "IMPORTANT").className, "alert-head");
-    if (locale.id === "he") {
-      assert.equal(get("notes").children.find(p => p.textContent.includes("LOCALE_he_LINE_095")).dir, "rtl");
+    if (locale.dir === "rtl") {
+      assert.equal(get("notes").children.find(p => p.textContent.includes("LOCALE_" + locale.id + "_LINE_095")).dir, "rtl");
       assert.ok(get("installed-version").textContent.includes("\u20660.2.2-win.1\u2069"));
       assert.ok(get("notes-title").textContent.includes("\u20660.2.2-win.2\u2069"));
     }

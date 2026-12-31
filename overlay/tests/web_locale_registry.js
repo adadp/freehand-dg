@@ -9,11 +9,11 @@ const DESK = path.join(__dirname, "..", "desktop", "windows");
 const read = (file) => fs.readFileSync(path.join(WEB, file), "utf8");
 const registry = require(path.join(DESK, "locales.js"));
 
-test("renderer and desktop agree on the eighteen-locale inventory and enabled choices", () => {
+test("renderer and desktop agree on the twenty-locale inventory and enabled choices", () => {
   assert.equal(read("locale-registry.js"), fs.readFileSync(path.join(DESK, "locales.js"), "utf8"));
-  assert.deepEqual(registry.entries.map(x => x.id), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi"]);
-  assert.deepEqual(registry.entries.filter(x => x.dir === "rtl").map(x => x.id), ["he"]);
-  assert.deepEqual(registry.choices().map(x => x[0]), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi"]);
+  assert.deepEqual(registry.entries.map(x => x.id), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi", "ar", "hi"]);
+  assert.deepEqual(registry.entries.filter(x => x.dir === "rtl").map(x => x.id), ["he", "ar"]);
+  assert.deepEqual(registry.choices().map(x => x[0]), ["en", "zh", "he", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi", "ar", "hi"]);
   for (const key of ["zh", "zh-CN", "zh-Hans", "ZH-cn"]) assert.equal(registry.resolve(key).id, "zh");
   for (const key of ["xx", "__proto__", "", {}, null]) assert.equal(registry.resolve(key).id, "en");
   assert.equal(registry.find("bogus"), null);

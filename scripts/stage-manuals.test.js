@@ -8,14 +8,14 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { stageManuals } = require("./stage-manuals");
 
-test("all eighteen exact manual files are required and copied byte-for-byte", () => {
+test("all twenty exact manual files are required and copied byte-for-byte", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "freehand-dg-manual-stage-"));
   try {
     const docs = path.join(root, "docs"), out = path.join(root, "out");
     fs.mkdirSync(docs);
-    const names = ["FREEHAND-MANUAL.md", ...["zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"].map(id => "FREEHAND-MANUAL." + id + ".md")];
+    const names = ["FREEHAND-MANUAL.md", ...["zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi","ar","hi"].map(id => "FREEHAND-MANUAL." + id + ".md")];
     for (const name of names.slice(0, -1)) fs.writeFileSync(path.join(docs, name), "# unique " + name);
-    assert.throws(() => stageManuals(docs, out), /FREEHAND-MANUAL.vi.md/);
+    assert.throws(() => stageManuals(docs, out), /FREEHAND-MANUAL.hi.md/);
     assert.equal(fs.existsSync(out), false, "no partial stage");
     fs.writeFileSync(path.join(docs, names.at(-1)), "");
     assert.throws(() => stageManuals(docs, out), /Empty manual/);

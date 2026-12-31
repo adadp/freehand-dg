@@ -347,8 +347,11 @@ def test_guided_examples_are_modal_local_and_preserve_draft(endpoint, chrome_bin
         page.eval("[...dialog.querySelectorAll('.dg-shortcuts button')].find(b=>b.textContent==='Try Delivery Guard').click();true")
         page.wait_for("dialog.open && dialog.classList.contains('dg-demo')")
         def press(label):
-            page.wait_for("(() => {const b=[...dialog.querySelectorAll('button')].find(x=>x.textContent.trim()==="+json.dumps(label)+");if(!b)return false;b.click();return true})()")
+            page.wait_for("(() => {const b=[...dialog.querySelectorAll('button')].find(x=>(x.querySelector('.dg-card-title')?.textContent||x.textContent).trim()==="+json.dumps(label)+");if(!b)return false;b.click();return true})()")
         assert "Simulation only" in page.eval("dialog.textContent")
+        assert page.eval("dialog.querySelectorAll('.dg-example-card').length") == 3
+        assert page.eval("[...dialog.querySelectorAll('.dg-example-card')].every(b=>document.getElementById(b.getAttribute('aria-labelledby'))&&document.getElementById(b.getAttribute('aria-describedby')))")
+        assert page.eval("Number.parseFloat(getComputedStyle(dialog).paddingInlineStart)") >= 24
         press("Did the code change after review?")
         assert "Approval unavailable" in page.eval("dialog.textContent")
         press("Simulate review")
@@ -364,7 +367,7 @@ def test_guided_examples_are_modal_local_and_preserve_draft(endpoint, chrome_bin
         press("Acknowledge in demo")
         assert "Acknowledged (not resolved)" in page.eval("dialog.textContent")
         press("Back to examples")
-        press("What will the model see?")
+        press("What text is submitted to the model?")
         assert "Scripted reply" in page.eval("dialog.textContent")
         press("Open Review")
         page.wait_for("dialog.open && dialog.classList.contains('dg-composer')")
@@ -408,7 +411,7 @@ def test_win3_all_locales_guided(endpoint, chrome_binary, tmp_path):
     page = open_page(endpoint, chrome_binary, endpoint[1])
     try:
         page.set_viewport(850, 650)
-        locales = ["en","he","fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"]
+        locales = ["en","he","fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","zh-TW","id","tr","uk","vi", "ar", "hi"]
         for index, locale in enumerate(locales):
             page.eval("dialog.close();true")
             page.eval("freehandLanguage(" + json.dumps(locale) + ").then(()=>true)")
@@ -418,7 +421,21 @@ def test_win3_all_locales_guided(endpoint, chrome_binary, tmp_path):
             title = page.eval("freehandI18n.translate('Try Delivery Guard')")
             assert (title == "Try Delivery Guard") == (locale == "en"), (locale, title)
             page.wait_for("document.getElementById('dg-demo-title').textContent === " + json.dumps(title))
-            assert page.eval("document.documentElement.dir") == ("rtl" if locale == "he" else "ltr")
+            assert page.eval("document.documentElement.dir") == ("rtl" if locale in ("he","ar") else "ltr")
+            keys = ["Did the code change after review?", "Did the test change too?", "What text is submitted to the model?"]
+            details = ["Compare the reviewed code with the state captured at sealing.", "See how a weakened test can still pass.", "Inspect the exact sample review input."]
+            page.wait_for("[...dialog.querySelectorAll('.dg-card-title')].map(e=>e.textContent).join('|') === "+json.dumps("|".join(page.eval("freehandI18n.translate("+json.dumps(k)+")") for k in keys)))
+            page.wait_for("[...dialog.querySelectorAll('.dg-card-detail')].map(e=>e.textContent).join('|') === "+json.dumps("|".join(page.eval("freehandI18n.translate("+json.dumps(k)+")") for k in details)))
+            if locale != "en":
+                assert all(page.eval("freehandI18n.translate("+json.dumps(k)+")") != k for k in details+keys)
+            for width,height in ((850,650),(420,480)):
+                page.set_viewport(width,height)
+                assert page.eval("dialog.scrollWidth <= dialog.clientWidth + 1")
+                assert page.eval("[...dialog.querySelectorAll('.dg-example-card')].every(b=>b.getBoundingClientRect().width <= dialog.clientWidth && b.scrollWidth <= b.clientWidth+1)")
+                assert page.eval("dialog.getBoundingClientRect().right <= innerWidth && dialog.getBoundingClientRect().left >= 0")
+                page.eval("dialog.querySelector('.dg-demo-actions button').scrollIntoView({block:'nearest'});true")
+                assert page.eval("dialog.querySelector('.dg-demo-actions button').getBoundingClientRect().bottom <= dialog.getBoundingClientRect().bottom")
+            page.set_viewport(850,650)
             page.eval("dialog.querySelectorAll('.dg-demo-content > button')[1].click();true")
             note = page.eval("freehandI18n.translate('Ticket IDs must remain exact and distinct.')")
             page.wait_for("dialog.querySelector('.dg-demo-content > p').textContent === " + json.dumps(note))

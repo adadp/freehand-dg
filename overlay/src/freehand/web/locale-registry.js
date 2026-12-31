@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ADADP AI LTD (ADADP original localization contributions; upstream and third-party rights retained)
 // SPDX-License-Identifier: MIT
 // Shared locale contract. The desktop copy is byte-checked against the renderer copy.
-// Eighteen private migration locale identifiers; production admission requires complete catalogs.
+// Twenty production locale identifiers; admission requires complete catalogs.
 (function (factory) {
   "use strict";
   const registry = factory();
@@ -28,6 +28,8 @@
     { id: "tr", tag: "tr", name: "Türkçe", englishName: "Turkish", dir: "ltr", enabled: true },
     { id: "uk", tag: "uk", name: "Українська", englishName: "Ukrainian", dir: "ltr", enabled: true },
     { id: "vi", tag: "vi", name: "Tiếng Việt", englishName: "Vietnamese", dir: "ltr", enabled: true },
+    { id: "ar", tag: "ar", name: "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", englishName: "Arabic", dir: "rtl", enabled: true },
+    { id: "hi", tag: "hi", name: "\u0939\u093f\u0928\u094d\u0926\u0940", englishName: "Hindi", dir: "ltr", enabled: true },
   ].map((entry) => Object.freeze({ ...entry, aliases: Object.freeze(entry.aliases || []) })));
   const enabled = Object.freeze(entries.filter((entry) => entry.enabled));
   function find(value) {

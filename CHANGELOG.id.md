@@ -5,6 +5,12 @@
 
 Perubahan pada versi Windows tidak resmi. Perubahan upstream sendiri ada di [changelog FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versi menggunakan `<upstream>-win.<n>` (lihat README).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Menambahkan bahasa Arab dan Hindi sehingga antarmuka desktop, panduan, riwayat rilis, aksesibilitas, dan ilustrasi sambutan mendukung 20 bahasa.
+- Mendesain ulang Coba Delivery Guard dengan kartu contoh yang jelas, jarak lebih baik, fokus papan ketik, dan gaya sesuai tema. Perintah native yang tidak dapat digunakan selama dialog modal dinonaktifkan dan dipulihkan saat dialog ditutup.
+- Jendela Tentang menyatakan bahwa Freehand DG adalah edisi Windows independen yang dikelola ADADP AI LTD, dengan tetap mencantumkan atribusi Microsoft dan keterangan tidak berafiliasi.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Tanda terima Delivery Guard yang lebih jelas memisahkan hasil, asal-usul keputusan lokal yang tepat, dan kelayakan persetujuan saat ini. Detail teknis tetap tersedia, dan pembacaan status pasif tetap diaudit tanpa memenuhi percakapan.

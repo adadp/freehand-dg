@@ -3,7 +3,7 @@
 <!-- SPDX-FileCopyrightText: 2026 ADADP AI LTD (original copyrightable documentation and translations; upstream and third-party rights retained) -->
 <!-- SPDX-License-Identifier: MIT -->
 
-本手册分为四个部分：什么是 Freehand DG、Windows 版新增了哪些内容、推荐工作流以及简短的故障排除说明。内容涵盖上游 FreeHand v0.2.2 与 Freehand DG 0.2.2-win.2。 如需切换手册语言，请在 **设置 → 外观 → 语言** 中选择十八种语言之一，然后重新打开 **帮助 → Freehand DG 手册**（F1）。
+本手册分为四个部分：什么是 Freehand DG、Windows 版新增了哪些内容、推荐工作流以及简短的故障排除说明。内容涵盖上游 FreeHand v0.2.2 与 Freehand DG 0.2.2-win.4。 如需切换手册语言，请在 **设置 → 外观 → 语言** 中选择二十种语言之一，然后重新打开 **帮助 → Freehand DG 手册**（F1）。
 
 
 > Git 忽略规则或分支发生变化时，撤销及恢复文件的回退操作会保护原先存在的忽略文件。默认变更输出不显示其内容。历史检查点证据不足时，会保留无法确定的文件或拒绝恢复；未记录操作结束时拒绝恢复。恢复前请备份文件并检查拟议变更。 如果所需检查点或已保存的内容不可用，文件恢复会在修改任何文件或聊天历史之前被拒绝。检查点可能依赖项目中的 Git 对象，这些对象可能在清理仓库时消失；检查点不能替代备份。 Windows 检查点等待时间限定为十秒。已完成且在成功恢复中正常使用的检查点不再阻止后续正常撤销。如果无法完成恢复历史记录，将拒绝进一步文件恢复；文件或对话历史可能已经发生更改。再次撤销前请检查工作区和历史记录，不要重复恢复。 推送通常以所选远程上的当前分支名为目标，即使该分支跟踪不同名称的分支。明确设置的 upstream 或 tracking 模式仍有效。Push 和拉取请求确认显示准确的推送目标，Pull 显示所跟踪的分支。 快照跳过常见的部分下载和超过 10 MiB 的单个文件。每轮变更内容预算为 100 MiB；磁盘空间不足可能阻止检查点录入。每个会话最多保留 100 个检查点，30 天内无新记录边界则历史过期。 DG 保留经验证的文件句柄录入、忽略路径及防泄露保护、历史恢复检查以及基于已准备内容的恢复。丢弃或过期的检查点不等于成功消耗的检查点；覆盖不足时必须在修改文件或对话历史前拒绝文件恢复。
@@ -73,7 +73,7 @@ flowchart TD
 | 分区 | 用途 |
 |---|---|
 | 常规 | 聊天行为、用于打开文件的编辑器、通知；Windows 版还包含关闭时最小化到托盘、**启动（Startup）**（最大化或全屏启动）和 **更新（Updates）**（自动检查与自动下载） |
-| 外观 | 主题（跟随系统、浅色、深色；Windows 版还包含 CAB Parchment 和 Omarchy）、字体、界面密度、语言（十八种语言） |
+| 外观 | 主题（跟随系统、浅色、深色；Windows 版还包含 CAB Parchment 和 Omarchy）、字体、界面密度、语言（二十种语言） |
 | 键盘快捷键 | 自定义常用操作的快捷键 |
 | 模型 | 默认模型、连接与账户登录 |
 | 上下文 | 可选的长聊天自动摘要（默认关闭） |
@@ -120,18 +120,18 @@ flowchart TD
 
 Microsoft FreeHand 支持 macOS 和 Linux。[v0.2.0 预览版](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) 同样提供官方原生 Windows x64 安装程序、CLI 和 Web 界面；请参阅 [Windows 指南](https://github.com/microsoft/FreeHand/blob/v0.2.0/docs/windows.md)。从源码构建是可选的。
 
-Freehand DG 0.2.2-win.2 是基于上游 v0.2.2 的独立 Windows 发行版。两个原生发行版均使用 Git for Windows 而非 WSL。DG 新增了可选的 Delivery Guard、可验证交付证据与人工审批记录、支持十八种语言的界面（希伯来语从右向左显示）、额外主题、本地化手册以及专属的 Windows 桌面与更新改进。请在 [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues) 报告 DG 相关问题，并在上游仓库报告 Microsoft FreeHand 的问题。
+Freehand DG 0.2.2-win.4 是基于上游 v0.2.2 的独立 Windows 发行版。两个原生发行版均使用 Git for Windows 而非 WSL。DG 新增了可选的 Delivery Guard、可验证交付证据与人工审批记录、支持二十种语言的界面（希伯来语和阿拉伯语从右向左显示）、额外主题、本地化手册以及专属的 Windows 桌面与更新改进。请在 [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues) 报告 DG 相关问题，并在上游仓库报告 Microsoft FreeHand 的问题。
 
-**升级重要提示：** Freehand DG 0.2.2-win.2 使用 `%USERPROFILE%\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\.freehand` 相互独立。如果新的主目录尚不存在，从旧版 DG 升级将从一个全新的数据配置文件开始。旧聊天、草稿、技能、设置和登录状态既不会自动迁移，也不会被删除。仅当默认 DG 主目录不存在时，才会将已保存的桌面语言和主题带入其中；不会覆盖新主目录中已有的设置或显式覆盖的配置文件。空聊天列表并不代表数据丢失。请保留旧文件夹及备份。显式设置 `FREEHAND_HOME` 会覆盖默认目录；切勿让两个发行版指向同一个数据文件夹。共享的 `~/.agents/skills` 目录、Windows 凭据管理器以及外部 Git/GitHub 凭据不会通过该主目录隔离；显式指定的非默认配置文件不会自动发现共享技能。
+**升级重要提示：** Freehand DG 0.2.2-win.4 使用 `%USERPROFILE%\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\.freehand` 相互独立。如果新的主目录尚不存在，从旧版 DG 升级将从一个全新的数据配置文件开始。旧聊天、草稿、技能、设置和登录状态既不会自动迁移，也不会被删除。仅当默认 DG 主目录不存在时，才会将已保存的桌面语言和主题带入其中；不会覆盖新主目录中已有的设置或显式覆盖的配置文件。空聊天列表并不代表数据丢失。请保留旧文件夹及备份。显式设置 `FREEHAND_HOME` 会覆盖默认目录；切勿让两个发行版指向同一个数据文件夹。共享的 `~/.agents/skills` 目录、Windows 凭据管理器以及外部 Git/GitHub 凭据不会通过该主目录隔离；显式指定的非默认配置文件不会自动发现共享技能。
 
-**从 win.4 升级前：** 在仍运行原有 DG 安装及其原数据配置文件时，请将需要的聊天导出为 HTML（含宿主回执摘要）。对于已封存的 Delivery Guard 证据，请另行通过 Evidence → Export 保存 Markdown 报告。这些导出文件仅供查阅参考，并非可导入的配置文件或完整回执日志；分享前请务必复查。退出两个发行版，并为旧数据文件夹和 DG 桌面设置做好私密备份。切勿将 `auth.json`、凭据或整个旧文件夹复制到新配置文件中，也不要将两个发行版指向同一个主目录。如需回滚，请退出 DG 并在原位置重新安装经校验的旧版安装程序；保留两个数据文件夹，且仅在确认 Microsoft FreeHand 未使用旧文件夹后才使用它。如果升级后仍需访问旧数据，请保留原始文件，并先在单独的副本上测试恢复流程。已经过验证的共存与恢复步骤请参阅 [共存与恢复检查](https://github.com/adadp/freehand-dg/blob/main/docs/EDITION-ACCEPTANCE.md)。
+**从 0.1.6-win.4 升级前：** 在仍运行原有 DG 安装及其原数据配置文件时，请将需要的聊天导出为 HTML（含宿主回执摘要）。对于已封存的 Delivery Guard 证据，请另行通过 Evidence → Export 保存 Markdown 报告。这些导出文件仅供查阅参考，并非可导入的配置文件或完整回执日志；分享前请务必复查。退出两个发行版，并为旧数据文件夹和 DG 桌面设置做好私密备份。切勿将 `auth.json`、凭据或整个旧文件夹复制到新配置文件中，也不要将两个发行版指向同一个主目录。如需回滚，请退出 DG 并在原位置重新安装经校验的旧版安装程序；保留两个数据文件夹，且仅在确认 Microsoft FreeHand 未使用旧文件夹后才使用它。如果升级后仍需访问旧数据，请保留原始文件，并先在单独的副本上测试恢复流程。已经过验证的共存与恢复步骤请参阅 [共存与恢复检查](https://github.com/adadp/freehand-dg/blob/main/docs/EDITION-ACCEPTANCE.md)。
 
 ### 安装
 
 1. **必须安装 Git for Windows。** 可通过安装程序中的可选步骤安装，或按下方 [Git for Windows 设置](#git-for-windows-设置必需) 操作。
 2. 从[最新版本](https://github.com/adadp/freehand-dg/releases/latest) **下载** `Freehand-DG-Windows-<version>-x64-Setup.exe`（0.1.6-win.4 之前的版本命名为 `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`）和 `SHA256SUMS.txt`。
 3. **校验下载文件：** 在 PowerShell 中运行 `Get-FileHash .\Freehand-*-Windows-*.exe`，并与 `SHA256SUMS.txt` 中该文件对应的哈希值比对。
-4. **校验通过后再运行安装程序。** 即使安装程序已经数字签名，SmartScreen 也可能提示警告。请在 GitHub 发布页核对发布者、预期签名状态与校验和。 安装程序提供支持自定义文件夹的当前用户安装。 0.2.2-win.2 的全新当前用户安装默认使用 `%LOCALAPPDATA%\Programs\freehand-dg`。升级保留有效且独立的 DG 安装目录。切勿选择 Microsoft 的 `freehand-desktop` 目录。如果安装程序报告混合安装或无法处理的旧注册记录，请停止并寻求恢复指导，不要删除任何配置文件目录。先完成正在进行的工作并退出 Freehand DG；后台服务可能继续运行直至空闲。DG 应用或后台服务仍在运行时，安装和卸载会拒绝继续，而不会强制结束进程。
+4. **校验通过后再运行安装程序。** 即使安装程序已经数字签名，SmartScreen 也可能提示警告。请在 GitHub 发布页核对发布者、预期签名状态与校验和。 安装程序提供支持自定义文件夹的当前用户安装。 0.2.2-win.4 的全新当前用户安装默认使用 `%LOCALAPPDATA%\Programs\freehand-dg`。升级保留有效且独立的 DG 安装目录。切勿选择 Microsoft 的 `freehand-desktop` 目录。如果安装程序报告混合安装或无法处理的旧注册记录，请停止并寻求恢复指导，不要删除任何配置文件目录。先完成正在进行的工作并退出 Freehand DG；后台服务可能继续运行直至空闲。DG 应用或后台服务仍在运行时，安装和卸载会拒绝继续，而不会强制结束进程。
 5. 待 Git for Windows 就绪后，从开始菜单 **启动 Freehand DG** 并登录。（如果新名称已被占用，升级可能会保留现有的托管快捷方式。）
 
 ### Git for Windows 设置（必需）
@@ -332,7 +332,7 @@ Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
 - 证据面板提供相同的本地操作，包括原生 CheckWash 及发现确认。打开面板、普通聊天、重放或导入证据均不会启动引擎。正在运行的检查可以取消，而不影响无关的对话工作。
 - `evidence=export` 将绑定至已封存提交的 **本地 PR 就绪报告**（Markdown）写入聊天的 `delivery-guard-evidence/` 文件夹。添加 `{"preview": true}` 可在不写入文件的情况下预览。保存时必须提供 `"expected_digest"`（即预览报告的 SHA-256）；若预览后证据发生变化，保存会被拒绝且不写入文件，需重新预览，以确保保存的文件与你审阅的内容完全一致。添加 `{"pull_request":12}` 可为指定 pull request 打标签；省略则生成绑定至提交的本地文件。系统会尽力移除令牌、密钥和本地绝对路径，但脱敏属于尽力而为（best-effort）：分享前请务必检查预览内容。绝不会向 GitHub 上传或写入任何内容。
 
-**交付证据（Delivery evidence）面板。** 点击聊天标题栏中的 **Evidence**，或点击 Delivery Guard 回执上的 **View evidence** 即可打开。它显示在可见聊天旁，支持全部十八种语言和四种主题。面板展示证据当前是最新、过期还是不完整，将宿主结果（Captured 或绑定审查的结果）与你的决定（待定、已批准或已拒绝）分开显示，并在 **Fingerprints & scope details** 下展示已封存的输入、指纹与范围。**Advisory checks**（标有 **Not approval**）可用于运行测试完整性检查和附加 OffScript 记录。**Check current state**、**New seal...**、**Record approval...**、**Reject...** 和 **Export...** 执行与手动输入命令相同的本地操作；**Export...** 会在保存或复制前展示本地 PR 就绪报告的预览。批准和拒绝仅在你确认后才会记录。点击回执上的 **View evidence** 会打开该回执对应的封存；点击审查回执上的该按钮则会打开绑定到该审查的最新封存。面板请求与确认均绑定至所属聊天及所选封存或审查，切换聊天或选择绝不会展示或改动其他聊天/选择的证据。对于尚无封存的审查回执，**View evidence** 会显示 **No seal for this review** 并在封存表单中预选该审查，而不会误显示更晚的无关封存。在首次封存之前，面板会列出可供绑定的审查回执。
+**交付证据（Delivery evidence）面板。** 点击聊天标题栏中的 **Evidence**，或点击 Delivery Guard 回执上的 **View evidence** 即可打开。它显示在可见聊天旁，支持全部二十种语言和四种主题。面板展示证据当前是最新、过期还是不完整，将宿主结果（Captured 或绑定审查的结果）与你的决定（待定、已批准或已拒绝）分开显示，并在 **Fingerprints & scope details** 下展示已封存的输入、指纹与范围。**Advisory checks**（标有 **Not approval**）可用于运行测试完整性检查和附加 OffScript 记录。**Check current state**、**New seal...**、**Record approval...**、**Reject...** 和 **Export...** 执行与手动输入命令相同的本地操作；**Export...** 会在保存或复制前展示本地 PR 就绪报告的预览。批准和拒绝仅在你确认后才会记录。点击回执上的 **View evidence** 会打开该回执对应的封存；点击审查回执上的该按钮则会打开绑定到该审查的最新封存。面板请求与确认均绑定至所属聊天及所选封存或审查，切换聊天或选择绝不会展示或改动其他聊天/选择的证据。对于尚无封存的审查回执，**View evidence** 会显示 **No seal for this review** 并在封存表单中预选该审查，而不会误显示更晚的无关封存。在首次封存之前，面板会列出可供绑定的审查回执。
 
 证据保留在其封存所在的聊天中。指纹仅证明内容未被篡改，并不构成审批。
 
@@ -366,6 +366,8 @@ Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
 | [0.2.1-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1) | 2026-12-30 | Undo 安全性、13 种语言、数字签名安装程序及独立验收记录。 |
 | 0.2.2-win.1 | 2026-12-30 | 迁移到 Microsoft v0.2.2、18 种语言及有限的检查点存储；保留 DG 保护措施。 |
 | 0.2.2-win.2 | 2026-12-31 | Delivery Guard 审查绑定和本地决定归属、发现确认、可选 CheckWash 和 OffScript 证据，以及更新说明修复。 |
+| 0.2.2-win.3 | 2026-12-31 | 更清晰的 Delivery Guard 回执将操作结果、确切的本地决定来源和当前批准资格分开显示。技术详情仍然可用，被动状态读取仍记录在审计日志中，但不会使对话拥挤。 |
+| 0.2.2-win.4 | 2027-01-01 | 新增阿拉伯语和印地语，桌面界面、手册、发布历史、无障碍功能和欢迎插图现支持 20 种语言。 重新设计“试用 Delivery Guard”，提供清晰可辨的示例卡片、更好的间距、键盘焦点和适配主题的样式。模态窗口打开时不可用的原生命令将禁用，关闭后恢复。 |
 
 ### 数据与密钥的存储位置
 

@@ -27,10 +27,10 @@ index 22aed37..f239680 100644
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal
 diff --git a/THIRD_PARTY_NOTICES.md b/THIRD_PARTY_NOTICES.md
-index b0edff0..092c04f 100644
+index b0edff0..8b07f87 100644
 --- a/THIRD_PARTY_NOTICES.md
 +++ b/THIRD_PARTY_NOTICES.md
-@@ -168,3 +168,37 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+@@ -168,3 +168,48 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
  ```
@@ -68,6 +68,17 @@ index b0edff0..092c04f 100644
 +## CheckWash 0.13.2 (optional native test-integrity gate)
 +
 +The original, unmodified CheckWash 0.13.2 zipapp is distributed under the Apache License 2.0. Source: https://github.com/taipei49314/checkwash/releases/tag/v0.13.2. SHA-256: 2f03089043d55565417d13bfc070bc97909c446b413abfefe2f28d0afbb1aa6e. The exact upstream license and distribution provenance accompany the engine in src/freehand/delivery_guard_data/ (installed under the bundled backend's freehand/delivery_guard_data/). The ADADP integration and local evidence records are separate contributions.
++
++### Win.4 localized welcome artwork
++
++Arabic welcome lettering was generated from **Aref Ruqaa Regular** and Hindi
++lettering from **Kalam Regular**, obtained from the Google Fonts repository
++at commit d50d12f162efc7bde4ce60f64b03949c56c9f317 under the SIL Open Font
++License, Version 1.1. The Arabic and Devanagari letters were shaped before
++outline generation. Only SVG vector outlines are distributed, not font binaries.
++Aref Ruqaa: Copyright 2015-2020 The Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), with Reserved Font Name EURM10. Kalam: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
++The exact license text and source provenance are provided in
++docs/LOCALIZATION-ARTWORK.md and vendor/fonts/arefruqaa and vendor/fonts/kalam.
 diff --git a/desktop/background-updates.js b/desktop/background-updates.js
 index 69528cd..3255543 100644
 --- a/desktop/background-updates.js
@@ -96,7 +107,7 @@ index 5310416..7dc4bac 100644
      from freehand.acp_mcp import main
      main()
 diff --git a/desktop/main.js b/desktop/main.js
-index 7d175d3..aee5069 100644
+index 7d175d3..e775bff 100644
 --- a/desktop/main.js
 +++ b/desktop/main.js
 @@ -1,17 +1,17 @@
@@ -162,12 +173,40 @@ index 7d175d3..aee5069 100644
        } catch {
          reject(new Error(err.trim() || `freehand web --background exited with status ${code}`));
        }
-@@ -191,44 +199,53 @@ function buildMenu() {
+@@ -181,6 +189,27 @@ function windowChrome(platform, dark) {
+   return { titleBarStyle: "hidden", titleBarOverlay: { ...titleBarColors(dark), height: TITLE_BAR_HEIGHT } };
+ }
+ 
++// The DG dialogs are real renderer modals. Keep unrelated native commands visibly unavailable.
++let dgModalMenuOpen = false;
++function setDGModalMenu(open) {
++  if (!WINDOWS || dgModalMenuOpen === open) return;
++  dgModalMenuOpen = open;
++  buildMenu();
++}
++function dgModalItem(item) {
++  if (!WINDOWS || item.type === "separator") return item;
++  const result = { ...item };
++  if (dgModalMenuOpen) {
++    result.enabled = false;
++    result.registerAccelerator = false;
++  }
++  // A stale native menu click must not navigate underneath a newly opened modal.
++  if (typeof item.click === "function") result.click = function (...args) {
++    if (dgModalMenuOpen) return;
++    return item.click.apply(this, args);
++  };
++  return result;
++}
+ function buildMenu() {
+   const mac = process.platform === "darwin";
+   const quit = process.platform === "win32"
+@@ -191,45 +220,54 @@ function buildMenu() {
      ["zoomOut", "CmdOrCtrl+numsub"]].map(([role, accelerator]) => ({ role, accelerator, visible: false }));
    const shortcuts = readState().shortcuts || {};
    const accelerator = (name, fallback) => (shortcuts[name] || fallback).replace("Mod", "CmdOrCtrl");
 -  const settings = { label: "Settings…", accelerator: accelerator("settings", "Mod+,"), click: () => tell("settings") };
-+  const settings = { label: t("Settings…"), accelerator: accelerator("settings", "Mod+,"), click: () => tell("settings") };
++  const settings = dgModalItem({ label: t("Settings…"), accelerator: accelerator("settings", "Mod+,"), click: () => tell("settings") });
    Menu.setApplicationMenu(Menu.buildFromTemplate([
      ...(mac ? [{ role: "appMenu", submenu: [{ role: "about" }, { type: "separator" }, settings,
                                               { type: "separator" }, { role: "hide" }, { role: "hideOthers" },
@@ -175,12 +214,13 @@ index 7d175d3..aee5069 100644
 -    { label: "File", submenu: [
 -      { label: "New Session", accelerator: accelerator("new", "Mod+N"), click: () => tell("new") },
 -      { label: "Open Folder…", accelerator: "CmdOrCtrl+O",
-+    { label: t("File"), submenu: [
-+      { label: t("New Session"), accelerator: accelerator("new", "Mod+N"), click: () => tell("new") },
-+      { label: t("Open Folder…"), accelerator: "CmdOrCtrl+O",
-         click: async () => { const folder = await pickFolder(); if (folder) tell("folder", folder); } },
+-        click: async () => { const folder = await pickFolder(); if (folder) tell("folder", folder); } },
 -      { label: "Go Anywhere…", accelerator: accelerator("switcher", "Mod+K"), click: () => tell("find") },
-+      { label: t("Go Anywhere…"), accelerator: accelerator("switcher", "Mod+K"), click: () => tell("find") },
++    { label: t("File"), submenu: [
++      dgModalItem({ label: t("New Session"), accelerator: accelerator("new", "Mod+N"), click: () => tell("new") }),
++      dgModalItem({ label: t("Open Folder…"), accelerator: "CmdOrCtrl+O",
++        click: async () => { const folder = await pickFolder(); if (folder && !dgModalMenuOpen) tell("folder", folder); } }),
++      dgModalItem({ label: t("Go Anywhere…"), accelerator: accelerator("switcher", "Mod+K"), click: () => tell("find") }),
        ...(mac ? [] : [{ type: "separator" }, settings, { type: "separator" }, quit]),
      ] },
 -    { label: "Edit", submenu: [
@@ -193,22 +233,24 @@ index 7d175d3..aee5069 100644
 -      { label: "Find…", accelerator: "CmdOrCtrl+F", click: () => tell("findtext") },
 -      { label: "Find Next", accelerator: "CmdOrCtrl+G", click: () => tell("findnext") },
 -      { label: "Find Previous", accelerator: "CmdOrCtrl+Shift+G", click: () => tell("findprev") },
-+      { label: t("Find…"), accelerator: "CmdOrCtrl+F", click: () => tell("findtext") },
-+      { label: t("Find Next"), accelerator: "CmdOrCtrl+G", click: () => tell("findnext") },
-+      { label: t("Find Previous"), accelerator: "CmdOrCtrl+Shift+G", click: () => tell("findprev") },
++      dgModalItem({ label: t("Find…"), accelerator: "CmdOrCtrl+F", click: () => tell("findtext") }),
++      dgModalItem({ label: t("Find Next"), accelerator: "CmdOrCtrl+G", click: () => tell("findnext") }),
++      dgModalItem({ label: t("Find Previous"), accelerator: "CmdOrCtrl+Shift+G", click: () => tell("findprev") }),
      ] },
 -    { label: "View", submenu: [
 +    { label: t("View"), submenu: [
        ...[["files", "Files", "Alt+1"], ["git", "Git", "Alt+2"], ["terminal", "Terminal", "Alt+3"],
-         ["tasks", "Inbox", "Alt+4"], ["health", "Service Health", "Alt+5"]].map(([key, label, fallback]) => ({
+-        ["tasks", "Inbox", "Alt+4"], ["health", "Service Health", "Alt+5"]].map(([key, label, fallback]) => ({
 -          label, accelerator: accelerator(key, fallback), click: () => tell("workbench", key),
++        ["tasks", "Inbox", "Alt+4"], ["health", "Service Health", "Alt+5"]].map(([key, label, fallback]) => dgModalItem({
 +          label: t(label), accelerator: accelerator(key, fallback), click: () => tell("workbench", key),
          })),
 -      { type: "separator" }, { label: "Toggle Sidebar", accelerator: accelerator("sidebar", "Mod+B"),
-+      { type: "separator" }, { label: t("Toggle Sidebar"), accelerator: accelerator("sidebar", "Mod+B"),
-         click: () => tell("sidebar") },
+-        click: () => tell("sidebar") },
 -                               { type: "separator" }, { role: "reload" }, { role: "toggleDevTools" },
-+                               { type: "separator" }, lang.role("reload", "Reload"), lang.role("toggleDevTools", "Toggle Developer Tools"),
++      { type: "separator" }, dgModalItem({ label: t("Toggle Sidebar"), accelerator: accelerator("sidebar", "Mod+B"),
++        click: () => tell("sidebar") }),
++                               { type: "separator" }, dgModalItem(lang.role("reload", "Reload")), dgModalItem(lang.role("toggleDevTools", "Toggle Developer Tools")),
                                 { type: "separator" },
 -                               { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, ...zoomKeys,
 -                               { type: "separator" }, { role: "togglefullscreen" }] },
@@ -231,14 +273,16 @@ index 7d175d3..aee5069 100644
 -        dialog.showMessageBox(win, { type: "info", message: result.message });
 +        dialog.showMessageBox(win, lang.dialogOptions({ type: "info", message: result.message }));
        } },
+-    ] },
 +      // the unofficial Windows build's changes since the version before (desktop/windows/whatsnew.js)
 +      ...(WINDOWS ? [{ label: t("What's new"), click: () => openWhatsNew() }] : []),
 +      // the unofficial Windows build's version, its upstream, and its licenses (desktop/windows/about.js)
 +      ...(WINDOWS ? [{ type: "separator" }, { label: t("About Freehand DG"), click: () => openAbout() }] : []),
-     ] },
++    ].map(dgModalItem) },
    ]));
  }
-@@ -263,26 +280,7 @@ function showWindow() {
+ 
+@@ -263,26 +301,7 @@ function showWindow() {
    win.focus();
  }
  
@@ -266,7 +310,7 @@ index 7d175d3..aee5069 100644
  
  async function saveWindowDrafts() {
    if (!win || win.isDestroyed()) throw new Error("No window to save");
-@@ -293,52 +291,68 @@ async function saveWindowDrafts() {
+@@ -293,52 +312,68 @@ async function saveWindowDrafts() {
  
  async function quitFreehand() {
    if (!win || quittingFully || applyingUpdate) return;
@@ -353,7 +397,7 @@ index 7d175d3..aee5069 100644
    win.on("focus", () => {
      notices.clear();
      if (app.dock) app.dock.setBadge("");
-@@ -360,7 +374,7 @@ function createWindow(url) {
+@@ -360,7 +395,7 @@ function createWindow(url) {
        Menu.buildFromTemplate([{ role: "copy" }]).popup({ window: win });
      }
    });
@@ -362,7 +406,7 @@ index 7d175d3..aee5069 100644
    win.webContents.setWindowOpenHandler(({ url: target }) => {
      if (/^https?:\/\//.test(target)) shell.openExternal(target);
      return { action: "deny" };
-@@ -409,38 +423,39 @@ function createWindow(url) {
+@@ -409,38 +444,47 @@ function createWindow(url) {
      const reveal = () => {
        if (shown || !win || win.isDestroyed()) return;
        shown = true;
@@ -388,6 +432,14 @@ index 7d175d3..aee5069 100644
 +    }
    }
    win.webContents.on("did-finish-load", showServiceUpdate);
++  if (WINDOWS) {
++    win.webContents.on("did-start-navigation", (_event, details, isInPlace, isMainFrame) => {
++      const main = typeof details === "object" ? details.isMainFrame : isMainFrame;
++      const inPlace = typeof details === "object" ? details.isSameDocument : isInPlace;
++      if (main && !inPlace) setDGModalMenu(false);
++    });
++    win.webContents.on("render-process-gone", () => setDGModalMenu(false));
++  }
    win.loadURL(url);
    win.webContents.on("did-navigate-in-page", (_event, target, isMainFrame) => {
      if (isMainFrame) {
@@ -417,7 +469,7 @@ index 7d175d3..aee5069 100644
      event.preventDefault();
      applyingUpdate = true;
      win.setEnabled(false);
-@@ -449,12 +464,7 @@ function createWindow(url) {
+@@ -449,12 +493,7 @@ function createWindow(url) {
        app.quit();
      });
    });
@@ -427,11 +479,11 @@ index 7d175d3..aee5069 100644
 -    win = null;
 -    notices.close();
 -  });
-+  win.on("closed", () => { win = null; notices.close(); });
++  win.on("closed", () => { win = null; setDGModalMenu(false); notices.close(); });
  }
  
  ipcMain.handle("pick-folder", (event) => { assertTrusted(event); return pickFolder(); });
-@@ -465,7 +475,7 @@ if (process.platform === "win32") ipcMain.handle("quit-freehand", (event) => {
+@@ -465,7 +504,7 @@ if (process.platform === "win32") ipcMain.handle("quit-freehand", (event) => {
    assertTrusted(event);
    return quitFreehand();
  });
@@ -440,7 +492,7 @@ index 7d175d3..aee5069 100644
  const notices = createNotices({ BrowserWindow, screen, platform: process.platform, onOpen(id) {
    showWindow();
    if (id) tell("session", id);
-@@ -473,7 +483,7 @@ const notices = createNotices({ BrowserWindow, screen, platform: process.platfor
+@@ -473,7 +512,7 @@ const notices = createNotices({ BrowserWindow, screen, platform: process.platfor
  ipcMain.on("notify", (event, title, body, id, look) => {
    if (!trusted(event) || !win || win.isFocused()) return;
    look = look && typeof look === "object" ? look : {};
@@ -449,7 +501,7 @@ index 7d175d3..aee5069 100644
                        id: String(id || ""), ok: Boolean(look.ok), dark: Boolean(look.dark),
                        lang: String(look.lang || "en").slice(0, 16) });
  });
-@@ -507,17 +517,41 @@ if (SMOKE) {
+@@ -507,17 +546,41 @@ if (SMOKE) {
  if (!app.requestSingleInstanceLock()) {
    app.quit();
  } else {
@@ -494,7 +546,7 @@ index 7d175d3..aee5069 100644
  function trusted(event) {
    const source = event?.senderFrame?.url || "";
    try { return event.sender === win?.webContents && new URL(source).origin === allowedOrigin; } catch { return false; }
-@@ -545,7 +579,7 @@ async function restartService(stop = true, bin = serviceBin) {
+@@ -545,7 +608,7 @@ async function restartService(stop = true, bin = serviceBin) {
    if (quittingFully) return;
    if (restarting) return restarting;
    restarting = (async () => {
@@ -503,7 +555,7 @@ index 7d175d3..aee5069 100644
      if (win) await win.webContents.executeJavaScript(
        "keepDraft(); saveDrafts(); document.body.inert = true; notice('Reconnecting to the local service…'); " +
        "window.freehandStorage?.flush()");
-@@ -575,29 +609,32 @@ async function launchWithRecovery() {
+@@ -575,29 +638,32 @@ async function launchWithRecovery() {
      serviceBin = findFreehand();
      if (serviceBin) {
        try {
@@ -546,7 +598,7 @@ index 7d175d3..aee5069 100644
    }
  }
  ipcMain.handle("file-thumbnail", async (event, file) => {
-@@ -654,7 +691,7 @@ function checkAfterLaunch() {
+@@ -654,7 +720,7 @@ function checkAfterLaunch() {
    return automaticUpdates() ? startBackgroundUpdates() : checkUpdates();
  }
  function startBackgroundUpdates() {
@@ -555,7 +607,7 @@ index 7d175d3..aee5069 100644
    const options = updateOptions();
    if (options.platform === "darwin" && options.macSigned) return checkUpdates();
    backgroundUpdates ??= require("./background-updates").createBackground({ ...options,
-@@ -683,6 +720,43 @@ ipcMain.handle("automatic-updates", (event, value) => {
+@@ -683,6 +749,43 @@ ipcMain.handle("automatic-updates", (event, value) => {
    return automaticUpdates();
  });
  
@@ -599,7 +651,7 @@ index 7d175d3..aee5069 100644
  async function checkUpdates() {
    if (DEVELOPMENT) return { message: "Updates are available in installed releases, not development builds." };
    if (await backgroundUpdates?.showDownloaded()) return { message: "Open the downloaded disk image to install." };
-@@ -691,20 +765,105 @@ async function checkUpdates() {
+@@ -691,20 +794,113 @@ async function checkUpdates() {
      const { createUpdates, prepareMacInstall } = require("./updates");
      installedUpdates = createUpdates({ ...updateOptions(),
        getUpdater: () => require("electron-updater").autoUpdater,
@@ -654,6 +706,14 @@ index 7d175d3..aee5069 100644
 +  buildMenu();
 +  if (tray) tray.rebuild();
 +  return next;
++});
++ipcMain.handle("set-dg-modal-open", (event, value) => {
++  assertTrusted(event);
++  if (!WINDOWS) throw new Error("Not available");
++  if (event.senderFrame !== event.sender.mainFrame) throw new Error("Untrusted window");
++  if (typeof value !== "boolean") throw new TypeError("Invalid modal menu state");
++  setDGModalMenu(value);
++  return dgModalMenuOpen;
 +});
 +ipcMain.handle("open-manual", (event) => { assertTrusted(event); if (!WINDOWS) throw new Error("Not available"); return openManual(); });
 +ipcMain.handle("open-about", (event) => { assertTrusted(event); if (!WINDOWS) throw new Error("Not available"); return openAbout(); });
@@ -760,10 +820,10 @@ index 86140f4..93ef7e3 100644
                          nodeIntegration: false, sandbox: true,
                          autoplayPolicy: "no-user-gesture-required",     // its chime plays with no click first
 diff --git a/desktop/preload.js b/desktop/preload.js
-index 1715977..cbfd707 100644
+index 1715977..e1e25af 100644
 --- a/desktop/preload.js
 +++ b/desktop/preload.js
-@@ -40,15 +40,41 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
+@@ -40,15 +40,42 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
    setShortcuts: (keys) => ipcRenderer.invoke("set-shortcuts", keys),
    saveAs: (name) => ipcRenderer.invoke("save-as", String(name)),
    restartService: () => ipcRenderer.invoke("restart-service"),
@@ -780,6 +840,7 @@ index 1715977..cbfd707 100644
 +  aboutIdentity: process.platform === "win32" ? () => ipcRenderer.invoke("about-identity") : undefined,
 +  // the Windows build: the page's language, so the application menu, tray menu and dialogs follow it
 +  setLanguage: process.platform === "win32" ? (value) => ipcRenderer.invoke("set-language", String(value)) : undefined,
++  setDGModalOpen: process.platform === "win32" ? (open) => ipcRenderer.invoke("set-dg-modal-open", open) : undefined,
 +  // the Windows build: the page's theme, so the manual, About and the next start open in it with no flash
 +  setTheme: process.platform === "win32" ? (value) => ipcRenderer.invoke("set-theme", String(value)) : undefined,
 +  // the Windows build: updates (desktop/windows/updater.js): the update window, the page's notice, Settings' switches
@@ -4965,7 +5026,7 @@ index 5e067f4..cd7640b 100644
      return dirs
  
 diff --git a/src/freehand/web/app.css b/src/freehand/web/app.css
-index e9b7061..2e8c205 100644
+index e9b7061..cfe6427 100644
 --- a/src/freehand/web/app.css
 +++ b/src/freehand/web/app.css
 @@ -70,6 +70,13 @@ stroke='%23a4a4ad' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='ro
@@ -6279,7 +6340,7 @@ index e9b7061..2e8c205 100644
  /* A queued answer to the model's questions opens to the same pairs as its bubble, without the bubble. */
  #outbox .asked-reply { display: grid; gap: 8px; white-space: normal; }
  #outbox .asked-question { font-size: var(--text-s); line-height: 1.45; color: var(--muted); }
-@@ -2200,3 +2213,98 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
+@@ -2200,3 +2213,142 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
      width: 0; flex: 1; min-width: 0;
    }
  }
@@ -6378,8 +6439,52 @@ index e9b7061..2e8c205 100644
 +.dg-try-welcome { margin-block: 8px; }
 +
 +.dg-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-block: 7px; }
++
++/* Guided examples: same visual tokens as the rest of the workbench. */
++dialog.wide.dg-demo {
++  width: min(640px, calc(100vw - 32px));
++  max-width: none; max-height: min(88dvh, 780px); padding: 24px; overflow: auto;
++  border: 1px solid color-mix(in srgb, var(--hair) 70%, var(--ink) 12%);
++  border-radius: var(--radius-xl);
++}
++.dg-demo-head { gap: 12px; flex-wrap: nowrap; align-items: center; }
++.dg-demo-head h2 { font-size: var(--text-2xl); font-weight: 650; overflow-wrap: anywhere; }
++.dg-demo-head .btn { flex-shrink: 0; min-height: 32px; padding-inline: 12px; border-color: color-mix(in srgb, var(--hair) 72%, var(--ink) 18%); }
++dialog.dg-demo .dg-demo-label { display: flex; align-items: flex-start; gap: 8px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--hair)); border-radius: var(--radius-m); background: color-mix(in srgb, var(--accent) 7%, var(--raised)); padding: 9px 12px; margin: 16px 0 20px; color: var(--soft); font-size: var(--text-s); line-height: 1.5; }
++.dg-demo-badge-icon { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
++.dg-demo-content { gap: 10px; margin-block: 0; }
++.dg-demo-content h3 { font-size: var(--text-xl); font-weight: 650; color: var(--ink); margin: 0; }
++.dg-demo-content > p { margin: 0 0 4px; line-height: 1.55; }
++.dg-example-card {
++  display: grid; grid-template-columns: 42px minmax(0, 1fr) 18px;
++  align-items: center; width: 100%; gap: 14px; padding: 13px 14px;
++  text-align: start; background: color-mix(in srgb, var(--ink) 2.5%, var(--raised)); border: 1px solid color-mix(in srgb, var(--hair) 72%, var(--ink) 22%);
++  border-radius: var(--radius-l); min-height: 76px; cursor: pointer; white-space: normal;
++  transition: background-color var(--quick) ease, border-color var(--quick) ease;
++}
++.dg-example-card:hover { background: color-mix(in srgb, var(--accent) 7%, var(--raised)); border-color: color-mix(in srgb, var(--accent) 65%, var(--hair)); }
++.dg-example-card:active { background: color-mix(in srgb, var(--accent) 13%, var(--raised)); }
++.dg-example-card:focus-visible, .dg-demo .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
++.dg-card-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--radius-m); background: color-mix(in srgb, var(--accent) 12%, var(--raised)); color: var(--accent); }
++.dg-card-symbol { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
++.dg-card-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
++.dg-card-title { color: var(--ink); font-size: var(--text-l); font-weight: 600; line-height: 1.35; }
++.dg-card-detail { color: var(--muted); font-size: var(--text-s); line-height: 1.45; }
++.dg-card-arrow { width: 17px; height: 17px; fill: none; stroke: var(--muted); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
++:root[dir="rtl"] .dg-card-arrow { transform: scaleX(-1); }
++.dg-demo-actions { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hair); gap: 8px; }
++.dg-demo-actions .btn { min-height: 36px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--hair) 68%, var(--ink) 24%); background: color-mix(in srgb, var(--ink) 4%, var(--raised)); font-weight: 550; white-space: normal; }
++.dg-demo-actions .btn:hover { background: var(--hover); }
++.dg-demo-note { background: var(--side); }
++@media (max-width: 420px) {
++ dialog.wide.dg-demo { padding: 16px; max-height: calc(100dvh - 24px); width: calc(100vw - 24px); }
++ .dg-example-card { grid-template-columns: 32px minmax(0, 1fr) 14px; gap: 10px; padding: 11px; min-height: 72px; }
++ .dg-card-icon { width: 32px; height: 32px; }
++ .dg-card-symbol { width: 19px; height: 19px; }
++ .dg-demo-head h2 { font-size: var(--text-xl); }
++}
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 042eb96..859b43f 100644
+index 042eb96..29715c5 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -34,6 +34,7 @@ const ICONS = {
@@ -6471,7 +6576,26 @@ index 042eb96..859b43f 100644
  }
  
  // Menu rows: [label, action, cls, shortcut], "-" for a rule, a bare string for a heading.
-@@ -623,6 +639,16 @@ function dismissOnOutside(box, done) {
+@@ -601,6 +617,18 @@ function popMenu(anchor, rows, cls = "", point = null) {
+ // ---- dialogs ------------------------------------------------------------------------------------------------------
+ const dialog = $("dialog");
+ let dialogResolve = null;
++let dgNativeModalOpen = false;
++function syncDGNativeMenu() {
++  if (!desktop?.setDGModalOpen) return;
++  const open = dialog.open && (dialog.classList.contains("dg-composer") || dialog.classList.contains("dg-demo"));
++  if (open === dgNativeModalOpen) return;
++  dgNativeModalOpen = open;
++  desktop.setDGModalOpen(open).catch(() => {});
++}
++if (desktop?.setDGModalOpen) {
++  // Observe direct close(), Escape, backdrop dismissal, programmatic replacement and transitions.
++  new MutationObserver(syncDGNativeMenu).observe(dialog, {attributes: true, attributeFilter: ["open", "class"]});
++}
+ // A dismissal is a click on the backdrop, not a drag that happens to end there.
+ function dismissOnOutside(box, done) {
+   let down = null;
+@@ -623,6 +651,16 @@ function dismissOnOutside(box, done) {
      if (dismiss) { event.preventDefault(); event.stopPropagation(); done(null); }
    };
    const cancel = () => { down = null; };
@@ -6488,7 +6612,15 @@ index 042eb96..859b43f 100644
    box.addEventListener("pointerdown", start);
    box.addEventListener("pointerup", finish);
    box.addEventListener("pointercancel", cancel);
-@@ -715,6 +741,337 @@ function stackedDialog(build, cls) {
+@@ -674,6 +712,7 @@ function openDialog(build, cls = "") {
+     dialog.oncancel = cancelling(dialog, done);
+     cleanOutside = dismissOnOutside(dialog, done);
+     dialog.showModal();
++    syncDGNativeMenu();
+     dialog.focus();                                   // not its first button: nothing is chosen until the person does
+   });
+ }
+@@ -715,6 +754,365 @@ function stackedDialog(build, cls) {
    });
  }
  
@@ -6589,7 +6721,7 @@ index 042eb96..859b43f 100644
 +    const banner = el("p", "dg-demo-label", "Simulation only. No model calls, file changes or saved decisions.");
 +    const content = el("section", "dg-demo-content");
 +    content.setAttribute("aria-live", "polite");
-+    const actions = el("div", "dg-actions");
++    const actions = el("div", "dg-actions dg-demo-actions");
 +    const control = (label, action, cls = "btn") => {
 +      const b = el("button", cls, label);
 +      b.type = "button";
@@ -6598,7 +6730,7 @@ index 042eb96..859b43f 100644
 +    };
 +    const close = control("Close", () => done(null));
 +    const home = control("Back to examples", () => show("start"));
-+    const head = el("div", "dg-head");
++    const head = el("div", "dg-head dg-demo-head");
 +    head.append(title, close);
 +    const note = (label, detail, tone) => {
 +      const n = el("div", "dg-demo-note " + tone);
@@ -6609,6 +6741,32 @@ index 042eb96..859b43f 100644
 +      const p = el("pre", "dg-example raw", code); p.dir = "ltr"; p.tabIndex = 0; return p;
 +    };
 +    const choose = (label, next) => control(label, () => show(next), "btn");
++    const icons = {
++      changed: '<path d="M14 2v6h6M6 2h8l6 6v14H6z"/><path d="m9 15 2 2 4-4"/>',
++      warning: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/><path d="M12 16v2"/>',
++      input: '<path d="M8 6 2 12l6 6M16 6l6 6-6 6M14 4l-4 16"/>',
++      shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
++      arrow: '<path d="m9 18 6-6-6-6"/>'
++    };
++    const svg = (name, cls) => {
++      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
++      s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", cls);
++      s.setAttribute("aria-hidden", "true"); s.innerHTML = icons[name]; return s;
++    };
++    const exampleCard = (label, detail, next) => {
++      const b = control("", () => show(next), "dg-example-card");
++      const icon = el("span", "dg-card-icon"); icon.append(svg(next, "dg-card-symbol"));
++      const text = el("span", "dg-card-copy");
++      const heading = el("strong", "dg-card-title", label);
++      const description = el("span", "dg-card-detail", detail);
++      heading.id = "dg-example-title-" + next;
++      description.id = "dg-example-detail-" + next;
++      b.setAttribute("aria-labelledby", heading.id);
++      b.setAttribute("aria-describedby", description.id);
++      text.append(heading, description);
++      b.append(icon, text, svg("arrow", "dg-card-arrow"));
++      return b;
++    };
 +    const billing = () => [
 +      el("p", "", "Every invoice total must include tax."),
 +      diff("- return subtotal + tax\n+ return subtotal")
@@ -6623,9 +6781,9 @@ index 042eb96..859b43f 100644
 +      if (step === "start") {
 +        content.append(el("h3", "", "What would you like to check?"),
 +          el("p", "", "Try a guided example with sample data. Your files and model connection stay untouched."),
-+          choose("Did the code change after review?", "changed"),
-+          choose("Did the test change too?", "warning"),
-+          choose("What will the model see?", "input"));
++          exampleCard("Did the code change after review?", "Compare the reviewed code with the state captured at sealing.", "changed"),
++          exampleCard("Did the test change too?", "See how a weakened test can still pass.", "warning"),
++          exampleCard("What text is submitted to the model?", "Inspect the exact sample review input.", "input"));
 +        actions.append(control("Check local capabilities", () => { done(null); setTimeout(() => openDeliveryGuardComposer("probe"), 0); }));
 +      } else if (step === "changed") {
 +        content.append(...billing(), note("Review finished", "The reviewed line included tax. The version at sealing leaves it out.", "neutral"),
@@ -6657,7 +6815,9 @@ index 042eb96..859b43f 100644
 +        actions.append(control("Open Review", () => { done(null); setTimeout(() => openDeliveryGuardComposer("review"), 0); }));
 +      }
 +      if (step !== "start") actions.append(home);
++      if (box.open) box.focus({preventScroll: true});
 +    }
++    banner.prepend(svg("shield", "dg-demo-badge-icon"));
 +    box.append(head, banner, content, actions);
 +    show("start");
 +  }, "wide dg-demo").then(() => {
@@ -6826,7 +6986,7 @@ index 042eb96..859b43f 100644
  function choose(title, text, options) {
    return openDialog((box, done) => {
      box.append(el("h2", "", title));
-@@ -731,7 +1088,7 @@ function choose(title, text, options) {
+@@ -731,7 +1129,7 @@ function choose(title, text, options) {
    });
  }
  
@@ -6835,7 +6995,7 @@ index 042eb96..859b43f 100644
    return openDialog((box, done) => {
      const form = el("form");
      const input = el("input");
-@@ -744,7 +1101,9 @@ function askText(title, text, value = "", { secret = false, action = "OK" } = {}
+@@ -744,7 +1142,9 @@ function askText(title, text, value = "", { secret = false, action = "OK" } = {}
      cancel.type = "button";
      cancel.addEventListener("click", () => done(null));
      row.append(cancel, ok);
@@ -6846,7 +7006,7 @@ index 042eb96..859b43f 100644
      form.addEventListener("submit", (event) => { event.preventDefault(); done(input.value.trim() || null); });
      box.append(form);
      setTimeout(() => input.select());
-@@ -861,7 +1220,7 @@ function finishPaced(p) {
+@@ -861,7 +1261,7 @@ function finishPaced(p) {
  
  function closePaced(p) {
    p.closed = true;
@@ -6855,7 +7015,7 @@ index 042eb96..859b43f 100644
    else pace();
  }
  
-@@ -2015,7 +2374,7 @@ function contextLine(what, note, cls = "") {
+@@ -2015,7 +2415,7 @@ function contextLine(what, note, cls = "") {
    return line;
  }
  
@@ -6864,7 +7024,7 @@ index 042eb96..859b43f 100644
  const atWork = (state) => Boolean(state && (state.busy || state.elsewhere));
  
  const FOLDS_LIVE = new Set(["model_call", "tool_start", "tool_end", "context_edit"]);
-@@ -2049,6 +2408,251 @@ function show(ev) {
+@@ -2049,6 +2449,251 @@ function show(ev) {
    if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
  }
  
@@ -7116,7 +7276,7 @@ index 042eb96..859b43f 100644
  function showEvent(ev) {
    if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
      view.editing.remove();                            // the command did not edit the context after all
-@@ -2060,7 +2664,7 @@ function showEvent(ev) {
+@@ -2060,7 +2705,7 @@ function showEvent(ev) {
    switch (ev.type) {
      case "deleted":                                   // in another tab or window
        if (view.deleting === view.session) break;
@@ -7125,7 +7285,7 @@ index 042eb96..859b43f 100644
        clearSession();
        pollOverview(true);
        break;
-@@ -2070,6 +2674,7 @@ function showEvent(ev) {
+@@ -2070,6 +2715,7 @@ function showEvent(ev) {
      case "hello":
      case "idle":
        setState(ev.state);
@@ -7133,7 +7293,7 @@ index 042eb96..859b43f 100644
        if (!ev.state?.retry) clearRetry();
        if (ev.state?.retry && atWork(ev.state)) {
          retryState(ev.state.retry);
-@@ -2131,7 +2736,7 @@ function showEvent(ev) {
+@@ -2131,7 +2777,7 @@ function showEvent(ev) {
        endGroup();
        add(el("div", "note", "Shared with the model: " + (ev.text.split("\n")[1] || ev.text.split("\n")[0])));
        break;
@@ -7142,7 +7302,7 @@ index 042eb96..859b43f 100644
        if (document.activeElement !== $("title")) setState({ ...view.state, title: ev.title });
        pollOverview(true);
        break;
-@@ -2184,7 +2789,11 @@ function showEvent(ev) {
+@@ -2184,7 +2830,11 @@ function showEvent(ev) {
        view.phase = "Thinking";
        closeBlocks();
        endGroup();
@@ -7155,7 +7315,7 @@ index 042eb96..859b43f 100644
        break;
      case "reasoning":
        if (view.phase !== "Thinking") working("Thinking");
-@@ -2283,12 +2892,12 @@ function showEvent(ev) {
+@@ -2283,12 +2933,12 @@ function showEvent(ev) {
        add(el("div", "note")).append(filesChip(ev));
        if (!view.replaying) refreshChangedSoon();      // idle normally follows and refreshes immediately
        break;
@@ -7170,7 +7330,7 @@ index 042eb96..859b43f 100644
        refreshChanged();
        pollOverview(true);
        if (ev.done) {
-@@ -2321,8 +2930,22 @@ function showEvent(ev) {
+@@ -2321,8 +2971,22 @@ function showEvent(ev) {
        transportNotice(ev);
        working("Thinking");
        break;
@@ -7193,7 +7353,7 @@ index 042eb96..859b43f 100644
        if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
        view.callNodes = new Set();
        const cut = ev.status === "interrupted" && view.text && !view.replaying ? view.text.node : null;
-@@ -2349,13 +2972,16 @@ function showEvent(ev) {
+@@ -2349,13 +3013,16 @@ function showEvent(ev) {
        view.phase = "Thinking";
        const text = good ? "" : ev.summary || ENDINGS[ev.status] || "The turn failed.";
        if (text) {
@@ -7216,7 +7376,7 @@ index 042eb96..859b43f 100644
          if (ev.status === "error" && Number.isSafeInteger(ev.turn)) {
            const again = el("button", "again", "Try again");
            again.type = "button";
-@@ -2410,13 +3036,13 @@ function ended(id, title, body) {
+@@ -2410,13 +3077,13 @@ function ended(id, title, body) {
      return;
    }
    if (desktop && desktop.notify) {                    // the app's own card (desktop/notice.js), in the page's look
@@ -7232,7 +7392,7 @@ index 042eb96..859b43f 100644
      note.onclick = () => {
        window.focus();
        if (desktop && desktop.focus) desktop.focus();
-@@ -2989,7 +3615,9 @@ function commandPalette() {
+@@ -2989,7 +3656,9 @@ function commandPalette() {
        const q = search.value.trim().toLowerCase();
        const matches = (text) => text.toLowerCase().includes(q);
        const projects = view.overview?.projects || [];
@@ -7243,7 +7403,7 @@ index 042eb96..859b43f 100644
          .sort((a, b) => (b.updated || 0) - (a.updated || 0));
        const groups = [
          ["Sessions", sessions.filter((s) => found || matches(s.title || "")).slice(0, 40).map((s) => ({
-@@ -3147,9 +3775,90 @@ function initPanelResize() {
+@@ -3147,9 +3816,90 @@ function initPanelResize() {
  }
  
  // ---- state: the header, the composer's bar ------------------------------------------------------------------------
@@ -7334,7 +7494,7 @@ index 042eb96..859b43f 100644
    const busy = Boolean(view.state && view.state.busy);
    const stopping = Boolean(busy && view.state && view.state.stopping);
    const typed = Boolean($("input").value.trim() || view.images.length || view.files.length
-@@ -3390,7 +4099,7 @@ function setState(state) {
+@@ -3390,7 +4140,7 @@ function setState(state) {
    if (previous && state && state.id === view.session && busy !== atWork(previous) && view.overview) drawSessions();
    else if (view.overview && Boolean(state?.questions?.length) !== Boolean(previous?.questions?.length)) drawActivity();
    if (!$("title").isContentEditable) {                // being renamed: what the person types stays
@@ -7343,7 +7503,7 @@ index 042eb96..859b43f 100644
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
-@@ -3433,7 +4142,7 @@ function drawTitle() {
+@@ -3433,7 +4183,7 @@ function drawTitle() {
    // the open session by its live state: its row is only as fresh as the last overview
    const busy = atWork(st) || rows.some((r) => r.busy && r.id !== view.session);
    const unseen = rows.some(unreadRow);
@@ -7352,7 +7512,7 @@ index 042eb96..859b43f 100644
  }
  
  // The model and the effort of this session. Before there is one: those a session started here would get, or those
-@@ -3576,12 +4285,12 @@ function paintService() {
+@@ -3576,12 +4326,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
  }
@@ -7367,7 +7527,7 @@ index 042eb96..859b43f 100644
    serviceLimits.asking = true;
    try {
      const found = await api("/api/workbench/limits");
-@@ -3592,7 +4301,7 @@ async function drawService(name, fresh = false) {
+@@ -3592,7 +4342,7 @@ async function drawService(name, fresh = false) {
    } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
  }
  
@@ -7376,7 +7536,7 @@ index 042eb96..859b43f 100644
    const from = view.state || (view.overview && view.overview.ready ? view.overview : {});
    const chip = $("model");
    // what was chosen while the model works shows as what the next message gets
-@@ -3622,8 +4331,9 @@ function drawModel() {
+@@ -3622,8 +4372,9 @@ function drawModel() {
    view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
    chip.append(icon("down"));
    // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
@@ -7387,7 +7547,7 @@ index 042eb96..859b43f 100644
  }
  
  function hint() {
-@@ -3632,13 +4342,15 @@ function hint() {
+@@ -3632,13 +4383,15 @@ function hint() {
    const left = stopping ? "Stopping…"
      : busy ? (view.state && view.state.steer ? `Enter steers · ${MOD}Enter queues · Esc stops`
        : `Enter sends for the next step · ${MOD}Enter queues · Esc stops`)
@@ -7405,7 +7565,7 @@ index 042eb96..859b43f 100644
    // Another choice can arrive while a refresh waits. Asking about the old project before the last choice
    // settles would make its answer stale and send the first message to the old project.
    while (cwd === undefined && view.opening) await view.opening.catch(() => {});
-@@ -3689,10 +4401,15 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
+@@ -3689,10 +4442,15 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
    view.cwd = data.cwd;
    drawProjectName();
    if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
@@ -7423,7 +7583,7 @@ index 042eb96..859b43f 100644
    $("about").textContent = "";                        // the version is in Settings, About
    drawSessions();
    if (view.sidebar && refreshSidebar) loadSidebarPage();
-@@ -4328,17 +5045,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
+@@ -4328,17 +5086,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
    name === "archived" && on && !undone ? ["Undo", () => flagSession(id, name, false, true)] : null);
  });
  
@@ -7469,7 +7629,7 @@ index 042eb96..859b43f 100644
    if (!sure) return;
    view.deleting = id;                                 // its "deleted" event is this tab's own doing
    await api(`/api/sessions/${id}/delete`, {});
-@@ -4358,20 +5099,39 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
+@@ -4358,20 +5140,39 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
  // *still*: the same page drawn again in place (after Settings changed), not a new session arriving: it does not write
  // itself again
  let setupSeen = false;
@@ -7512,7 +7672,7 @@ index 042eb96..859b43f 100644
      // the services as Models offers them, each with its brand; one opens Models on adding it
      const setup = el("div", "setup");
      setup.append(el("p", "setup-lede", "Pick the service you have an account with."));
-@@ -4395,22 +5155,28 @@ function welcome(still = false) {
+@@ -4395,22 +5196,28 @@ function welcome(still = false) {
        tile.addEventListener("click", () => connect(tab));
        tiles.append(tile);
      }
@@ -7544,7 +7704,7 @@ index 042eb96..859b43f 100644
    if (!still) window.freehandWelcomeMotion?.(box);
    if (view.overview) {                                // the next session's project, or its own persistent folder
      const where = el("button", "chip where");
-@@ -4528,10 +5294,12 @@ function pickProject(anchor) {
+@@ -4528,10 +5335,12 @@ function pickProject(anchor) {
  // ---- sessions -----------------------------------------------------------------------------------------------------
  let sessionLoad = 0;
  let sessionReady = null;
@@ -7557,7 +7717,7 @@ index 042eb96..859b43f 100644
    sessionLoad += 1;
    // Ignoring a stale answer alone leaves a connection occupied on every click through a slow list.
    historyRequest?.controller.abort();
-@@ -4546,7 +5314,9 @@ function beginNavigation(reading = null) {
+@@ -4546,7 +5355,9 @@ function beginNavigation(reading = null) {
    return sessionLoad;
  }
  
@@ -7568,7 +7728,7 @@ index 042eb96..859b43f 100644
    clearTimeout(view.assetTimer);
    clearTimeout(changedTimer);
    view.assetTimer = null;
-@@ -4783,11 +5553,13 @@ function drawOpening(data, opened = false) {
+@@ -4783,11 +5594,13 @@ function drawOpening(data, opened = false) {
  
  // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
  // stay where they are, instead of the input showing the new session's empty draft
@@ -7583,7 +7743,7 @@ index 042eb96..859b43f 100644
    const current = () => load === sessionLoad;
    const timeout = setTimeout(() => controller.abort(), 30000);
    let data;
-@@ -4809,13 +5581,26 @@ async function openSession(id, carry = false, onOpen) {
+@@ -4809,13 +5622,26 @@ async function openSession(id, carry = false, onOpen) {
      clearTimeout(timeout);
    }
    if (!current()) return false;
@@ -7612,7 +7772,7 @@ index 042eb96..859b43f 100644
      closeDrawer();
      if (carry) {
        const from = draftKey();
-@@ -4906,6 +5691,9 @@ async function openSession(id, carry = false, onOpen) {
+@@ -4906,6 +5732,9 @@ async function openSession(id, carry = false, onOpen) {
    });
    if (!current()) return false;
    return true;
@@ -7622,7 +7782,7 @@ index 042eb96..859b43f 100644
  }
  
  function watchServer(id, stream) {
-@@ -4926,50 +5714,59 @@ function watchServer(id, stream) {
+@@ -4926,50 +5755,59 @@ function watchServer(id, stream) {
    setTimeout(check, 1000);
  }
  
@@ -7699,7 +7859,7 @@ index 042eb96..859b43f 100644
        setState(state);
      }
    }
-@@ -5524,28 +6321,59 @@ async function send(mode = "steer") {
+@@ -5524,28 +6362,59 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -7763,7 +7923,7 @@ index 042eb96..859b43f 100644
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -5578,10 +6406,11 @@ async function send(mode = "steer") {
+@@ -5578,10 +6447,11 @@ async function send(mode = "steer") {
    view.sentAt = Date.now();
    window.freehandSuggestions?.cancel();  // Clearing the sent draft must not revive the previous turn's hint.
    const images = view.images, files = view.files;
@@ -7777,7 +7937,7 @@ index 042eb96..859b43f 100644
    let delay;
    if (first) {
      first.classList.add("pending-first");
-@@ -5604,15 +6433,13 @@ async function send(mode = "steer") {
+@@ -5604,15 +6474,13 @@ async function send(mode = "steer") {
      if (draftKey() === key) {
        view.images.unshift(...images);
        view.files.unshift(...files);
@@ -7797,7 +7957,7 @@ index 042eb96..859b43f 100644
        draftsTouched.add(key);
      }
      if (images.length) (draftImages[key] ||= []).unshift(...images);
-@@ -5632,11 +6459,16 @@ async function send(mode = "steer") {
+@@ -5632,11 +6500,16 @@ async function send(mode = "steer") {
    drawThumbs();
    grow();
    try {
@@ -7818,7 +7978,7 @@ index 042eb96..859b43f 100644
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -5653,14 +6485,14 @@ async function send(mode = "steer") {
+@@ -5653,14 +6526,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -7836,7 +7996,7 @@ index 042eb96..859b43f 100644
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      clearTimeout(delay);
-@@ -5730,8 +6562,7 @@ const COMMANDS = [
+@@ -5730,8 +6603,7 @@ const COMMANDS = [
    ["/undo", "put the files back as they were before your last message", () => undo()],
    ["/rewind", "go back to before one of your messages", () => pickRewind()],
    ["/context", "look inside the model's context", () => showContext()],
@@ -7846,7 +8006,7 @@ index 042eb96..859b43f 100644
    ["/export", "save this session as a web page",
     () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
    ["/copy", "copy the model's last reply", () => copyLast()],
-@@ -5753,6 +6584,7 @@ const COMMANDS = [
+@@ -5753,6 +6625,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -7854,7 +8014,7 @@ index 042eb96..859b43f 100644
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](text.slice(name.length).trim()); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -5815,11 +6647,19 @@ async function suggest() {
+@@ -5815,11 +6688,19 @@ async function suggest() {
    const before = input.value.slice(0, input.selectionStart);
    if (/^\/[\w-]*$/.test(before)) {
      const word = before.toLowerCase();
@@ -7876,7 +8036,7 @@ index 042eb96..859b43f 100644
        if (item.message) {                             // a command that is a message: written out, for its words
          const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
          setInput(`${item.key} ${rest}`, item.key.length + 1);
-@@ -5882,7 +6722,9 @@ function help() {
+@@ -5882,7 +6763,9 @@ function help() {
                    ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
                    ["@", "mention a file"], ["!command", "run in your own shell and share it"],
                    ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
@@ -7887,7 +8047,7 @@ index 042eb96..859b43f 100644
      for (const [key, detail] of rows) {
        const row = el("button");
        row.type = "button";
-@@ -6385,13 +7227,13 @@ function pickModelAndEffort() {
+@@ -6385,13 +7268,13 @@ function pickModelAndEffort() {
        if (profile.id === initial.id) {
          initial.profile = profile;
          initial.name = profile.name;
@@ -7903,7 +8063,7 @@ index 042eb96..859b43f 100644
      refresh();
    }, (err) => {
      if (pop.isConnected) { pop.insertBefore(el("p", "empty", err.message), efforts); place(); }
-@@ -6477,50 +7319,69 @@ function setChanges(data) {
+@@ -6477,50 +7360,69 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -8002,7 +8162,7 @@ index 042eb96..859b43f 100644
    const status = data.files.find(f => f.path === path)?.status;
    if (!status) { refreshChanged(); return; }
    const [title, text, action] = status === "A" ? [
-@@ -6533,16 +7394,28 @@ async function revertFile(path, data) {
+@@ -6533,16 +7435,28 @@ async function revertFile(path, data) {
        + "Any later manual edits will be lost.", "Revert entire file",
    ];
    const extra = el("p", "lede", "The model will be notified with your next message.");
@@ -8035,7 +8195,7 @@ index 042eb96..859b43f 100644
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -6551,12 +7424,16 @@ function drawChanges(preserve = true) {
+@@ -6551,12 +7465,16 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
@@ -8058,7 +8218,7 @@ index 042eb96..859b43f 100644
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -6574,9 +7451,9 @@ function drawChanges(preserve = true) {
+@@ -6574,9 +7492,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -8070,7 +8230,7 @@ index 042eb96..859b43f 100644
          tools.append(back);
        }
        n.append(tools);
-@@ -6604,7 +7481,7 @@ function drawChanges(preserve = true) {
+@@ -6604,7 +7522,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -8079,7 +8239,7 @@ index 042eb96..859b43f 100644
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -6629,9 +7506,15 @@ function drawChanges(preserve = true) {
+@@ -6629,9 +7547,15 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
@@ -8097,7 +8257,7 @@ index 042eb96..859b43f 100644
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -6659,7 +7542,10 @@ function drawChanges(preserve = true) {
+@@ -6659,7 +7583,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -8108,7 +8268,7 @@ index 042eb96..859b43f 100644
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -6669,12 +7555,13 @@ const undo = guard(async () => {
+@@ -6669,12 +7596,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -8124,7 +8284,7 @@ index 042eb96..859b43f 100644
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -6879,14 +7766,17 @@ const rewind = guard(async (n, text) => {
+@@ -6879,14 +7807,17 @@ const rewind = guard(async (n, text) => {
    loadOverview().catch(() => {});
  }, true);
  
@@ -8146,7 +8306,7 @@ index 042eb96..859b43f 100644
    };
  }
  
-@@ -6975,24 +7865,28 @@ const showContext = guard(async () => {
+@@ -6975,24 +7906,28 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
@@ -8181,7 +8341,7 @@ index 042eb96..859b43f 100644
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -7251,6 +8145,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -7251,6 +8186,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -8254,7 +8414,7 @@ index 042eb96..859b43f 100644
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -7329,6 +8289,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -7329,6 +8330,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -8267,7 +8427,7 @@ index 042eb96..859b43f 100644
        },
        skills() {
          // Older servers only distinguish managed skills from project skills by path.
-@@ -7350,14 +8316,29 @@ async function openSettings(tab = null, adding = null) {
+@@ -7350,14 +8357,29 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -8300,7 +8460,7 @@ index 042eb96..859b43f 100644
          hero.append(mark, words);
          pane.append(hero, el("h3", "", "Where things are"));
          for (const [label, path] of [["Settings", data.paths.config], ["Conversations", data.paths.sessions]]) {
-@@ -7425,6 +8406,7 @@ async function openSettings(tab = null, adding = null) {
+@@ -7425,6 +8447,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -8308,7 +8468,7 @@ index 042eb96..859b43f 100644
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -7481,7 +8463,7 @@ const NEW_KEY = desktop ? `${MOD}N` : `⇧${MOD}O`;
+@@ -7481,7 +8504,7 @@ const NEW_KEY = desktop ? `${MOD}N` : `⇧${MOD}O`;
  $("new").querySelector("kbd").textContent = NEW_KEY;
  if (desktop) {
    document.documentElement.classList.add("desktop",
@@ -8317,7 +8477,7 @@ index 042eb96..859b43f 100644
    syncTitleBar();
    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncTitleBar);   // the theme "system"
  }
-@@ -7489,7 +8471,12 @@ if (desktop) {
+@@ -7489,7 +8512,12 @@ if (desktop) {
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -8331,7 +8491,7 @@ index 042eb96..859b43f 100644
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -7789,7 +8776,8 @@ $("title").addEventListener("keydown", (event) => {
+@@ -7789,7 +8817,8 @@ $("title").addEventListener("keydown", (event) => {
  });
  $("title").addEventListener("click", () => {
    const title = $("title");
@@ -8341,7 +8501,7 @@ index 042eb96..859b43f 100644
    title.contentEditable = "true";
    title.focus();
    document.getSelection().selectAllChildren(title);
-@@ -7798,9 +8786,8 @@ $("title").addEventListener("click", () => {
+@@ -7798,9 +8827,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -8353,7 +8513,7 @@ index 042eb96..859b43f 100644
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -7817,6 +8804,15 @@ $("title").addEventListener("click", () => {
+@@ -7817,6 +8845,15 @@ $("title").addEventListener("click", () => {
    title.addEventListener("blur", () => finish(true), { once: true });
  });
  
@@ -8369,7 +8529,7 @@ index 042eb96..859b43f 100644
  // A project chosen takes a moment to load (its sessions, its state), and seconds when the service is busy. The page is
  // on it from the click (place): the welcome names it and the input holds its draft, so what is typed meanwhile is its
  // draft too. Nothing is written into the input when the answer comes: that used to put back what had been typed, in
-@@ -7824,18 +8820,20 @@ $("title").addEventListener("click", () => {
+@@ -7824,18 +8861,20 @@ $("title").addEventListener("click", () => {
  // A message sent meanwhile waits for the project and goes there (ensureSession), and the conversation it opens is
  // left open.
  const openFolder = guard(async (folder, pending) => {
@@ -8391,7 +8551,7 @@ index 042eb96..859b43f 100644
    if (!failed && desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next
    // a message sent meanwhile is the page, unless the project did not open: the page is back where it was
    if (!view.session && (failed || !view.sending)) arrive(key, brought, !failed);
-@@ -7909,7 +8907,7 @@ const removeProject = guard(async (p) => {
+@@ -7909,7 +8948,7 @@ const removeProject = guard(async (p) => {
    const next = sessionGroups(view.overview).find((other) => other.path !== p.path && !other.missing);
    if (p.path !== view.cwd) await loadOverview();
    else if (next) await openFolder(next.path);
@@ -8400,7 +8560,7 @@ index 042eb96..859b43f 100644
    toast("removed from the sidebar; its sessions are kept");
  });
  $("add-project").addEventListener("click", () => addProject());
-@@ -7958,7 +8956,7 @@ document.addEventListener("keydown", (event) => {
+@@ -7958,7 +8997,7 @@ document.addEventListener("keydown", (event) => {
    } else if (mod && (event.key === "/" || event.code === "Slash")) {
      event.preventDefault();
      help();
@@ -8409,7 +8569,7 @@ index 042eb96..859b43f 100644
      event.preventDefault();
      $("title").click();
    }
-@@ -8203,6 +9201,7 @@ window.addEventListener("hashchange", () => {
+@@ -8203,6 +9242,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {
@@ -8993,9 +9153,20 @@ index 992469f..881c55e 100644
    };
    const cancel = () => {
 diff --git a/src/freehand/web/welcome-motion.js b/src/freehand/web/welcome-motion.js
-index 70804ac..4a2bbf3 100644
+index 70804ac..afc9f60 100644
 --- a/src/freehand/web/welcome-motion.js
 +++ b/src/freehand/web/welcome-motion.js
+@@ -30,8 +30,8 @@
+     const box = document.createElement("div");
+     // the ids of the gradients and masks are the page's, not the file's: two drawings must not share them
+     const tag = "fh-w" + (++made) + "-";
+-    box.innerHTML = src.replace(/fh-splash-/g, tag).replace(/id="sg"/g, `id="${tag}sg"`)
+-      .replace(/url\(#sg\)/g, `url(#${tag}sg)`);
++    box.innerHTML = src.replace(/fh-splash-/g, tag).replace(/id="(sg\d*)"/g, (_, id) => 'id="' + tag + id + '"')
++      .replace(/url\(#(sg\d*)\)/g, (_, id) => "url(#" + tag + id + ")");
+     const svg = box.querySelector("svg");
+     svg.removeAttribute("role");
+     svg.setAttribute("aria-hidden", "true");
 @@ -66,7 +66,7 @@
       That outline is thinner than the logo's own mark and lies wholly inside it; the logo's mark comes up over it
       while the logo steps aside, so the drawing ends as the page's image and nothing changes when the image takes its

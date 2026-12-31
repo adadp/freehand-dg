@@ -11,8 +11,7 @@ const { resolveTheme, themeQuery } = require("./themes");
 
 const ABOUT_DIR = path.join(__dirname, "about");
 
-const DISCLAIMER = "Unofficial Windows build, not affiliated with Microsoft. It is not sponsored or endorsed by "
-  + "Microsoft; FreeHand is Microsoft's project.";
+const DISCLAIMER = "Freehand DG is an independent Windows edition based on Microsoft FreeHand, maintained by ADADP AI LTD. It is not affiliated with, sponsored by, or endorsed by Microsoft.";
 
 // The upstream version a Windows build was made from: 0.1.3-win.2 -> 0.1.3, 0.2.0-beta.1.win.1 -> 0.2.0-beta.1.
 function upstreamOf(version) {
@@ -86,7 +85,7 @@ function aboutContent(pkg, version, versions = process.versions, language = "en"
       [say("Delivery Guard"), "0.3.0"],
       ...(pkg.freehandDisplayName ? [[say("Installed product"), pkg.freehandDisplayName]] : []),
       // the commit is isolated, so in Hebrew its digits do not join the word before it
-      [say("Upstream version"), `microsoft/FreeHand ${tag}${commit ? ` (${say("commit")} ${language === "he" ? `\u2066${commit}\u2069` : commit})` : ""}`],
+      [say("Upstream version"), `microsoft/FreeHand ${tag}${commit ? ` (${say("commit")} ${nativeLocale(language).dir === "rtl" ? `\u2066${commit}\u2069` : commit})` : ""}`],
       [say("Repository and updates"), info.repoUrl],
       [say("Runtime"), `Electron ${versions.electron || "?"} · Chromium ${versions.chrome || "?"} · Node.js ${versions.node || "?"}`],
     ],

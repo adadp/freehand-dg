@@ -90,8 +90,8 @@ const HE = {
   // About window (0.1.5-win.2)
   "Version": "גרסה", "Upstream version": "גרסת המקור", "Runtime": "סביבת ריצה", "commit": "קומיט",
   "Repository and updates": "המאגר והעדכונים", "Links": "קישורים",
-  "Unofficial Windows build, not affiliated with Microsoft. It is not sponsored or endorsed by Microsoft; FreeHand is Microsoft's project.":
-    "גרסת Windows לא רשמית, שאינה קשורה ל-Microsoft. היא אינה ממומנת או מאושרת על ידי Microsoft, והפרויקט FreeHand שייך ל-Microsoft.",
+  "Freehand DG is an independent Windows edition based on Microsoft FreeHand, maintained by ADADP AI LTD. It is not affiliated with, sponsored by, or endorsed by Microsoft.":
+    "Freehand DG היא מהדורת Windows עצמאית המבוססת על Microsoft FreeHand, ומתוחזקת על ידי ADADP AI LTD. אין לה זיקה ל-Microsoft, והיא אינה זוכה לחסות או לאישור מטעמה.",
   "Bundled components (Electron, Chromium, Python and its packages) keep their own licenses.":
     "הרכיבים המצורפים (Electron, Chromium, Python והחבילות שלו) נשארים תחת הרישיונות שלהם.",
   "FreeHand: Copyright (c) Microsoft Corporation, MIT License.": "FreeHand: זכויות יוצרים © Microsoft Corporation, רישיון MIT.",
@@ -166,7 +166,7 @@ function t(text, language = current) {
   for (const [pattern, to] of data.patterns || []) {
     if (!to) continue;
     const m = text.match(pattern);
-    if (m) return to.replace(/\$(\d)/g, (_, n) => m[Number(n)]);
+    if (m) return to.replace(/\$(\d)/g, (_, n) => locales.resolve(language).id === "ar" ? "\u2068" + m[Number(n)] + "\u2069" : m[Number(n)]);
   }
   // text with several lines or sentences: each known piece alone ("reason\nadvice", "error\n\nnote")
   if (text.includes("\n")) return text.split("\n").map((line) => (line ? t(line, language) : line)).join("\n");

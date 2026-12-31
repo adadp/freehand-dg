@@ -104,3 +104,24 @@ Object.assign(module.exports, {
     "fallback": "Hướng dẫn được yêu cầu không khả dụng. Đang hiển thị phiên bản tiếng Anh."
   }
 });
+
+Object.assign(module.exports, {
+  "ar": {
+    "contents": "المحتويات",
+    "loading": "جارٍ تحميل الدليل…",
+    "diagram": "تعذر رسم هذا المخطط.",
+    "missing": "ملف الدليل غير موجود في هذا التثبيت. أعد تثبيت Freehand DG أو اقرأ docs/FREEHAND-MANUAL.ar.md في المستودع.",
+    "failed": "تعذر فتح الدليل: ",
+    "title": "دليل Freehand DG",
+    "fallback": "الدليل المطلوب غير متاح. تُعرض النسخة الإنجليزية."
+  },
+  "hi": {
+    "contents": "विषय-सूची",
+    "loading": "मैनुअल लोड हो रहा है…",
+    "diagram": "यह आरेख नहीं बनाया जा सका।",
+    "missing": "इस इंस्टॉलेशन में मैनुअल फ़ाइल गायब है। Freehand DG को फिर से इंस्टॉल करें, या रिपॉज़िटरी में docs/FREEHAND-MANUAL.hi.md पढ़ें।",
+    "failed": "मैनुअल नहीं खोला जा सका: ",
+    "title": "Freehand DG मैनुअल",
+    "fallback": "अनुरोधित मैनुअल उपलब्ध नहीं है। अंग्रेज़ी संस्करण दिखाया जा रहा है।"
+  }
+});

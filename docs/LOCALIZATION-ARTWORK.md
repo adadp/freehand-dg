@@ -71,3 +71,23 @@ Pinned new font and license inputs:
 - [pacifico/OFL.txt](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/pacifico/OFL.txt) · Git blob `33864cc8de4dd3ea8f3daab1154be28577918bae` · SHA-256 `a47e5daeda73568969395c656823102678f2eefb0d7d7ecb47aac4cc17e42204`.
 - [lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) · Git blob `58d7e60237900ffed823f929e13d2b2686483aba` · SHA-256 `4fcc5aec11cbbf737b0cfab7b63796f7f280087a7a656b2f13342cd5e5318d95`.
 - [lxgwwenkaitc/OFL.txt](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/lxgwwenkaitc/OFL.txt) · Git blob `4b0cd68dc387a714b67e4d652bb000c8e65ff0f9` · SHA-256 `4fff27d35db0e22cd81d58da6f20e09f415cf354a3338e3cf1fc0eb9222c7174`.
+
+## Arabic and Hindi artwork (0.2.2-win.4)
+
+Arabic uses Aref Ruqaa Regular; Hindi uses Kalam Regular. Both fonts are SIL OFL 1.1.
+The Windows WPF private-font outline generator (scripts/Generate-WelcomeTagline-Shaped.ps1)
+uses the pinned file directly, verifies its SHA-256 and glyph coverage, and shapes
+each two-line script before producing self-contained SVG paths. No font files are shipped.
+
+| Locale | Pinned font | Git blob | SHA-256 |
+|---|---|---|---|
+| ar | [Aref Ruqaa Regular](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/arefruqaa/ArefRuqaa-Regular.ttf) | 49e2c4e29ee2e24c4e36a8857f45a24d13d103f3 | ceb786d83ba92f35e96efcd8623c2858d288e0c543c8761ba35b1020989464f9 |
+| hi | [Kalam Regular](https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/kalam/Kalam-Regular.ttf) | 0c956a29348e69bff24a1ae8952fd0b42569311c | 57cecb63d4608019371954274ae1d8c397764debd5b19d4a33c1efa4dc923c0b |
+
+License files: [Aref Ruqaa](../vendor/fonts/arefruqaa/OFL.txt) and [Kalam](../vendor/fonts/kalam/OFL.txt).
+The font license bytes at that commit have Git blobs f89db8233df5ee80af5f86b74ade558305ee13aa and 6dd809659a8ccace7ccee108d024d33cd4f936da respectively.
+
+| Locale | Tagline | SVG SHA-256 |
+|---|---|---|
+| ar | امنح وكلاء الذكاء الاصطناعي حرية التصرف.<br>احتفظ بالكلمة الأخيرة. | c73f1b58df3845e94d8322a1c50e4d37b5bc50e3f47f26517ef6d8add98235bf |
+| hi | अपने AI एजेंटों को खुली छूट दें।<br>अंतिम निर्णय आपके हाथ में रहे। | 06797f97ab31380db324c23f5544381f310f31e1d4e1fda536d3cb43df136086 |

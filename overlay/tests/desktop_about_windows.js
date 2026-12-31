@@ -14,13 +14,13 @@ test("the upstream version is the Windows version without -win.<n>", () => {
   assert.equal(upstreamOf("0.1.3"), "0.1.3");
 });
 
-test("About names both versions, says it is unofficial, links the repository and the licenses", () => {
+test("About names both versions, identifies independent maintenance and Microsoft non-affiliation, links the repository and the licenses", () => {
   const info = aboutInfo(pkg, "0.1.3-win.2", versions);
   assert.equal(info.title, "About Freehand DG");
   assert.equal(info.message, "Freehand DG 0.1.3-win.2");
   assert.match(info.detail, /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
   assert.ok(info.detail.includes(DISCLAIMER));
-  assert.match(DISCLAIMER, /^Unofficial Windows build, not affiliated with Microsoft/);
+  assert.equal(DISCLAIMER, "Freehand DG is an independent Windows edition based on Microsoft FreeHand, maintained by ADADP AI LTD. It is not affiliated with, sponsored by, or endorsed by Microsoft.");
   assert.match(info.detail, /https:\/\/github\.com\/adadp\/freehand-dg/);
   assert.match(info.detail, /Electron 39\.0\.0 · Chromium 142\.0\.0\.0 · Node\.js 22\.20\.0/);
   assert.match(info.detail, /Copyright \(c\) Microsoft Corporation, MIT License/);

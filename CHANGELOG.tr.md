@@ -5,6 +5,12 @@
 
 Gayriresmî Windows derlemesindeki değişiklikler. Upstream değişiklikleri [FreeHand değişiklik günlüğünde](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md) yer alır. Sürümler `<upstream>-win.<n>` biçimindedir (README'ye bakın).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Arapça ve Hintçe eklendi; masaüstü arayüzü, kılavuzlar, sürüm geçmişi, erişilebilirlik ve karşılama görselleri artık 20 dili destekliyor.
+- Delivery Guard deneme ekranı belirgin örnek kartları, daha iyi boşluklar, klavye odağı ve temaya uyumlu stille yeniden tasarlandı. Modal pencere açıkken kullanılamayan yerel komutlar devre dışı bırakılıyor ve kapandığında geri yükleniyor.
+- Hakkında penceresi Freehand DG'yi ADADP AI LTD tarafından sürdürülen bağımsız bir Windows sürümü olarak tanımlıyor; Microsoft'a atıf ve bağlı olmama açıklaması korunuyor.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Daha açık Delivery Guard makbuzları sonucu, yerel kararın tam kaynağını ve güncel onay uygunluğunu birbirinden ayırır. Teknik ayrıntılar korunur; pasif durum okumaları konuşmayı doldurmadan denetlenmeye devam eder.

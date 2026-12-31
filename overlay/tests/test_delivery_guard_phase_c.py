@@ -274,14 +274,14 @@ def test_browser_native_check_and_all_locales(endpoint,chrome_binary,tmp_path):
         assert page.eval("document.querySelector('#dg-ev-f-head').readOnly")
         page.eval("document.querySelector('#dg-ev-f-base').value="+json.dumps(body["base"])+";document.querySelector('.dg-ev-dialog button[value=confirm]').click();true")
         page.wait_for("document.getElementById('dg-evidence-panel').textContent.includes('EXPECTED_VALUE_CHANGED')",timeout=40)
-        for loc in ["en","he","zh","zh-TW","fr","de","it","ja","ru","es","ko","pt","pl","nl","id","tr","uk","vi"]:
+        for loc in ["en","he","zh","zh-TW","fr","de","it","ja","ru","es","ko","pt","pl","nl","id","tr","uk","vi", "ar", "hi"]:
             encoded=json.dumps(loc)
             page.eval("window.freehandLanguage("+encoded+");true")
             page.wait_for("document.documentElement.lang===window.freehandLocales.resolve("+encoded+").tag")
             expected=page.eval("window.freehandI18n.translate('Run CheckWash',"+encoded+")||'Run CheckWash'")
             if loc!="en":assert expected!="Run CheckWash",loc
             page.wait_for("[...document.querySelectorAll('#dg-evidence-panel button')].some(b=>b.textContent==="+json.dumps(expected)+")")
-            assert page.eval("document.documentElement.dir")==("rtl" if loc=="he" else "ltr")
+            assert page.eval("document.documentElement.dir")==("rtl" if loc in ("he","ar") else "ltr")
             assert page.eval("[...document.querySelectorAll('#dg-evidence-panel bdi')].some(x=>x.textContent==="+json.dumps(body["head"])+")")
         page.eval("window.freehandLanguage('en');true")
         page.wait_for("[...document.querySelectorAll('#dg-evidence-panel button')].some(b=>b.textContent==='Acknowledge finding')")

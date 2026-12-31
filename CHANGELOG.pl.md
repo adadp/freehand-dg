@@ -5,6 +5,12 @@
 
 Zmiany w nieoficjalnej kompilacji dla systemu Windows. Zmiany z projektu upstream znajdują się w [dzienniku zmian FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Wersje mają postać `<upstream>-win.<n>` (zob. README).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Dodano arabski i hindi: interfejs pulpitu, podręczniki, historia wydań, dostępność i grafika powitalna obsługują teraz 20 języków.
+- Przeprojektowano ekran wypróbowania Delivery Guard: czytelne karty przykładów, lepsze odstępy, fokus klawiatury i styl zgodny z motywem. Niedostępne polecenia natywne są wyłączane w trakcie okna modalnego i przywracane po jego zamknięciu.
+- Okno O programie przedstawia Freehand DG jako niezależną edycję Windows utrzymywaną przez ADADP AI LTD, zachowując informację o autorstwie Microsoft i braku powiązania.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Czytelniejsze potwierdzenia Delivery Guard rozdzielają wynik, dokładne pochodzenie lokalnej decyzji i aktualną możliwość zatwierdzenia. Szczegóły techniczne pozostają dostępne, a pasywne odczyty stanu są nadal rejestrowane bez zaśmiecania rozmowy.

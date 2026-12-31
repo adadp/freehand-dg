@@ -54,7 +54,7 @@ test("all active and proposed native catalogs cover all 189 source keys and six 
       const match=sample.match(re);
       assert.ok(match,id+":"+source);
       assert.deepEqual(placeholders(value),match.slice(1).map((_,i)=>"$"+(i+1)));
-      const expected=value.replace(/\$(\d)/g,(_,n)=>match[Number(n)]);
+      const expected=value.replace(/\$(\d)/g,(_,n)=>id==="ar" ? "\u2068"+match[Number(n)]+"\u2069" : match[Number(n)]);
       assert.equal(language.t(sample,id),expected);
       for(const capture of match.slice(1)) assert.ok(expected.includes(capture),id+":"+source);
     }
@@ -64,7 +64,7 @@ test("all active and proposed native catalogs cover all 189 source keys and six 
   }
   assert.equal(language.set("../invalid"),"en");
   assert.equal(language.t("File"),"File");
-  assert.deepEqual(Array.from(realRegistry.enabled,x=>x.id),["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"],"all eighteen production locales enabled");
+  assert.deepEqual(Array.from(realRegistry.enabled,x=>x.id),["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi", "ar", "hi"],"all twenty production locales enabled");
 });
 
 test("native dialogs and updater/What's New/About messages use the selected locale without changing technical data",()=>{
@@ -84,12 +84,22 @@ test("native dialogs and updater/What's New/About messages use the selected loca
     assert.equal(content.lang,tag);assert.equal(content.dir,dir);
     assert.equal(content.title,cat["About Freehand DG"]); assert.equal(content.product,"Freehand DG");
     assert.equal(content.version,"0.2.0-win.1");assert.equal(content.repoUrl,"https://github.com/adadp/freehand-dg");
-    assert.ok(content.built.includes("microsoft/FreeHand v0.2.0")&&content.built.includes("0042abcd"));
-    assert.equal(content.note,cat["Unofficial Windows build, not affiliated with Microsoft. It is not sponsored or endorsed by Microsoft; FreeHand is Microsoft's project."]);
+    assert.ok(content.built.replace(/[\u2068\u2069]/g,"").includes("microsoft/FreeHand v0.2.0")&&content.built.includes("0042abcd"));
+    assert.equal(content.note,cat["Freehand DG is an independent Windows edition based on Microsoft FreeHand, maintained by ADADP AI LTD. It is not affiliated with, sponsored by, or endorsed by Microsoft."]);
   }
 });
 
 test("the Windows package explicitly includes the migration locale module",()=>{
   const config=require(path.join(desk,"..","electron-builder.win.js"));
   for(const name of ["windows/language.js","windows/locale-pilot.js","windows/locale-v022.js","windows/locales.js"])assert.ok(config.files.includes(name),name);
+});
+test("About attribution is localized in all twenty locales, including the fallback message box",()=>{
+  const pkg={freehandDisplayName:"Freehand DG"};
+  for(const {id} of realRegistry.enabled){
+    const note=about.aboutContent(pkg,"0.2.2-win.3",{},id).note;
+    assert.equal(note,language.t(about.DISCLAIMER,id));
+    assert.ok(note.includes("ADADP AI LTD")&&note.includes("Microsoft FreeHand")&&note.includes("Freehand DG"),id);
+    assert.equal(note===about.DISCLAIMER,id==="en",id);
+    assert.ok(language.dialogOptions(about.aboutInfo(pkg,"0.2.2-win.3",{}),id).detail.includes(note),id);
+  }
 });

@@ -5,6 +5,12 @@
 
 Cambios en la compilación no oficial para Windows. Los cambios propios del proyecto upstream figuran en el [registro de cambios de FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Las versiones siguen el formato `<upstream>-win.<n>` (consulta el README).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Se añaden árabe e hindi: la interfaz de escritorio, los manuales, el historial de versiones, la accesibilidad y el diseño de bienvenida abarcan 20 idiomas.
+- Se rediseña Probar Delivery Guard con tarjetas de ejemplos reconocibles, mejor espaciado, foco de teclado y estilos adaptados al tema. Los comandos nativos no disponibles durante un diálogo modal se desactivan y se restauran al cerrarlo.
+- Acerca de identifica Freehand DG como una edición independiente para Windows mantenida por ADADP AI LTD, conservando la atribución a Microsoft y la indicación de no afiliación.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Los recibos más claros de Delivery Guard separan el resultado, la procedencia exacta de la decisión local y la disponibilidad actual de la aprobación. Los detalles técnicos siguen disponibles y las lecturas pasivas de estado se auditan sin saturar la conversación.

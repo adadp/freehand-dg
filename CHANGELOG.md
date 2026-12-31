@@ -5,6 +5,12 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Adds Arabic and Hindi, bringing the desktop interface, manuals, release history, accessibility and welcome artwork to 20 languages.
+- Redesigned Try Delivery Guard with clearly identifiable example cards, better spacing, keyboard focus and theme-aware styling. Native commands that cannot operate during a Delivery Guard modal are disabled and restored when it closes.
+- About identifies Freehand DG as an independent Windows edition maintained by ADADP AI LTD, preserving Microsoft attribution and non-affiliation.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Clearer Delivery Guard receipts separate the result, exact local decision provenance and current approval eligibility. Technical details remain available, and passive status reads remain audited without flooding the conversation.

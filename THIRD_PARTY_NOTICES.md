@@ -204,3 +204,14 @@ Pacifico Regular (Vietnamese) and LXGW WenKai TC Regular (Traditional Chinese) a
 ## CheckWash 0.13.2 (optional native test-integrity gate)
 
 The original, unmodified CheckWash 0.13.2 zipapp is distributed under the Apache License 2.0. Source: https://github.com/taipei49314/checkwash/releases/tag/v0.13.2. SHA-256: 2f03089043d55565417d13bfc070bc97909c446b413abfefe2f28d0afbb1aa6e. The exact upstream license and distribution provenance accompany the engine in src/freehand/delivery_guard_data/ (installed under the bundled backend's freehand/delivery_guard_data/). The ADADP integration and local evidence records are separate contributions.
+
+### Win.4 localized welcome artwork
+
+Arabic welcome lettering was generated from **Aref Ruqaa Regular** and Hindi
+lettering from **Kalam Regular**, obtained from the Google Fonts repository
+at commit d50d12f162efc7bde4ce60f64b03949c56c9f317 under the SIL Open Font
+License, Version 1.1. The Arabic and Devanagari letters were shaped before
+outline generation. Only SVG vector outlines are distributed, not font binaries.
+Aref Ruqaa: Copyright 2015-2020 The Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), with Reserved Font Name EURM10. Kalam: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+The exact license text and source provenance are provided in
+docs/LOCALIZATION-ARTWORK.md and vendor/fonts/arefruqaa and vendor/fonts/kalam.

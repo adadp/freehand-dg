@@ -5,6 +5,12 @@
 
 Các thay đổi trong bản dựng Windows không chính thức. Thay đổi riêng của upstream có trong [nhật ký thay đổi FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Các phiên bản có dạng `<upstream>-win.<n>` (xem README).
 
+## [0.2.2-win.4] - 2027-01-01
+
+- Bổ sung tiếng Ả Rập và Hindi, nâng số ngôn ngữ hỗ trợ cho giao diện máy tính, hướng dẫn, lịch sử phát hành, khả năng tiếp cận và hình minh họa chào mừng lên 20.
+- Thiết kế lại Dùng thử Delivery Guard với thẻ ví dụ rõ ràng, khoảng cách tốt hơn, tiêu điểm bàn phím và kiểu dáng theo chủ đề. Các lệnh hệ thống không dùng được khi hộp thoại modal mở sẽ bị vô hiệu hóa và khôi phục khi đóng.
+- Cửa sổ Giới thiệu xác định Freehand DG là phiên bản Windows độc lập do ADADP AI LTD duy trì, giữ nguyên ghi nhận Microsoft và tuyên bố không liên kết.
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - Biên nhận Delivery Guard rõ ràng hơn, phân biệt kết quả, nguồn gốc chính xác của quyết định cục bộ và khả năng phê duyệt hiện tại. Chi tiết kỹ thuật vẫn khả dụng; các lần đọc trạng thái thụ động vẫn được kiểm toán mà không làm tràn cuộc trò chuyện.

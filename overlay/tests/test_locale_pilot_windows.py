@@ -1,4 +1,4 @@
-"""Actual Windows Chrome qualification of the production eighteen-locale registry."""
+"""Actual Windows Chrome qualification of the production twenty-locale registry."""
 import base64
 import json
 import os
@@ -17,7 +17,7 @@ LANG = "[..." + PANEL + ".querySelectorAll('select')].find(x=>[...x.options].som
 
 def assert_production_locales():
     text = (server.WEB / "locale-registry.js").read_text(encoding="utf-8")
-    assert re.findall(r'id: "([a-zA-Z-]+)"[^\n]+enabled: true', text) == ["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi"]
+    assert re.findall(r'id: "([a-zA-Z-]+)"[^\n]+enabled: true', text) == ["en","zh","he","fr","de","it","ja","ru","es","ko","pt","pl","nl","zh-TW","id","tr","uk","vi", "ar", "hi"]
     assert "enabled: false" not in text
     import zlib
     assert zlib.decompress(server.LANGUAGE_PACKS["/locale-registry.js"]) == text.encode("utf-8")
@@ -213,7 +213,7 @@ def test_l3_core_locale_transitions(endpoint, chrome_binary, monkeypatch):
             tag={"zh":"zh-CN","pt":"pt-BR"}.get(lang,lang)
             p.wait_for("document.documentElement.lang==="+json.dumps(tag)+"&&Boolean("+PANEL+")&&Boolean("+LANG+")")
             settled(p)
-            assert p.eval("document.documentElement.dir")==("rtl" if lang=="he" else "ltr")
+            assert p.eval("document.documentElement.dir")==("rtl" if lang in ("he","ar") else "ltr")
             if label is not None:
                 assert p.eval("document.querySelector('#settings span').textContent")==label
             if heading is not None:
@@ -492,7 +492,7 @@ def test_l3_windows_dynamic_messages(endpoint, chrome_binary, monkeypatch):
     try:
         p.eval("""setInput("Local draft 0042");input.setSelectionRange(0,5);
             window.l3dynamic={session:view.session,next:view.next,files:view.files};true""")
-        for lang in ("fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","zh-TW","id","tr","uk","vi","en"):
+        for lang in ("fr","de","it","ja","ru","es","zh","ko","pt","pl","nl","zh-TW","id","tr","uk","vi","ar","hi","en"):
             p.eval("window.freehandLanguage("+json.dumps(lang)+");true")
             p.eval("""(()=>{document.querySelector('#l3-pattern-test')?.remove();
               const row=document.createElement('div');row.id='l3-pattern-test';
@@ -541,6 +541,8 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
         ('tr','tr','Yapay zekâ ajanlarınıza özgürlük tanıyın. Son söz sizin olsun.'),
         ('uk','uk','Дайте своїм ШІ-агентам волю. Залиште останнє слово за собою.'),
         ('vi','vi','Trao quyền tự do cho các tác nhân AI. Giữ quyền quyết định cuối cùng.'),
+        ("ar","ar","امنح وكلاء الذكاء الاصطناعي حرية التصرف. احتفظ بالكلمة الأخيرة."),
+        ("hi","hi","अपने AI एजेंटों को खुली छूट दें। अंतिम निर्णय आपके हाथ में रहे।"),
     )
     ui=Composer(endpoint,chrome_binary)
     p=ui.page
@@ -578,7 +580,7 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
                     box:[b.x,b.y,b.width,b.height],vb:[vb.x,vb.y,vb.width,vb.height],width:r.width,height:r.height,visible:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};
                     svg.remove();return data;})()""")
                 assert result["src"].endswith("/"+name) and result["alt"]==alt,(lang,result["alt"])
-                assert result["dir"]==("rtl" if lang=="he" else "ltr")
+                assert result["dir"]==("rtl" if lang in ("he","ar") else "ltr")
                 assert result["paths"]>=1 and result["texts"]==0 and result["unsafe"]==0
                 if lang not in ("en","he"):
                     assert result["lang"]==tag and result["outlinePaths"]==2
@@ -601,7 +603,7 @@ def test_full_welcome_artwork_nine_locales_four_themes(endpoint, chrome_binary, 
         ui.close()
 
 def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monkeypatch):
-    """Real Settings changes, keyboard focus/AX names, and a fresh document restore all eighteen locale preferences."""
+    """Real Settings changes, keyboard focus/AX names, and a fresh document restore all twenty locale preferences."""
     assert_production_locales()
     ui=Composer(endpoint,chrome_binary)
     p=ui.page
@@ -622,10 +624,10 @@ def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monk
         sid=p.eval("view.session")
         cwd=p.eval("view.cwd")
         model=p.eval("JSON.stringify(view.next)")
-        for lang,tag in (("en","en"),("he","he"),("fr","fr"),("de","de"),("it","it"),("ja","ja"),("ru","ru"),("es","es"),("zh","zh-CN"),("ko","ko"),("pt","pt-BR"),("pl","pl"),("nl","nl"),('zh-TW','zh-TW'),('id','id'),('tr','tr'),('uk','uk'),('vi','vi')):
+        for lang,tag in (("en","en"),("he","he"),("fr","fr"),("de","de"),("it","it"),("ja","ja"),("ru","ru"),("es","es"),("zh","zh-CN"),("ko","ko"),("pt","pt-BR"),("pl","pl"),("nl","nl"),('zh-TW','zh-TW'),('id','id'),('tr','tr'),('uk','uk'),('vi','vi'),('ar','ar'),('hi','hi')):
             p.eval("input.setSelectionRange(1,5);void openSettings('appearance');true")
             p.wait_for("Boolean("+PANEL+")&&Boolean("+LANG+")")
-            assert p.eval("["+LANG+"][0].options.length")==18
+            assert p.eval("["+LANG+"][0].options.length")==20
             if lang=="en":
                 p.eval(PANEL+".querySelectorAll('.seg button')[1].click();true")
                 p.wait_for("document.documentElement.dataset.density==='compact'&&"+PANEL+".querySelectorAll('.seg button[aria-pressed=true]').length===1")
@@ -654,7 +656,7 @@ def test_nine_locale_accessibility_and_persistence(endpoint, chrome_binary, monk
             assert p.eval("window.freehandStorage.flush()")
             ui.open()
             p.wait_for("document.documentElement.lang==="+json.dumps(tag))
-            assert p.eval("document.documentElement.dir")==("rtl" if lang=="he" else "ltr")
+            assert p.eval("document.documentElement.dir")==("rtl" if lang in ("he","ar") else "ltr")
             assert p.eval("view.session")==sid and p.eval("view.cwd")==cwd and p.eval("JSON.stringify(view.next)")==model
             assert p.eval("input.value==='Local 0042 / 日本語 / עברית'&&view.files.length===1&&view.files[0].name==='Settings'&&view.files[0].text==='0042'")
             assert p.eval("JSON.parse(localStorage.getItem('freehand.appearance')).language")==lang
@@ -677,13 +679,14 @@ def test_language_selector_autonyms_remain_literal(endpoint, chrome_binary):
         ["ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439 \u00b7 Russian"], ["es", "Espa\u00f1ol \u00b7 Spanish"],
         ["ko","한국어 · Korean"], ["pt","Português · Portuguese"], ["pl","Polski · Polish"], ["nl","Nederlands · Dutch"],
         ["zh-TW","繁體中文 · Traditional Chinese"], ["id","Bahasa Indonesia · Indonesian"], ["tr","Türkçe · Turkish"], ["uk","Українська · Ukrainian"], ["vi","Tiếng Việt · Vietnamese"],
+        ["ar","العربية · Arabic"], ["hi","हिन्दी · Hindi"],
     ]
     ui = Composer(endpoint, chrome_binary)
     p = ui.page
     try:
         p.eval("void openSettings('appearance'); true")
         p.wait_for("Boolean(" + PANEL + ") && Boolean(" + LANG + ")")
-        for lang in ("ja", "he", "zh", "fr", "de", "it", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi", "en"):
+        for lang in ("ja", "he", "zh", "fr", "de", "it", "ru", "es", "ko", "pt", "pl", "nl", "zh-TW", "id", "tr", "uk", "vi", "ar", "hi", "en"):
             select(p, LANG, lang, focus=True)
             tag = {"zh":"zh-CN","pt":"pt-BR"}.get(lang,lang)
             p.wait_for("document.documentElement.lang===" + json.dumps(tag) +

@@ -5,6 +5,12 @@
 
 非官方 Windows 建置中的變更記錄。上游專案自身的變更請參閱 [FreeHand 變更記錄](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md)。版本號採用 `<upstream>-win.<n>` 格式（參見 README）。
 
+## [0.2.2-win.4] - 2027-01-01
+
+- 新增阿拉伯語和印地語，桌面介面、手冊、版本歷史、無障礙功能及歡迎插圖現支援 20 種語言。
+- 重新設計「試用 Delivery Guard」，提供清楚可辨的範例卡片、更好的間距、鍵盤焦點和適配主題的樣式。強制回應視窗開啟時無法使用的原生命令會停用，關閉後恢復。
+- 關於視窗將 Freehand DG 標示為 ADADP AI LTD 維護的獨立 Windows 版本，保留 Microsoft 歸屬說明與非隸屬關係聲明。
+
 ## [0.2.2-win.3] - 2026-12-31
 
 - 更清楚的 Delivery Guard 回執分別顯示結果、確切的本機決定來源及目前核准資格。技術詳細資料仍可使用，被動狀態讀取仍記錄於稽核紀錄中，但不會讓對話擁擠。

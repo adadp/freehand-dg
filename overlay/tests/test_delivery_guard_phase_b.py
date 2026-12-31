@@ -383,7 +383,7 @@ def test_browser_all_18_locales_finding_controls_and_rtl_hashes(endpoint, chrome
     try:
         page.eval("document.getElementById('dg-evidence-open').click(); true")
         page.wait_for("[...document.querySelectorAll('#dg-evidence-panel button')].some(b=>b.textContent==='Acknowledge finding')")
-        for loc in ["en", "he", "zh", "zh-TW", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "id", "tr", "uk", "vi"]:
+        for loc in ["en", "he", "zh", "zh-TW", "fr", "de", "it", "ja", "ru", "es", "ko", "pt", "pl", "nl", "id", "tr", "uk", "vi", "ar", "hi"]:
             encoded = json.dumps(loc)
             page.eval("window.freehandLanguage("+encoded+");true")
             page.wait_for("document.documentElement.lang===window.freehandLocales.resolve("+encoded+").tag")
@@ -391,7 +391,7 @@ def test_browser_all_18_locales_finding_controls_and_rtl_hashes(endpoint, chrome
             if loc != "en":
                 assert expected != "Acknowledge finding", loc
             page.wait_for("[...document.querySelectorAll('#dg-evidence-panel button')].some(b=>b.textContent==="+json.dumps(expected)+")")
-            assert page.eval("document.documentElement.dir") == ("rtl" if loc == "he" else "ltr")
+            assert page.eval("document.documentElement.dir") == ("rtl" if loc in ("he","ar") else "ltr")
             assert page.eval("[...document.querySelectorAll('#dg-evidence-panel bdi')].some(x=>x.textContent==="+json.dumps(cw["findings"][0]["id"])+")")
             control = page.eval("[...document.querySelectorAll('#dg-evidence-panel button')].find(b=>b.textContent==="+json.dumps(expected)+").disabled")
             assert control is False, loc
