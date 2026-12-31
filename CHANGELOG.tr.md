@@ -5,6 +5,13 @@
 
 Gayriresmî Windows derlemesindeki değişiklikler. Upstream değişiklikleri [FreeHand değişiklik günlüğünde](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md) yer alır. Sürümler `<upstream>-win.<n>` biçimindedir (README'ye bakın).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- İncelemeye bağlı onay artık süreyle sınırlı ilk çalışma alanı kaydını bekler ve eksiksiz, tutarlı başlangıç, bitiş ve mühürleme gözlemleri gerektirir. Model girdisi, gözlemlenen çalışma alanı ve mühürlenen kapsam ayrı kalır; eksik veya değişmiş kanıt onayın reddine yol açar.
+- Yerel kararlar tam mührü, incelemeyi, kanıt parmak izini, UTC zamanını, yerel işlemin kaynağını ve tavsiye niteliğindeki kayıtları birbirine bağlar. Operatör kimliği bağımsız olarak doğrulanmaz. Bir bulgunun kabul bildirimi ne çözüm ne onaydır.
+- Açıkça seçilen, temiz ve commit edilmiş bir Git aralığı için isteğe bağlı yerel CheckWash 0.13.2 ve görevden bağımsız OffScript adaptörü/içe aktarma özelliği ekler. Sonuçlar yerel ve tavsiye niteliğinde kalır; eksik kontroller onayı engeller ve sessizlik hedefin incelendiğini kanıtlamaz.
+- Windows güncelleyicisi sürüm notlarını gerçek hedef sürümle ilişkilendirir, ilgili dildeki tüm içeriği ve ortak ayrıntıları çalıştırılamayan okunabilir metin olarak gösterir, yüklü ve indirilen sürümleri açıkça ayırır. Mevcut imzalama, Geri Al ve birlikte çalışma korumaları sürer.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Microsoft FreeHand 0.2.2 Önizleme temel alınarak güncellendi. Kayıtlı araç sonuçlarını, geliştirilmiş bağlantı ve oturum açma işlemlerini, terminal iyileştirmelerini ve upstream güvenlik düzeltmelerini içerir. Bağımsız DG profili, kimliği ve isteğe bağlı Delivery Guard davranışı korunur.

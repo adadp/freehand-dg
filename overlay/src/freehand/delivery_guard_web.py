@@ -54,6 +54,12 @@ SIGN_IN_AGAIN = "Sign in to ChatGPT again in Settings, then retry the review."
 REFRESH_FAILED = ("The ChatGPT sign-in could not be refreshed. Check the connection and retry, or "
                   "sign in to ChatGPT again in Settings.")
 AUTH_LOCK_POLL_S = 0.05
+# Phase A source candidate: cold-fixture diagnosis supports at most five seconds
+# of opening wait (half the existing budget) while retaining useful provider time.
+# The independent end readiness response bound is measured separately.
+OPENING_MAX_NS = 5_000_000_000
+PROVIDER_RESERVE_NS = 1_000_000_000
+SEAL_END_WAIT_S = 5.0
 
 
 def _account_fingerprint(subject):
@@ -519,11 +525,25 @@ class ReviewTransport:
         if body.get("tools") or body.get("previous_response_id"):
             self.state.stop("HOLD", "The provider request was not isolated.")
             raise Refused("Non-isolated request.")
+        # The Responses provider may insert a developer message for Astra. Only the
+        # single outbound user text is the operator's submitted review content.
+        inputs = body.get(key)
+        if not isinstance(inputs, list) or any(not isinstance(i, dict) or i.get("type") != "message"
+                                               or i.get("role") not in ("user", "developer") for i in inputs):
+            raise Refused("Non-isolated review input.")
+        users = [i for i in inputs if i.get("role") == "user"]
+        parts = users[0].get("content") if len(users) == 1 else None
+        if (not isinstance(parts, list) or len(parts) != 1 or not isinstance(parts[0], dict)
+                or parts[0].get("type") != "input_text" or parts[0].get("text") != self.state.p.body):
+            raise Refused("The outbound review text did not match the submitted input.")
+        self.state.outbound_input_sha256 = hashlib.sha256(parts[0]["text"].encode("utf-8")).hexdigest()
 
     def _dg_before_dispatch(self):
         self._check_cancel()
-        if not self.state.run.reserve("calls"):
-            raise Refused("Dispatch was denied by Delivery Guard.")
+        with self.state.c.lock:
+            if (self.state.c.delivery_guard is not self.state or self.state.c.cwd != self.state.cwd
+                    or self.state.c.dir != self.state.directory or not self.state.run.reserve("calls")):
+                raise Refused("Dispatch was denied by Delivery Guard.")
         left = self.state.run.deadline - self.state.run.clock()
         if left <= 0:
             self.state.stop("TIMEOUT", "Wall deadline elapsed.")
@@ -533,9 +553,11 @@ class ReviewTransport:
 
     def _dg_dispatching(self):
         self._check_cancel()
-        if not self.state.run.mark_dispatch():
-            raise Refused("Transport dispatch was denied by Delivery Guard.")
-        self.state.note_dispatch()
+        with self.state.c.lock:
+            if (self.state.c.delivery_guard is not self.state or self.state.c.cwd != self.state.cwd
+                    or self.state.c.dir != self.state.directory or not self.state.run.mark_dispatch()):
+                raise Refused("Transport dispatch was denied by Delivery Guard.")
+            self.state.note_dispatch()
 
     def reply(self, core, text, advice=False):
         token, kind = send_credentials(self)
@@ -624,7 +646,16 @@ def summary(receipt):
         if isinstance(ev.get("incomplete"), dict) and ev["incomplete"].get("incomplete"):
             details += " | incomplete"
         if isinstance(ev.get("human_approval"), dict):
-            details += " | human approval " + str(ev["human_approval"].get("state"))
+            human = ev["human_approval"]
+            details += " | human approval " + str(human.get("state"))
+            if human.get("state") != "pending":
+                details += (" | local operator record; identity not independently authenticated"
+                            if human.get("attribution") == "local_operator_record" or
+                            (ev.get("action") == "approve" and receipt.get("outcome") == "FINISHED"
+                             and human.get("schema") == "delivery-guard.local-decision/1")
+                            else " | historical decision; attribution unverified")
+        if isinstance(ev.get("acknowledgment"), dict):
+            details += " | finding acknowledged, not resolved"
         if isinstance(ev.get("stale"), dict) and ev["action"] != "seal":
             details += " | stale" if ev["stale"].get("stale") else " | current"
         if isinstance(ev.get("checkwash"), dict):
@@ -641,7 +672,158 @@ def summary(receipt):
             f"{cleanup}{remote}{persistence} Acceptance: HOLD.").replace(".  ", ". ")
 
 
-def evidence_receipt(c, p, *, attachments=False):
+def evidence_request(c, p, *, attachments=False, origin=None):
+    """Reject overlapping mutations; status lookups serialize under the existing controller/session locks."""
+    from freehand.control import ControlError
+    if p.mode == "status":
+        # Selecting a different seal is not a duplicate mutation. The drawer drops
+        # superseded responses, while the host serializes these scoped readbacks.
+        return _coordinate_evidence(c, p, attachments=attachments, origin=origin)
+    if not c.dg_evidence_lock.acquire(blocking=False):
+        raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
+    try:
+        return _coordinate_evidence(c, p, attachments=attachments, origin=origin)
+    finally:
+        c.dg_evidence_lock.release()
+
+
+def _coordinate_evidence(c, p, *, attachments=False, origin=None):
+    """Shared typed/drawer path. No controller lock across the bounded end-readiness wait."""
+    from freehand import delivery_guard_evidence as evidence
+    from freehand.control import ControlError
+
+    def idle():
+        return not (c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed)
+
+    if p.mode == "checkwashrun" and not attachments:
+        return _coordinate_external_check(c,p,origin=origin)
+
+    with c.lock:
+        if not idle() or c.dg_evidence_pending is not None:
+            raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
+        if attachments or p.mode != "seal":
+            return evidence_receipt(c, p, attachments=attachments, origin=origin)
+        event = None
+        try:
+            payload = evidence.parse_body(p.body, {"requirement", "scope", "exclusions", "files", "review"})
+            if "review" in payload:
+                receipt, review = evidence.find_review(c.dir, payload["review"])
+                observed = evidence.review_captures(c.dir, receipt, review)
+                # Do not wait on an unverified or ineligible opening or on a historical missing sidecar.
+                if (receipt.get("mode") == "review" and receipt.get("outcome") == "FINISHED"
+                        and evidence.completion_verified(receipt, observed)
+                        and evidence.start_capture_verified(observed, observed.get("snapshot"))[0]
+                        and observed.get("snapshot_end") is None):
+                    with c.dg_capture_lock:
+                        event = c.dg_end_pending.get(receipt["run"])
+        except (evidence.EvidenceHold, OSError, ValueError, TypeError, KeyError):
+            pass  # The ordinary evidence path returns the precise refusal.
+        if event is None:
+            return evidence_receipt(c, p, attachments=attachments, origin=origin)
+        token = object()
+        def selected_identity():
+            return (c.dir, c.cwd, c.agent, c.worker, c.guard_history_floor, c._journal_size(), p.body)
+
+        identity = selected_identity()
+        c.dg_evidence_pending = token
+
+    try:
+        # A session can change or close while waiting; don't hold it hostage.
+        end = time.monotonic() + SEAL_END_WAIT_S
+        while not event.is_set():
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                break
+            event.wait(min(remaining, 0.05))
+            with c.lock:
+                if (c.dg_evidence_pending is not token or not idle()
+                        or identity != selected_identity()):
+                    raise ControlError("Delivery Guard host | HOLD. The session changed; nothing was recorded.")
+        with c.lock:
+            if (c.dg_evidence_pending is not token or not idle()
+                    or identity != selected_identity()):
+                raise ControlError("Delivery Guard host | HOLD. The session changed; nothing was recorded.")
+            return evidence_receipt(c, p, attachments=attachments, origin=origin)
+    finally:
+        with c.lock:
+            if c.dg_evidence_pending is token:
+                c.dg_evidence_pending = None
+
+
+def _coordinate_external_check(c,p,*,origin):
+    """Record incomplete admission before dispatch; never wait under controller/session locks."""
+    from freehand import delivery_guard_external as external, delivery_guard_evidence as evidence
+    from freehand.control import ControlError
+    deadline=time.monotonic()+external.WALL
+    token=object()
+    def idle():
+        return not (c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed)
+    def identity():
+        return (c.dir,c.cwd,c.agent,c.worker,c.guard_history_floor,c._journal_size(),p.body)
+    with c.lock:
+        if not idle() or c.dg_evidence_pending is not None:
+            raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
+        admitted,markdown=evidence_receipt(c,p,origin=origin)
+        pending=(admitted.get("evidence") or {}).get("external_check") or {}
+        if not pending.get("pending"):
+            return admitted,markdown
+        try:
+            root=external.find_root(c.cwd)
+        except (OSError, ValueError):
+            return admitted,markdown
+        selected=identity()
+        body=evidence.parse_body(p.body,{"seal","base","head","request"},{"seal","base","head"})
+        token=("checkwashrun",body.get("seal"),body.get("request"),object())
+        c.dg_evidence_pending=token
+    def cancelled():
+        with c.lock:
+            return c.dg_evidence_pending is not token or not idle() or selected!=identity()
+    try:
+        sealed=admitted["evidence"]
+        inventory=(sealed.get("review_binding") or {}).get("seal_time") or {}
+        result=external.execute(root,pending["base"],pending["head"],end=deadline,cancelled=cancelled,
+                                sealed_files=sealed["reviewed"].get("files",[]),sealed_inventory=inventory.get("files_sha256"))
+        with c.lock:
+            if cancelled():
+                # The durable pending record remains incomplete; no late result can attach.
+                return admitted,markdown
+            if time.monotonic()>=deadline and result.get("result")!="INCOMPLETE":
+                result={"schema":"delivery-guard.checkwash-native/1","engine_version":external.VERSION,
+                        "engine_sha256":external.PIN,"base":pending["base"],"head":pending["head"],
+                        "result":"INCOMPLETE","finding_count":0,"findings":[],"input_sha256":None,
+                        "incomplete_reasons":["CheckWash shared deadline expired"],"target_examination":"NOT_PROVEN"}
+            return evidence_receipt(c,p,origin=origin,external_result=result,external_deadline=deadline)
+    finally:
+        with c.lock:
+            if c.dg_evidence_pending is token:
+                c.dg_evidence_pending=None
+
+
+def cancel_external_check(c,seal,request):
+    """Only cancel the exact outstanding drawer action, never an unrelated turn."""
+    from freehand.delivery_guard_evidence import RUN
+    if not isinstance(seal,str) or not RUN.fullmatch(seal) or not isinstance(request,str) or not RUN.fullmatch(request):
+        return False
+    with c.lock:
+        pending=c.dg_evidence_pending
+        if isinstance(pending,tuple) and len(pending)==4 and pending[:3]==("checkwashrun",seal,request):
+            c.dg_evidence_pending=None
+            return True
+    return False
+
+
+def evidence_receipt(c, p, *, attachments=False, origin=None, external_result=None,external_deadline=None):
+    """Hold the advisory session lock across readback and durable local receipt recording."""
+    from freehand.control import ControlError
+    from freehand.runtime.agent import SessionBusy
+    try:
+        with c.agent._session_lock():
+            return _evidence_receipt_locked(c, p, attachments=attachments, origin=origin, external_result=external_result,external_deadline=external_deadline)
+    except SessionBusy as exc:
+        raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.") from exc
+
+
+def _evidence_receipt_locked(c, p, *, attachments=False, origin=None, external_result=None,external_deadline=None):
     """Opt-in verifiable-delivery evidence. Local and deterministic: never calls a model or the network."""
     from freehand import delivery_guard_evidence as evidence
     if attachments:
@@ -651,16 +833,21 @@ def evidence_receipt(c, p, *, attachments=False):
     if decision.kind != "EVIDENCE":
         return (local_receipt(c, "HOLD", decision.reason or "The evidence command was not admitted.",
                              mode="evidence"), None)
+    receipt_run = uuid.uuid4().hex
     try:
-        outcome, reason, ev = evidence.run(p.mode, p.body, directory=c.dir, cwd=c.cwd)
+        outcome, reason, ev = evidence.run(p.mode, p.body, directory=c.dir, cwd=c.cwd,
+                                           origin=origin, receipt_run=receipt_run, external_result=external_result,external_deadline=external_deadline)
     except evidence.EvidenceHold as exc:
         outcome, reason, ev = "HOLD", str(exc), {"schema": evidence.SCHEMA, "action": p.mode}
     except (OSError, ValueError, TypeError, KeyError, UnicodeError, RecursionError):
         outcome, reason, ev = "HOLD", "Invalid evidence request or unavailable local evidence.",             {"schema": evidence.SCHEMA, "action": p.mode}
+    if external_deadline is not None and time.monotonic()>=external_deadline and (ev.get("external_check") or {}).get("result") not in (None,"INCOMPLETE"):
+        # The already-persisted incomplete admission remains authoritative, rather than accepting a late result.
+        outcome,reason,ev="HOLD","CheckWash shared deadline expired before final receipt admission.",{"schema":evidence.SCHEMA,"action":p.mode}
     markdown = (ev.get("export") or {}).get("markdown") if isinstance(ev.get("export"), dict) else None
     if "export" in ev:  # the Markdown itself is the file; the receipt keeps its name and digest
         ev = {**ev, "export": {k: v for k, v in ev["export"].items() if k != "markdown"}}
-    receipt = dict(protocol="DG/1", version=dg.VERSION, run=uuid.uuid4().hex, session=c.dir.name,
+    receipt = dict(protocol="DG/1", version=dg.VERSION, run=receipt_run, session=c.dir.name,
                    outcome=outcome, reason=reason, acceptance="HOLD", calls_started=0, calls_reserved=0,
                    calls_dispatched=0, package_sha256=dg.ZIP_SHA256, schema="delivery-guard.receipt/0.3",
                    tools_started=0, agents_started=0, remote_usage="not_dispatched", mode="evidence",
@@ -692,6 +879,7 @@ def write_receipt(c, receipt, answer=""):
 class Review:
     def __init__(self, c, p, received_ns, received_utc, cfg, *, auth_binding=None):
         self.c, self.p, self.received_utc = c, p, received_utc
+        self.directory, self.cwd = c.dir, c.cwd
         self.run = dg.Run(p.limits, received_ns, lock=c.lock)
         self.transport = ReviewTransport(cfg, self, auth_binding=auth_binding)
         self.timer = None
@@ -706,6 +894,11 @@ class Review:
         self.captures_enabled = p.kind in ("REVIEW", "BOUND", "ADVICE")
         # Capture timing relative to the first dispatch, recorded on the review receipt (see note_dispatch()).
         self.dispatch_timing = None
+        self.outbound_input_sha256 = None
+        self.start_ready = threading.Event()
+        self.start_observation = None
+        self.opening_latch = None
+        self.capture_lock = threading.Lock()
 
     def arm(self):
         delay = max(0, (self.run.deadline - self.run.clock()) / 1_000_000_000)
@@ -721,7 +914,12 @@ class Review:
         if not self.captures_enabled or phase in self.capture_started:
             return
         self.capture_started.add(phase)
-        directory, cwd, run = self.c.dir, self.c.cwd, self.run.id
+        directory, cwd, run = self.directory, self.cwd, self.run.id
+        # The registry contains only live end scans, not Review or transport objects.
+        done = self.start_ready if phase == "start" else threading.Event()
+        if phase == "end":
+            with self.c.dg_capture_lock:
+                self.c.dg_end_pending[run] = done
 
         def scan():
             try:
@@ -730,26 +928,62 @@ class Review:
                     snap = evidence.workspace_snapshot(cwd)
                 except Exception:
                     snap = {"incomplete": ["project state could not be captured by the host"]}
-                evidence.save_capture(directory, run, phase, snap)
+                timing = evidence.save_capture(directory, run, phase, snap, cwd=cwd)
+                if phase == "start" and evidence.complete_snapshot(snap):
+                    with self.capture_lock:
+                        self.start_observation = timing
             except Exception:
-                pass  # no sidecar: the seal reports the binding as unverified
+                pass  # failure wakes the waiter, but never grants eligibility
+            finally:
+                done.set()
+                if phase == "end":
+                    with self.c.dg_capture_lock:
+                        self.c.dg_end_pending.pop(run, None)
 
         try:
             threading.Thread(target=scan, name="freehand-dg-workspace-" + phase, daemon=True).start()
         except RuntimeError:
-            pass
+            done.set()
+            if phase == "end":
+                with self.c.dg_capture_lock:
+                    self.c.dg_end_pending.pop(run, None)
+
+    def await_opening(self):
+        """One bounded wait before credentials and call reservation, never under the controller lock."""
+        if not self.captures_enabled:
+            return
+        wall = self.run.limits.wall_ms * 1_000_000
+        reserve = min(PROVIDER_RESERVE_NS, wall // 3)
+        remaining = self.run.deadline - self.run.clock()
+        wait_ns = max(0, min(OPENING_MAX_NS, wall // 2, remaining - reserve))
+        before = self.run.clock()
+        self.start_ready.wait(wait_ns / 1_000_000_000)
+        with self.capture_lock:
+            observation = self.start_observation
+            # A callback after this wait's deadline cannot become eligible during sign-in.
+            if (observation is not None and observation["published_monotonic_ns"] <= before + wait_ns
+                    and self.run.outcome is None):
+                self.opening_latch = dict(observation)
 
     def note_dispatch(self):
-        """At the first transport dispatch, record whether the start-of-review background capture had already
-        finished. A capture that finishes later is a delayed observation and never verified review-time state.
-        One sidecar existence check; it never waits for the capture."""
+        """Latch admission using validated in-memory evidence; no file I/O at transport entry."""
         if self.dispatch_timing is not None or not self.captures_enabled:
             return
-        try:
-            from freehand import delivery_guard_evidence as evidence
-            self.dispatch_timing = evidence.start_capture_timing(self.c.dir, self.run.id)
-        except Exception:
-            self.dispatch_timing = {"start_capture_complete_before_dispatch": False}
+        from freehand import delivery_guard_evidence as evidence
+        now = self.run.clock()
+        opening = self.opening_latch
+        self.dispatch_timing = {"clock": evidence.PROCESS_CLOCK,
+                                "dispatched_monotonic_ns": now,
+                                "deadline_monotonic_ns": self.run.deadline,
+                                "received_monotonic_ns": self.run.received_ns,
+                                "start_capture_complete_before_dispatch": bool(
+                                    opening and opening["published_monotonic_ns"] <= now),
+                                "start_capture_completed_monotonic_ns": opening["completed_monotonic_ns"]
+                                if opening else None,
+                                "start_capture_publication_monotonic_ns": opening["published_monotonic_ns"]
+                                if opening else None,
+                                "start_capture_sha256": opening["snapshot_sha256"] if opening else None,
+                                "outbound_user_sha256": self.outbound_input_sha256}
 
     def expire(self):
         if not self.stop("TIMEOUT"):
@@ -788,7 +1022,9 @@ class Review:
                 # background (capture()) and kept apart from the exact review input recorded above.
                 timing = dict(self.dispatch_timing) if isinstance(self.dispatch_timing, dict) else \
                     {"start_capture_complete_before_dispatch": False, "dispatched_monotonic_ns": None}
-                timing["completed_monotonic_ns"] = time.monotonic_ns()
+                from freehand import delivery_guard_evidence as evidence
+                timing["completed_monotonic_ns"] = self.run.decided_ns
+                timing["project_sha256"] = evidence.project_identity(self.cwd)
                 r["review"]["capture_timing"] = timing
             c.stopping = waiting
             self.receipt = r
@@ -796,6 +1032,7 @@ class Review:
                 self.timer.cancel()
         try:
             if waiting:
+                self.start_ready.set()  # Stop/expiry wins without waiting for a disk scan.
                 # The correct transport is already bound to this Review. Setting its event is
                 # synchronous; socket abort, journal I/O and cleanup cannot delay the visible timeout.
                 self.transport.cancel()
@@ -946,8 +1183,10 @@ class Review:
                         elif self.run.clock() >= self.run.deadline:
                             self.stop("TIMEOUT")
                         elif self.run.outcome is None:
-                            answer = self.transport.reply(core, decision.body, decision.kind == "ADVICE")
-                            self.stop("FINISHED")
+                            self.await_opening()
+                            if self.run.outcome is None:
+                                answer = self.transport.reply(core, decision.body, decision.kind == "ADVICE")
+                                self.stop("FINISHED")
                 except Refused as exc:
                     self.stop("HOLD", str(exc))
                 except Exception as exc:
@@ -973,6 +1212,9 @@ class Review:
 def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding=None):
     """Called only on the authenticated existing composer route, never from model or replay."""
     from freehand.control import ControlError
+    if p.kind == "EVIDENCE":
+        evidence_request(c, p, attachments=attachments, origin="direct_composer")
+        return
     with c.lock:
         active = c.delivery_guard
         if p.kind == "PROBE":
@@ -991,9 +1233,6 @@ def dispatch(c, p, *, received_ns, received_utc, attachments=False, auth_binding
             raise ControlError("Delivery Guard host | HOLD. The session is busy; your input was not sent.")
         if attachments:
             raise ControlError("Delivery Guard host | HOLD. Attachments are not accepted; your input was preserved.")
-        if p.kind == "EVIDENCE":
-            evidence_receipt(c, p, attachments=attachments)
-            return
         if p.kind in ("HOLD", "INERT", "BOUND") or (p.mode in ("work", "verify") and p.kind != "INLINE"):
             reason = p.reason or ("Direct composer input is required." if p.kind == "INERT" else
                                   "Private candidate scope is not enforced; no work or verification was dispatched.")

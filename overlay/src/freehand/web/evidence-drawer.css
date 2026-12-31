@@ -40,6 +40,10 @@
 .dg-ev-details dt { color: var(--muted); }
 .dg-ev-details dd { margin: 0; }
 .dg-ev-findings { margin: 0; padding-inline-start: 18px; font-size: 12px; }
+.dg-ev-finding { padding-block: 6px; border-bottom: 1px solid var(--hair); overflow-wrap: anywhere; }
+.dg-ev-finding:last-child { border-bottom: 0; }
+.dg-ev-finding button { margin-block-start: 4px; }
+.dg-ev-details .raw { overflow-wrap: anywhere; }
 .dg-ev-panel button, .dg-ev-dialog button { border: 1px solid var(--hair); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 6px 11px; cursor: pointer; font: inherit; }
 .dg-ev-panel button:hover:not(:disabled), .dg-ev-dialog button:hover { border-color: var(--accent); }
 .dg-ev-panel button:disabled { opacity: .45; cursor: not-allowed; }

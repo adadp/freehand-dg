@@ -17,6 +17,9 @@ const { publishedReleases, latestRelease, installerNames, installerURL, RELEASES
 const EVERY_MS = 60 * 60 * 1000;                         // every hour while the app is open (tests pass their own)
 const FIRST_MS = 15 * 1000;                              // and 15 seconds after it starts
 const PHASES = ["idle", "checking", "none", "available", "downloading", "ready", "installing", "error"];
+// Refuse pathological external descriptions rather than silently truncating legitimate notes.
+const MAX_NOTES_CHARS = 256 * 1024;
+const MAX_NOTES_LINES = 8192;
 
 // the two switches, on unless turned off
 function updateSettings(state) {
@@ -24,10 +27,23 @@ function updateSettings(state) {
   return { autoCheck: saved.autoCheck !== false, autoDownload: saved.autoDownload !== false };
 }
 
-// a release's notes as plain text, short enough for the window
+// Keep the full selected release description. Null is an explicit "too large" state.
+// Remove HTML comments with an advancing cursor (preserve text after a malformed unterminated opener).
 function releaseNotes(body) {
-  const text = String(body || "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "").replace(/\n{3,}/g, "\n\n").trim();
-  return text.length > 4000 ? `${text.slice(0, 4000).trimEnd()}…` : text;
+  if (typeof body !== "string") return "";
+  if (body.length > MAX_NOTES_CHARS) return null;
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  if (lines.length > MAX_NOTES_LINES) return null;
+  let text = lines.join("\n"), clean = "", start = 0;
+  for (;;) {
+    const open = text.indexOf("<!--", start);
+    if (open < 0) { clean += text.slice(start); break; }
+    clean += text.slice(start, open);
+    const close = text.indexOf("-->", open + 4);
+    if (close < 0) { clean += text.slice(open + 4); break; }
+    start = close + 3;
+  }
+  return clean.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 const within = (promise, ms, what) => Promise.race([promise,
@@ -57,7 +73,9 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
 
   const settings = () => updateSettings(readState());
   const view = () => ({ ...state, current: currentVersion, settings: settings() });
-  const about = (s = state) => s.version ? { version: s.version, notes: s.notes || "", url: s.url, download: s.download } : {};
+  const about = (s = state) => s.version ? {
+    version: s.version, notes: s.notes, notesVersion: s.notesVersion, url: s.url, download: s.download,
+  } : {};
   // once an update is downloaded and waiting (or installing) there is nothing left to look for: the timers go
   const waiting = () => state.phase === "ready" || state.phase === "installing";
   function set(next) { state = next; if (waiting()) stopTimers(); onState(view()); return view(); }
@@ -103,10 +121,14 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
       if (!silent) set({ phase: "checking", interactive, ...about(kept || {}) });
       try {
         const release = latestRelease(await releases(channel), currentVersion, channel);
+        // A quiet discovery may have started while an offered update was on screen.
+        // If the operator began downloading it during the await, never replace its
+        // feed/metadata or description with a newer discovery.
+        if (["downloading", "ready", "installing"].includes(state.phase)) return view();
         if (!release) return silent ? view() : set({ phase: "none", interactive });
         const version = release.tag_name.slice(1);
         if (silent && kept.version === version) return view();
-        const info = { version, notes: releaseNotes(release.body), url: `${RELEASES}/tag/${release.tag_name}`,
+        const info = { version, notes: releaseNotes(release.body), notesVersion: version, url: `${RELEASES}/tag/${release.tag_name}`,
           download: installerURL(release, "win32", "x64", "") || `${RELEASES}/tag/${release.tag_name}` };
         try {
           failed = null;
@@ -241,4 +263,4 @@ function createWindowsUpdates({ currentVersion, channel = "stable", getUpdater, 
   return { check, download, restart, beforeQuit, schedule, resumed, configure, settings, state: view, stop: stopTimers };
 }
 
-module.exports = { validMetadata, createWindowsUpdates, updateSettings, releaseNotes, EVERY_MS, FIRST_MS, PHASES };
+module.exports = { validMetadata, createWindowsUpdates, updateSettings, releaseNotes, MAX_NOTES_CHARS, MAX_NOTES_LINES, EVERY_MS, FIRST_MS, PHASES };

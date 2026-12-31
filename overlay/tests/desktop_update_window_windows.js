@@ -280,7 +280,7 @@ test("a 0.1.5-win.2 app, with the old flow, still finds a later release and its 
   const builder = read("desktop", "electron-builder.win.js");
   assert.match(builder, /artifactName: "Freehand-DG-Windows-\$\{version\}-x64-Setup\.\$\{ext\}"/);
   assert.match(builder, /provider: "github"/);
-  assert.equal(releaseNotes("x".repeat(5000)).length, 4001);
+  assert.equal(releaseNotes("x".repeat(5000)).length, 5000);
 });
 
 // The hourly check (0.1.5-win.5). The timers here are fakes: a test runs a tick by calling the timer's function.
@@ -509,4 +509,188 @@ test("an update check offers a release whose latest.yml or assets use the Freeha
     const rejected = setup({ saved: { autoDownload: false }, engine: engineFor(bad), found: [release] });
     assert.equal((await rejected.updates.check({ interactive: true })).phase, "error", bad);
   }
+});
+
+test("complete release notes are preserved; over-limit descriptions are explicitly unavailable", () => {
+  const { MAX_NOTES_CHARS, MAX_NOTES_LINES } = updater;
+  const full = Array.from({ length: 150 }, (_, i) => "- " + i + " " + "complete content ".repeat(10)).join("\n");
+  assert.ok(full.length > 4000 && full.split("\n").length > 80);
+  assert.equal(releaseNotes(full), full.trim());
+  assert.equal(releaseNotes("a".repeat(MAX_NOTES_CHARS)), "a".repeat(MAX_NOTES_CHARS));
+  assert.equal(releaseNotes("a".repeat(MAX_NOTES_CHARS + 1)), null);
+  assert.equal(releaseNotes("x\n".repeat(MAX_NOTES_LINES)), null);
+  assert.equal(releaseNotes("Shared\r\n<!-- hidden -->\r\nLater"), "Shared\n\nLater");
+  assert.equal(releaseNotes({ unexpected: "not text" }), "");
+});
+
+test("a quiet discovery resolving during a manual download cannot switch its selected metadata or notes", async () => {
+  const discover = hanging(), complete = hanging();
+  const newerName = NAME.replace("win.3", "win.4");
+  const newer = { ...release, tag_name: "v0.1.5-win.4", body: "# Wrong for the accepted win.3 download",
+    assets: [{ name: newerName, browser_download_url: RELEASES + "/download/v0.1.5-win.4/" + newerName }] };
+  const selected = { ...release, body: "# Selected win.3\n" + "complete notes ".repeat(400) };
+  let discoveryCount = 0;
+  const engine = fakeEngine();
+  engine.downloadUpdate = async function () { this.downloads++; await complete.gate; };
+  const a = setup({ engine, saved: { autoDownload: false }, releases: async () => ++discoveryCount === 1 ? [selected] : (await discover.gate) });
+  const offer = await a.updates.check({ interactive: true });
+  assert.equal(offer.phase, "available");
+  assert.equal(offer.current, "0.1.5-win.2");
+  assert.equal(offer.version, "0.1.5-win.3");
+  assert.equal(offer.notesVersion, offer.version);
+  assert.equal(offer.notes, selected.body.trim());
+  const discovering = a.updates.check();
+  await settle();
+  assert.equal(discoveryCount, 2);
+  const download = a.updates.download();
+  await settle();
+  assert.equal(engine.downloads, 1);
+  assert.equal(a.updates.state().phase, "downloading");
+  discover.release([newer]);
+  assert.equal((await discovering).phase, "downloading");
+  assert.equal(engine.feeds.length, 1, "discovery must not change validated feed mid-download");
+  complete.release();
+  const ready = await download;
+  assert.equal(ready.phase, "ready");
+  for (const k of ["version", "notesVersion", "notes", "url", "download", "current"]) assert.equal(ready[k], offer[k], k);
+  assert.doesNotMatch(ready.notes, /Wrong for/);
+});
+
+test("an over-limit selected release remains downloadable and exposes an explicit notes state", async () => {
+  const a = setup({ found: [{ ...release, body: "x".repeat(updater.MAX_NOTES_CHARS + 1) }] });
+  await a.updates.check();
+  await settle(); await settle();
+  const ready = a.updates.state();
+  assert.equal(ready.phase, "ready");
+  assert.equal(ready.notes, null);
+  assert.equal(ready.notesVersion, ready.version);
+  assert.equal(ready.url, RELEASES + "/tag/v0.1.5-win.3");
+});
+
+const vm = require("node:vm");
+const registry = require("../desktop/windows/locales");
+
+// Test the actual sandboxed renderer without Electron or network. This DOM stub
+// rejects HTML insertion and any element other than the renderer's p/button.
+async function rendered(language, state) {
+  const words = updateWords(language);
+  const elements = new Map();
+  class Element {
+    constructor(tagName) {
+      this.tagName = tagName; this.children = []; this.style = {}; this.dataset = {};
+      this.textContent = ""; this.dir = ""; this.className = ""; this.hidden = false; this.scrollTop = 0;
+    }
+    set innerHTML(_) { throw new Error("untrusted markup insertion"); }
+    insertAdjacentHTML() { throw new Error("untrusted markup insertion"); }
+    replaceChildren(...nodes) { this.children = nodes; }
+    addEventListener() {}
+    querySelector(selector) { return this.children.find(n => selector === ".primary" && n.className === "primary"); }
+    focus() {}
+    getBoundingClientRect() { return { height: 400 }; }
+  }
+  const document = {
+    documentElement: new Element("html"), activeElement: null, addEventListener() {},
+    getElementById(id) { if (!elements.has(id)) elements.set(id, new Element(id)); return elements.get(id); },
+    createElement(tag) { assert.ok(["p", "button"].includes(tag), "no unsafe DOM element"); return new Element(tag); }
+  };
+  const actions = [];
+  const window = { freehandUpdate: {
+    action: async name => actions.push(name), fit: async () => {}, onState() {}, load: async () => ({ words, state }),
+  }};
+  const context = vm.createContext({ document, window });
+  vm.runInContext(read("desktop", "windows", "update", "update.js"), context);
+  await settle();
+  const get = id => document.getElementById(id);
+  const content = () => get("notes").children.map(p => p.textContent).join("\n");
+  return { get, content, words, window, context, actions, render: window.freehandUpdateRender };
+}
+
+const preamble = "# Freehand DG 0.2.2-win.2\n**Signed installer**\n> [!IMPORTANT]\n> Shared Undo warning.\n- **SHA-256:** abc123\n## Changes\nShared change paragraph.";
+const suffix = "## Further details\nShared postscript.";
+const section = ({ id, name }) => {
+  const lines = Array.from({ length: 96 }, (_, i) => "- LOCALE_" + id + "_LINE_" + String(i).padStart(3, "0") + " " + "details ".repeat(12));
+  if (id === "he") lines.unshift('<div dir="rtl">'), lines.push("</div>");
+  return "### " + name + "\n" + lines.join("\n");
+};
+const multilingual = [preamble, ...registry.enabled.map(section), suffix].join("\n");
+function readyNotes(notes, overrides = {}) {
+  return { phase: "ready", current: "0.2.2-win.1", version: "0.2.2-win.2", notesVersion: "0.2.2-win.2", notes, ...overrides };
+}
+
+test("all eighteen locales show the selected complete section and shared release information; installed and target versions are distinct", async () => {
+  assert.ok(multilingual.length > 4000 && multilingual.split("\n").length > 80);
+  assert.notEqual(releaseNotes(multilingual), null);
+  for (const locale of registry.enabled) {
+    const page = await rendered(locale.id, readyNotes(multilingual));
+    const {get, words, content} = page;
+    assert.equal(get("notes-box").hidden, false);
+    assert.equal(get("installed-version").hidden, false);
+    assert.ok(get("installed-version").textContent.includes("0.2.2-win.1"), locale.id);
+    assert.doesNotMatch(get("installed-version").textContent, /0\.2\.2-win\.2/);
+    assert.ok(get("detail").textContent.includes("0.2.2-win.2"), locale.id);
+    assert.doesNotMatch(get("detail").textContent, /0\.2\.2-win\.1/);
+    assert.ok(get("notes-title").textContent.includes("0.2.2-win.2"));
+    const displayed = content();
+    assert.ok(displayed.includes("Signed installer") && displayed.includes("Shared Undo warning."));
+    assert.ok(displayed.includes("Shared change paragraph.") && displayed.includes("Shared postscript."));
+    assert.ok(displayed.includes("SHA-256: abc123"));
+    assert.ok(displayed.includes("LOCALE_" + locale.id + "_LINE_000"));
+    assert.ok(displayed.includes("LOCALE_" + locale.id + "_LINE_095"), "no line truncation");
+    for (const other of registry.enabled.filter(e => e.id !== locale.id)) assert.ok(!displayed.includes("LOCALE_" + other.id + "_LINE_"), other.id);
+    assert.doesNotMatch(displayed, /\[!IMPORTANT\]|<div|<\/div>|\*\*/);
+    assert.equal(get("notes").children.find(p => p.textContent === "IMPORTANT").className, "alert-head");
+    if (locale.id === "he") {
+      assert.equal(get("notes").children.find(p => p.textContent.includes("LOCALE_he_LINE_095")).dir, "rtl");
+      assert.ok(get("installed-version").textContent.includes("\u20660.2.2-win.1\u2069"));
+      assert.ok(get("notes-title").textContent.includes("\u20660.2.2-win.2\u2069"));
+    }
+    // Progress and ready states carry the same identity and description; the
+    // renderer should not rebuild or reset the scrolling pane.
+    get("notes-scroll").scrollTop = 123;
+    page.render(readyNotes(multilingual, {phase: "downloading", percent: 33}));
+    assert.equal(get("notes-scroll").scrollTop, 123);
+    assert.equal(get("notes-title").textContent, words.notes + " · " + (locale.dir === "rtl" ? "\u20660.2.2-win.2\u2069" : "0.2.2-win.2"));
+  }
+});
+
+test("wrong-version or over-limit notes never appear as the downloaded version's description", async () => {
+  const page = await rendered("en", readyNotes("Wrong release body", {notesVersion: "0.2.2-win.1"}));
+  assert.equal(page.content(), page.words.notesMissing);
+  assert.ok(page.get("notes-title").textContent.includes("0.2.2-win.2"));
+  page.render(readyNotes(null));
+  assert.equal(page.content(), page.words.notesTooLarge);
+  assert.ok(page.get("buttons").children.some(b => b.dataset.action === "notes"));
+  page.render(readyNotes("Correct release body"));
+  assert.equal(page.content(), "Correct release body");
+  page.render(readyNotes("Correct release body", { current: "0.2.2-win.2" }));
+  assert.equal(page.get("notes-box").hidden, true);
+  assert.equal(page.content(), "");
+});
+
+test("unrecognized or missing language sections show a clear complete-description fallback", async () => {
+  for (const body of [
+    [preamble, section(registry.resolve("en")), suffix].join("\n"),
+    [preamble, section(registry.resolve("he")), "### Other format", "UNKNOWN_CONTENT", suffix].join("\n"),
+    [preamble, section(registry.resolve("he")), section(registry.resolve("he")), suffix].join("\n"),
+  ]) {
+    const page = await rendered("he", readyNotes(body));
+    assert.ok(page.content().startsWith(page.words.notesComplete));
+    assert.ok(page.content().includes("Shared Undo warning."));
+    assert.ok(page.content().includes("Shared postscript."));
+    if (body.includes("UNKNOWN_CONTENT")) assert.ok(page.content().includes("UNKNOWN_CONTENT"));
+    if (body.includes("LOCALE_en_LINE_095")) assert.ok(page.content().includes("LOCALE_en_LINE_095"));
+  }
+});
+
+test("remote markup remains inert plain text without raw wrapper tags, scripts or clickable links", async () => {
+  const body = "# Plain\n<div dir=\"rtl\">\n> [!WARNING]\n> literal warning\n- **bold** and [label](javascript:evil)\n" +
+    "<img src=x onerror=globalThis.pwned=1>\n<script>globalThis.pwned=2</script>\n<svg onload='evil()'>safe text</svg>\n" +
+    "[escaped](https://example.invalid)\nA < B &amp; C > D\n</div>\nTAIL";
+  const page = await rendered("en", readyNotes(body));
+  const t = page.content();
+  assert.doesNotMatch(t, /<div|<\/div>|<script|<svg|<img|javascript:evil|https:\/\/example\.invalid|\[\!WARNING\]/);
+  assert.ok(t.includes("safe text") && t.includes("globalThis.pwned=2") && t.includes("A < B & C > D"));
+  assert.ok(t.includes("TAIL") && t.includes("label"));
+  assert.equal(page.context.pwned, undefined);
+  assert.ok(page.get("notes").children.every(p => p.tagName === "p"));
 });

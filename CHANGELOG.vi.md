@@ -5,6 +5,13 @@
 
 Các thay đổi trong bản dựng Windows không chính thức. Thay đổi riêng của upstream có trong [nhật ký thay đổi FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Các phiên bản có dạng `<upstream>-win.<n>` (xem README).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- Phê duyệt liên kết với đánh giá nay chờ ghi nhận ban đầu có giới hạn về không gian làm việc và yêu cầu quan sát đầy đủ, nhất quán lúc bắt đầu, kết thúc và niêm phong. Đầu vào mô hình, không gian làm việc được quan sát và phạm vi niêm phong vẫn tách biệt; bằng chứng thiếu hoặc thay đổi khiến phê duyệt bị từ chối.
+- Quyết định cục bộ liên kết bản niêm phong chính xác, đánh giá, dấu vân tay bằng chứng, thời gian UTC, nguồn thao tác cục bộ và bản ghi tư vấn. Danh tính người vận hành không được xác thực độc lập. Xác nhận một phát hiện không phải là xử lý phát hiện hay phê duyệt.
+- Bổ sung CheckWash 0.13.2 gốc tùy chọn cho phạm vi Git sạch đã commit được chọn tường minh, cùng bộ chuyển đổi/nhập OffScript không phụ thuộc tác vụ. Kết quả vẫn mang tính tư vấn và cục bộ; kiểm tra chưa hoàn chỉnh chặn phê duyệt, và không có phát hiện không chứng minh mục tiêu thực sự đã được kiểm tra.
+- Bộ cập nhật Windows liên kết ghi chú phát hành với phiên bản đích thực tế, hiển thị nội dung đầy đủ bằng ngôn ngữ liên quan và thông tin chung dưới dạng văn bản dễ đọc, không thực thi, đồng thời phân biệt rõ phiên bản đã cài đặt và đã tải xuống. Các biện pháp bảo vệ hiện có về ký, Hoàn tác và cùng tồn tại được giữ nguyên.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Chuyển nền sang Microsoft FreeHand 0.2.2 Preview. Bao gồm kết quả công cụ đã lưu, xử lý kết nối và đăng nhập tốt hơn, cải tiến terminal và bản sửa lỗi bảo mật upstream. Giữ nguyên hồ sơ DG độc lập, định danh và hành vi Delivery Guard tùy chọn.

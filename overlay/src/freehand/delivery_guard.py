@@ -130,7 +130,7 @@ def parse(text: str, *, direct: bool = True) -> Request:
     # Opt-in verifiable-delivery evidence (local, deterministic, no inference): evidence=<action> and a JSON body.
     evidence = re.fullmatch(r"(?:/" + NAME + r" +DG/1|DG/1 +invoke=" + NAME + r") +evidence=([a-z]+)", header)
     if evidence:
-        if evidence[1] not in ("seal", "status", "approve", "checkwash", "offscript", "export"):
+        if evidence[1] not in ("seal", "status", "approve", "checkwash", "checkwashrun", "acknowledge", "offscript", "export"):
             return invalid()
         if evidence[1] == "seal" and not body.strip():
             return invalid()

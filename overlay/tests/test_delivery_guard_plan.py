@@ -57,8 +57,16 @@ def test_plan_following_scripted_real_composer(endpoint, chrome_binary):
         p.wait_for("Boolean(view.overview && view.session && view.state)")
         for i, (body, answer) in enumerate(TURNS):
             previous = {e.get("receipt", {}).get("run") for e in c.buffer}
-            p.eval("setInput(" + json.dumps(HEADER + "\n" + body) + "); send().then(() => true)")
+            # The actual renderer must have consumed the previous idle event;
+            # host idleness and a visible answer alone do not settle the preview
+            # identity (it includes view.state.busy) or HTTP send completion.
+            p.wait_for("!view.sending && !view.opening && !sessionReady && Boolean(view.state && !view.state.busy && !view.state.elsewhere)")
+            p.eval("setInput(" + json.dumps(HEADER + "\n" + body) + "); input.dispatchEvent(new Event('input', {bubbles:true})); true")
+            p.wait_for("Boolean(routeResult && routeResult.route==='REVIEW' && routeKey===routeIdentity(routeInput()) && routeResult.body===" + json.dumps(body) + ")")
+            print(f"fixture turn {i+1}: renderer idle and exact current preview, previous requests={len(provider.requests)}", flush=True)
+            p.eval("send().then(() => true)")
             wait_until(lambda: not c.busy and len(provider.requests) == i + 1, what="one isolated request and cleanup")
+            print(f"fixture turn {i+1}: host idle, exact isolated requests={len(provider.requests)}", flush=True)
             receipt = terminal(client, sid, "FINISHED", calls=1)
             assert receipt["run"] not in previous and receipt["acceptance"] == "HOLD"
             if not stage:

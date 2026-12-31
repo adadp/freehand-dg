@@ -5,6 +5,13 @@
 
 Perubahan pada versi Windows tidak resmi. Perubahan upstream sendiri ada di [changelog FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versi menggunakan `<upstream>-win.<n>` (lihat README).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- Persetujuan terikat tinjauan kini menunggu penangkapan awal ruang kerja yang dibatasi dan memerlukan pengamatan awal, akhir, dan saat penyegelan yang lengkap serta konsisten. Masukan model, ruang kerja yang diamati, dan cakupan tersegel tetap berbeda; bukti yang hilang atau berubah menyebabkan persetujuan ditolak.
+- Keputusan lokal mengikat segel yang tepat, tinjauan, sidik jari bukti, waktu UTC, asal tindakan lokal, dan catatan advisori. Identitas operator tidak diautentikasi secara independen. Mengakui temuan bukan penyelesaian atau persetujuan.
+- Menambahkan CheckWash 0.13.2 native opsional untuk rentang Git yang bersih, telah di-commit, dan dipilih secara eksplisit, serta adaptor/impor OffScript yang tidak bergantung pada tugas. Hasil tetap bersifat advisori dan lokal; pemeriksaan yang tidak lengkap memblokir persetujuan, dan tidak adanya temuan tidak membuktikan bahwa target diperiksa.
+- Updater Windows mengaitkan catatan rilis dengan versi target sebenarnya, menampilkan seluruh bahasa yang relevan dan detail bersama sebagai teks inert yang dapat dibaca, serta membedakan dengan jelas versi terinstal dan versi terunduh. Perlindungan penandatanganan, Undo, dan koeksistensi yang ada tetap dipertahankan.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Didasarkan ulang pada Microsoft FreeHand 0.2.2 Preview. Mencakup hasil alat tersimpan, perbaikan penanganan koneksi dan login, peningkatan terminal, serta perbaikan keamanan upstream. Profil dan identitas DG independen serta perilaku Delivery Guard opsional dipertahankan.

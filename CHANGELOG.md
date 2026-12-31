@@ -5,6 +5,13 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- Review-bound approval now waits for the initial bounded workspace capture and requires complete, consistent start, end and sealing observations. Model input, observed workspace and sealed scope remain distinct; missing or changed evidence refuses approval.
+- Local decisions bind the exact seal, review, evidence fingerprint, UTC time, local action origin and advisory records. Operator identity is not independently authenticated. Acknowledging a finding is neither resolution nor approval.
+- Adds optional native CheckWash 0.13.2 for an explicitly selected clean committed Git range and a task-agnostic OffScript adapter/import. Results remain advisory and local; incomplete checks block approval, and silence does not establish target examination.
+- The Windows updater associates release notes with the actual target version, renders the complete relevant language and shared details as inert readable text, and clearly distinguishes the installed and downloaded versions. Existing signing, Undo and coexistence safeguards remain.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Rebased on Microsoft FreeHand 0.2.2 Preview. Includes saved tool results, improved connection and sign-in handling, terminal improvements and upstream security fixes. The independent DG profile, identity and optional Delivery Guard behavior are preserved.

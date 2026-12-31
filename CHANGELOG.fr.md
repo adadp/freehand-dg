@@ -5,6 +5,13 @@
 
 Changements apportés à la version Windows non officielle. Les changements propres au projet amont figurent dans le [journal des modifications de FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Les versions suivent le format `<upstream>-win.<n>` (voir le README).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- L’approbation liée à une revue attend désormais la capture initiale bornée de l’espace de travail et exige des observations initiale, finale et au moment du scellement complètes et cohérentes. L’entrée du modèle, l’espace de travail observé et le périmètre scellé restent distincts ; les preuves absentes ou modifiées entraînent un refus d’approbation.
+- Les décisions locales lient le sceau exact, la revue, l’empreinte des preuves, l’heure UTC, l’origine de l’action locale et les enregistrements consultatifs. L’identité de l’opérateur n’est pas authentifiée indépendamment. Prendre en compte une constatation ne constitue ni sa résolution ni une approbation.
+- Ajoute CheckWash 0.13.2 natif facultatif pour une plage Git propre, commitée et explicitement sélectionnée, ainsi qu’un adaptateur/import OffScript indépendant de la tâche. Les résultats restent consultatifs et locaux ; les contrôles incomplets bloquent l’approbation, et l’absence de constatations n’établit pas l’examen de la cible.
+- Le programme de mise à jour Windows associe les notes de version à la version cible réelle, affiche l’intégralité du contenu dans la langue pertinente et des détails communs sous forme de texte inerte et lisible, et distingue clairement les versions installée et téléchargée. Les protections existantes de signature, d’annulation et de coexistence restent en place.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Rebasage sur Microsoft FreeHand 0.2.2 Preview : conservation des résultats d’outils, améliorations des connexions, de l’authentification et du terminal, et correctifs de sécurité amont. Le profil et l’identité indépendants de DG et le caractère facultatif de Delivery Guard sont conservés.

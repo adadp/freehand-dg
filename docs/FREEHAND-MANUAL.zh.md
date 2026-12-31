@@ -3,7 +3,7 @@
 <!-- SPDX-FileCopyrightText: 2026 ADADP AI LTD (original copyrightable documentation and translations; upstream and third-party rights retained) -->
 <!-- SPDX-License-Identifier: MIT -->
 
-本手册分为四个部分：什么是 Freehand DG、Windows 版新增了哪些内容、推荐工作流以及简短的故障排除说明。内容涵盖上游 FreeHand v0.2.2 与 Freehand DG 0.2.2-win.1。 如需切换手册语言，请在 **设置 → 外观 → 语言** 中选择十八种语言之一，然后重新打开 **帮助 → Freehand DG 手册**（F1）。
+本手册分为四个部分：什么是 Freehand DG、Windows 版新增了哪些内容、推荐工作流以及简短的故障排除说明。内容涵盖上游 FreeHand v0.2.2 与 Freehand DG 0.2.2-win.2。 如需切换手册语言，请在 **设置 → 外观 → 语言** 中选择十八种语言之一，然后重新打开 **帮助 → Freehand DG 手册**（F1）。
 
 
 > Git 忽略规则或分支发生变化时，撤销及恢复文件的回退操作会保护原先存在的忽略文件。默认变更输出不显示其内容。历史检查点证据不足时，会保留无法确定的文件或拒绝恢复；未记录操作结束时拒绝恢复。恢复前请备份文件并检查拟议变更。 如果所需检查点或已保存的内容不可用，文件恢复会在修改任何文件或聊天历史之前被拒绝。检查点可能依赖项目中的 Git 对象，这些对象可能在清理仓库时消失；检查点不能替代备份。 Windows 检查点等待时间限定为十秒。已完成且在成功恢复中正常使用的检查点不再阻止后续正常撤销。如果无法完成恢复历史记录，将拒绝进一步文件恢复；文件或对话历史可能已经发生更改。再次撤销前请检查工作区和历史记录，不要重复恢复。 推送通常以所选远程上的当前分支名为目标，即使该分支跟踪不同名称的分支。明确设置的 upstream 或 tracking 模式仍有效。Push 和拉取请求确认显示准确的推送目标，Pull 显示所跟踪的分支。 快照跳过常见的部分下载和超过 10 MiB 的单个文件。每轮变更内容预算为 100 MiB；磁盘空间不足可能阻止检查点录入。每个会话最多保留 100 个检查点，30 天内无新记录边界则历史过期。 DG 保留经验证的文件句柄录入、忽略路径及防泄露保护、历史恢复检查以及基于已准备内容的恢复。丢弃或过期的检查点不等于成功消耗的检查点；覆盖不足时必须在修改文件或对话历史前拒绝文件恢复。
@@ -120,9 +120,9 @@ flowchart TD
 
 Microsoft FreeHand 支持 macOS 和 Linux。[v0.2.0 预览版](https://github.com/microsoft/FreeHand/releases/tag/v0.2.0) 同样提供官方原生 Windows x64 安装程序、CLI 和 Web 界面；请参阅 [Windows 指南](https://github.com/microsoft/FreeHand/blob/v0.2.0/docs/windows.md)。从源码构建是可选的。
 
-Freehand DG 0.2.2-win.1 是基于上游 v0.2.2 的独立 Windows 发行版。两个原生发行版均使用 Git for Windows 而非 WSL。DG 新增了可选的 Delivery Guard、可验证交付证据与人工审批记录、支持十八种语言的界面（希伯来语从右向左显示）、额外主题、本地化手册以及专属的 Windows 桌面与更新改进。请在 [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues) 报告 DG 相关问题，并在上游仓库报告 Microsoft FreeHand 的问题。
+Freehand DG 0.2.2-win.2 是基于上游 v0.2.2 的独立 Windows 发行版。两个原生发行版均使用 Git for Windows 而非 WSL。DG 新增了可选的 Delivery Guard、可验证交付证据与人工审批记录、支持十八种语言的界面（希伯来语从右向左显示）、额外主题、本地化手册以及专属的 Windows 桌面与更新改进。请在 [adadp/freehand-dg](https://github.com/adadp/freehand-dg/issues) 报告 DG 相关问题，并在上游仓库报告 Microsoft FreeHand 的问题。
 
-**升级重要提示：** Freehand DG 0.2.2-win.1 使用 `%USERPROFILE%\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\.freehand` 相互独立。如果新的主目录尚不存在，从旧版 DG 升级将从一个全新的数据配置文件开始。旧聊天、草稿、技能、设置和登录状态既不会自动迁移，也不会被删除。仅当默认 DG 主目录不存在时，才会将已保存的桌面语言和主题带入其中；不会覆盖新主目录中已有的设置或显式覆盖的配置文件。空聊天列表并不代表数据丢失。请保留旧文件夹及备份。显式设置 `FREEHAND_HOME` 会覆盖默认目录；切勿让两个发行版指向同一个数据文件夹。共享的 `~/.agents/skills` 目录、Windows 凭据管理器以及外部 Git/GitHub 凭据不会通过该主目录隔离；显式指定的非默认配置文件不会自动发现共享技能。
+**升级重要提示：** Freehand DG 0.2.2-win.2 使用 `%USERPROFILE%\.freehand-dg`，与 Microsoft FreeHand 的 `%USERPROFILE%\.freehand` 相互独立。如果新的主目录尚不存在，从旧版 DG 升级将从一个全新的数据配置文件开始。旧聊天、草稿、技能、设置和登录状态既不会自动迁移，也不会被删除。仅当默认 DG 主目录不存在时，才会将已保存的桌面语言和主题带入其中；不会覆盖新主目录中已有的设置或显式覆盖的配置文件。空聊天列表并不代表数据丢失。请保留旧文件夹及备份。显式设置 `FREEHAND_HOME` 会覆盖默认目录；切勿让两个发行版指向同一个数据文件夹。共享的 `~/.agents/skills` 目录、Windows 凭据管理器以及外部 Git/GitHub 凭据不会通过该主目录隔离；显式指定的非默认配置文件不会自动发现共享技能。
 
 **从 win.4 升级前：** 在仍运行原有 DG 安装及其原数据配置文件时，请将需要的聊天导出为 HTML（含宿主回执摘要）。对于已封存的 Delivery Guard 证据，请另行通过 Evidence → Export 保存 Markdown 报告。这些导出文件仅供查阅参考，并非可导入的配置文件或完整回执日志；分享前请务必复查。退出两个发行版，并为旧数据文件夹和 DG 桌面设置做好私密备份。切勿将 `auth.json`、凭据或整个旧文件夹复制到新配置文件中，也不要将两个发行版指向同一个主目录。如需回滚，请退出 DG 并在原位置重新安装经校验的旧版安装程序；保留两个数据文件夹，且仅在确认 Microsoft FreeHand 未使用旧文件夹后才使用它。如果升级后仍需访问旧数据，请保留原始文件，并先在单独的副本上测试恢复流程。已经过验证的共存与恢复步骤请参阅 [共存与恢复检查](https://github.com/adadp/freehand-dg/blob/main/docs/EDITION-ACCEPTANCE.md)。
 
@@ -131,7 +131,7 @@ Freehand DG 0.2.2-win.1 是基于上游 v0.2.2 的独立 Windows 发行版。两
 1. **必须安装 Git for Windows。** 可通过安装程序中的可选步骤安装，或按下方 [Git for Windows 设置](#git-for-windows-设置必需) 操作。
 2. 从[最新版本](https://github.com/adadp/freehand-dg/releases/latest) **下载** `Freehand-DG-Windows-<version>-x64-Setup.exe`（0.1.6-win.4 之前的版本命名为 `Freehand-Unofficial-Windows-<version>-x64-Setup.exe`）和 `SHA256SUMS.txt`。
 3. **校验下载文件：** 在 PowerShell 中运行 `Get-FileHash .\Freehand-*-Windows-*.exe`，并与 `SHA256SUMS.txt` 中该文件对应的哈希值比对。
-4. **校验通过后再运行安装程序。** 即使安装程序已经数字签名，SmartScreen 也可能提示警告。请在 GitHub 发布页核对发布者、预期签名状态与校验和。 安装程序提供支持自定义文件夹的当前用户安装。 0.2.2-win.1 的全新当前用户安装默认使用 `%LOCALAPPDATA%\Programs\freehand-dg`。升级保留有效且独立的 DG 安装目录。切勿选择 Microsoft 的 `freehand-desktop` 目录。如果安装程序报告混合安装或无法处理的旧注册记录，请停止并寻求恢复指导，不要删除任何配置文件目录。先完成正在进行的工作并退出 Freehand DG；后台服务可能继续运行直至空闲。DG 应用或后台服务仍在运行时，安装和卸载会拒绝继续，而不会强制结束进程。
+4. **校验通过后再运行安装程序。** 即使安装程序已经数字签名，SmartScreen 也可能提示警告。请在 GitHub 发布页核对发布者、预期签名状态与校验和。 安装程序提供支持自定义文件夹的当前用户安装。 0.2.2-win.2 的全新当前用户安装默认使用 `%LOCALAPPDATA%\Programs\freehand-dg`。升级保留有效且独立的 DG 安装目录。切勿选择 Microsoft 的 `freehand-desktop` 目录。如果安装程序报告混合安装或无法处理的旧注册记录，请停止并寻求恢复指导，不要删除任何配置文件目录。先完成正在进行的工作并退出 Freehand DG；后台服务可能继续运行直至空闲。DG 应用或后台服务仍在运行时，安装和卸载会拒绝继续，而不会强制结束进程。
 5. 待 Git for Windows 就绪后，从开始菜单 **启动 Freehand DG** 并登录。（如果新名称已被占用，升级可能会保留现有的托管快捷方式。）
 
 ### Git for Windows 设置（必需）
@@ -316,11 +316,13 @@ Review this design for failure modes.
 {"requirement":"Ticket IDs stay distinct.","scope":"src/","exclusions":"docs/","files":["src/billing.py"]}
 ```
 
-- `evidence=seal` 记录需求、范围与排除项以及被审查内容的 SHA-256 指纹：Git 提交（`HEAD`）、暂存/未暂存/未跟踪变更摘要以及列出的项目文件。添加 `"review": "<review receipt run>"` 可将封存绑定到某份 Delivery Guard 审查回执：此时封存会记录该回执 ID、精确审查输入与宿主审查结果（绑定审查的证据），并默认以审查输入作为需求。若未关联审查回执，封存则是独立的快照，其宿主结果为 `CAPTURED` 而非 `FINISHED`——它仅记录项目状态，并不声称有模型对其进行过审查。回执将宿主结果与人工决定（初始为 `pending`）分开显示。在审查开始前后及结束时，宿主会在后台、于 Delivery Guard 截止时间之外观察工作区状态，从而绝不延迟计时器启动、取消操作或超时回执的显示；绑定封存会将封存时的项目状态与审查前后宿主观察到的状态进行对比。如果项目在审查与封存之间发生变化，封存会被标记为 **已与审查产生分歧（diverged from the review）**：它仍处于过期状态、对该审查不再有效，且不能作为该修订版的已完成审查获批。如果审查开始或结束时宿主观察的工作区状态缺失、不可用或在封存时尚未完成，则绑定处于未验证状态，证据也不完整。审查开始快照仅在早于将审查发送给模型之前完成时，才计为审查当时的状态：宿主会记录快照相对于发送与结束的时间，因此较晚（例如审查结束后）才完成的快照属于延迟观察，而非经验证的审查当时状态，绑定同样未获验证且会拒绝将其作为该修订版的已完成审查进行审批。实际发送的精确文本仍独立保持绑定。实际审查的文本（发送给模型的内容）、审查前后宿主观察到的工作区状态，以及封存时捕获的项目状态（较晚捕获）均分别展示。
+- `evidence=seal` 记录需求、声明范围、排除项及项目状态（Git HEAD、变更和选定文件）的 SHA-256 指纹。添加 `"review":"<run>"` 可绑定已完成的 Review 回执。宿主在向模型分派任务前完成有界的初始工作区观测，并记录独立的结束观测。模型的截止时间不会延长。封存要求起始、结束和封存时的观测一致且完整；审查期间或封存前发生的变更会造成状态偏离，观测不可用、不一致或未完成则会导致证据不完整。未完成、过期、偏离或不完整的绑定证据将被拒绝批准。实际提交给模型的输入、观测到的工作区状态和封存范围彼此独立；文件出现在封存中并不证明模型审查过该文件。独立封存是 `CAPTURED`，而非模型审查。
 - `evidence=status` 将最新封存（或 `{"seal":"<run>"}`）与当前项目状态对比，若提交、工作树或被审查文件发生变化，则将证据标记为 **过期（stale）**。可添加 `{"requirement":"..."}` 以检查某项需求是否与已封存需求一致。
-- `evidence=approve` 配合 `{"decision":"approved"}` 或 `{"decision":"rejected"}` 可独立于宿主结果记录你的决定。如果项目已与绑定的审查产生分歧，请重新审查当前变更并封存新的回执。该决定记录仅保存在本地，不控制 GitHub 合并。审批策略（fail closed）：只要封存已过期、与审查产生分歧或不完整，或者最近一次记录的建议性检查（本地测试完整性检查）处于不完整状态，审批都会被拒绝，直到重新运行并完成为止。从未运行过的建议性检查不会阻止审批。审批始终是人工决定。若 Git 读取失败或无法读取被审查文件，证据将被标记为 **不完整（incomplete）**；读取失败绝不会被视为空 diff 或无问题结果。
-- `evidence=checkwash` 对已修改的测试文件（含新增未跟踪文件）及已封存的测试文件运行 **本地测试完整性检查（实验性）**：检测跳过或禁用的测试、恒真或同义反复断言、被删除的断言、放宽的预期、被修改的预期值（如将 `0042` 改为 `42`）以及无断言测试。结果为 `NO_FINDINGS`、`FINDINGS`、`NOT_RUN`（没有可检查的测试文件）或 `INCOMPLETE`（测试文件或 Git 读取失败）。无发现并不证明测试一定有效；真实的 CheckWash 集成尚未评估。该检查不会修改任何文件，且提交或工作树摘要变动后其结果会变为过期。
-- `evidence=offscript` 附加可选的、由操作员提供的 OffScript 记录（可选操作员记录；不独立验证来源；不实际运行 OffScript，适配器推迟至 win.5），支持通过项目内的 `{"path":"offscript-record.json"}` 或 `{"record":{...}}` 提供。记录必须包含 `commit`（完整提交 ID）与 `result`（`PASS` 或 `FAIL`），并可包含 `tool`、`summary` 和 `artifact_sha256`。回执会记录该记录的 SHA-256，并在其对应不同提交时将其标记为过期。
+- `evidence=approve` 配合 `{"decision":"approved"}` 或 `{"decision":"rejected"}` 将本地操作员决定与宿主结果分开记录。回执绑定 UTC 时间、本地操作来源、确切封存、绑定审查（如有）、证据指纹以及当前建议性检查记录。身份未经过独立认证；旧记录保留原有归属信息。过期、偏离、不完整或未完成的绑定审查，以及最新且不完整的建议性检查，均不得批准。从未运行的建议性检查为可选项。该决定不授权 GitHub 合并。
+- 使用 `evidence=acknowledge` 并提供来自 `evidence=status` 的确切 `seal`、`check` 回执及 `finding` ID，可选添加 `note`。确认表示接受特定的已记录发现，并不代表该问题已经解决或交付已经获批。新的检查或封存不会继承确认。确认是可选项；不完整的检查仍会阻止批准。
+- `evidence=checkwash` 运行现有的实验性本地测试完整性检查，而非原生 CheckWash 引擎。`evidence=checkwashrun` 显式调用内置的 CheckWash 0.13.2；请提供 `{"seal":"<run>","base":"<full base commit>","head":"<full head commit>"}`，或在证据面板中选择运行 CheckWash。该功能要求当前有效且干净的 Git 封存、已提交内容的确切原始字节、非空的祖先提交范围，以及受支持的常规 Git for Windows 对象存储。两个提交 ID 都必须是完整的小写 ID。本地一次性副本排除忽略和未跟踪内容，使用经过清理的环境和固定 Git 路径，且绝不上传发现。共享的 30 秒截止时间、6,000 个对象/路径限制、32 MiB 对象/打包限制、256 KiB 输出限制及 200 项发现限制适用。浅层/替代/承诺对象存储、链接工作树、重解析点、子模块、未经验证的过滤器或编码、不可读的输入以及不受支持或为空的范围，都会被拒绝或明确标为不完整/不适用。已接纳但不完整的结果会阻止批准，直至重新运行并得到完整结果。原生检查通过仍可能包含建议性发现；没有发现并不能证明正确性或已经检查目标。
+- `evidence=offscript` 导入操作员提供并绑定至确切封存的记录。旧版 `commit` 和 `result`（`PASS` 或 `FAIL`）格式仍受支持。更丰富的 `record` 包含 `base`、`head`、`exit_code`、可选的 `contract_sha256` 和 `adapter`（schema_version、gate、version、verdict 和 findings）。实际记录及适配器摘要与所声称的外部哈希值明确区分。与任务无关的源适配器 `scripts/offscript-checkwash-adapter.py --repo CHECKOUT --base BASE --head HEAD` 输出 OffScript 协议 v1（allow/0、flag/1、error/2）；不支持任务契约。关卡结果并非批准；导入的来源信息由操作员提供，未经独立验证。不包含盲测语料库或评分。
+- 证据面板提供相同的本地操作，包括原生 CheckWash 及发现确认。打开面板、普通聊天、重放或导入证据均不会启动引擎。正在运行的检查可以取消，而不影响无关的对话工作。
 - `evidence=export` 将绑定至已封存提交的 **本地 PR 就绪报告**（Markdown）写入聊天的 `delivery-guard-evidence/` 文件夹。添加 `{"preview": true}` 可在不写入文件的情况下预览。保存时必须提供 `"expected_digest"`（即预览报告的 SHA-256）；若预览后证据发生变化，保存会被拒绝且不写入文件，需重新预览，以确保保存的文件与你审阅的内容完全一致。添加 `{"pull_request":12}` 可为指定 pull request 打标签；省略则生成绑定至提交的本地文件。系统会尽力移除令牌、密钥和本地绝对路径，但脱敏属于尽力而为（best-effort）：分享前请务必检查预览内容。绝不会向 GitHub 上传或写入任何内容。
 
 **交付证据（Delivery evidence）面板。** 点击聊天标题栏中的 **Evidence**，或点击 Delivery Guard 回执上的 **View evidence** 即可打开。它显示在可见聊天旁，支持全部十八种语言和四种主题。面板展示证据当前是最新、过期还是不完整，将宿主结果（Captured 或绑定审查的结果）与你的决定（待定、已批准或已拒绝）分开显示，并在 **Fingerprints & scope details** 下展示已封存的输入、指纹与范围。**Advisory checks**（标有 **Not approval**）可用于运行测试完整性检查和附加 OffScript 记录。**Check current state**、**New seal...**、**Record approval...**、**Reject...** 和 **Export...** 执行与手动输入命令相同的本地操作；**Export...** 会在保存或复制前展示本地 PR 就绪报告的预览。批准和拒绝仅在你确认后才会记录。点击回执上的 **View evidence** 会打开该回执对应的封存；点击审查回执上的该按钮则会打开绑定到该审查的最新封存。面板请求与确认均绑定至所属聊天及所选封存或审查，切换聊天或选择绝不会展示或改动其他聊天/选择的证据。对于尚无封存的审查回执，**View evidence** 会显示 **No seal for this review** 并在封存表单中预选该审查，而不会误显示更晚的无关封存。在首次封存之前，面板会列出可供绑定的审查回执。
@@ -356,6 +358,7 @@ Review this design for failure modes.
 | [0.2.0-win.2](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2) | 2026年12月28日 | 界面、手册和更新说明均支持九种语言。全新安装时默认使用独立的 DG 文件夹。安装程序会检查是否仍有 DG 进程在运行。 |
 | [0.2.1-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.1-win.1) | 2026-12-30 | Undo 安全性、13 种语言、数字签名安装程序及独立验收记录。 |
 | 0.2.2-win.1 | 2026-12-30 | 迁移到 Microsoft v0.2.2、18 种语言及有限的检查点存储；保留 DG 保护措施。 |
+| 0.2.2-win.2 | 2026-12-31 | Delivery Guard 审查绑定和本地决定归属、发现确认、可选 CheckWash 和 OffScript 证据，以及更新说明修复。 |
 
 ### 数据与密钥的存储位置
 

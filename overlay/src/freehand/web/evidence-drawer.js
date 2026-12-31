@@ -20,7 +20,7 @@
   // Isolation: every request and dialog is tied to the conversation (session) and a generation counter. A response or
   // confirmation that arrives after the conversation changed, or after the drawer moved to another seal, is dropped.
   const state = { open: false, seal: null, data: null, reviews: [], seals: [], reason: "", form: false, busy: false,
-    session: null, generation: 0, dialogs: new Set(), noSealReview: null, preselect: null };
+    session: null, generation: 0, dialogs: new Set(), noSealReview: null, preselect: null, activeCheck: null };
 
   // A selection change (another seal, or a review receipt) inside the same conversation also starts a new generation
   // and clears what is displayed, so an older status response for the previous selection can never replace it.
@@ -104,6 +104,7 @@
     const t = ticket();
     if (!t.session) { status.textContent = "Open a conversation first."; return null; }
     state.busy = true;
+    if (action === "checkwashrun") state.activeCheck = {session:t.session, seal:payload.seal, request:payload.request};
     draw();
     try {
       const got = await call(action, payload, t.session);
@@ -128,6 +129,7 @@
       return null;
     } finally {
       state.busy = false;
+      if (action === "checkwashrun") state.activeCheck = null;
       draw();
     }
   }
@@ -262,6 +264,7 @@
         if (!f.multiline) input.type = f.type || "text";
         if (f.value) input.value = f.value;
         if (f.ltr) input.dir = "ltr";
+        if (f.readonly) input.readOnly = true;
         input.id = "dg-ev-f-" + f.name;
         label.htmlFor = input.id;
         inputs[f.name] = input;
@@ -299,7 +302,7 @@
   }
 
   const CHECK_LABELS = { NO_FINDINGS: "No findings", FINDINGS: "Findings", NOT_RUN: "Not run", INCOMPLETE: "Incomplete",
-    PASS: "No findings" };
+    PASS: "No findings", NOT_APPLICABLE: "Not applicable" };
 
   function draw() {
     body.replaceChildren();
@@ -318,7 +321,8 @@
     if (incomplete) {
       banner.append(make("strong", "", "Evidence incomplete"),
         incompleteDetail(d.incomplete?.reasons || stale.incomplete_reasons || []));
-      if (diverged) banner.append(make("div", "dg-ev-muted", "Diverged from the review: the project changed after the bound review. Not current for that review."));
+      if (diverged) banner.append(make("div", "dg-ev-muted", "Diverged from the review: the project changed after the bound review. Not current for that review."),
+        staleDetail(stale.reasons || []));
     } else if (diverged) {
       banner.append(make("strong", "", "Diverged from the review"), staleDetail(stale.reasons || []));
     } else if (stale.stale) {
@@ -335,10 +339,39 @@
     const grid = make("div", "dg-ev-grid");
     const hostBox = metric("Host outcome", host === "CAPTURED" ? "Captured" : host, host === "FINISHED" ? "ok" : "neutral");
     hostBox.append(make("small", "dg-ev-muted", d.kind === "bound_review" ? "Bound review outcome" : "State capture, not a review"));
-    const human = (d.human_approval && d.human_approval.state) || "pending";
-    grid.append(hostBox, metric("Human decision", { approved: "Approved", rejected: "Rejected" }[human] || "Pending",
-      human === "approved" ? "ok" : human === "rejected" ? "bad" : "hold"));
+    const ha = d.human_approval || {};
+    const human = ha.state || "pending";
+    const local = ha.attribution === "local_operator_record";
+    const historical = human !== "pending" && (!local || incomplete || stale.stale || ha.stale_at_decision);
+    const decisionBox = metric("Human decision", { approved: "Approved", rejected: "Rejected", unknown: "Unknown" }[human] || "Pending",
+      historical ? "hold" : human === "approved" ? "ok" : human === "rejected" ? "bad" : "hold");
+    if (human !== "pending") {
+      decisionBox.append(make("small", "dg-ev-muted", local
+        ? "Local operator record; identity not independently authenticated."
+        : "Historical decision; attribution unavailable or unverified."));
+      if (historical) decisionBox.append(make("small", "dg-ev-muted", "Historical decision (not current evidence)."));
+    }
+    grid.append(hostBox, decisionBox);
     body.append(grid);
+    if (human !== "pending") {
+      const detail = make("details", "dg-ev-box dg-ev-details");
+      detail.append(make("summary", "", "Decision details"));
+      if (ha.run) detail.append(line("Decision receipt", ha.run));
+      if (local) {
+        detail.append(line("Recorded at (UTC)", ha.recorded_at), line("Decision record SHA-256", ha.record_sha256),
+          make("p", "dg-ev-muted", ha.origin === "same_origin_drawer" ? "Evidence drawer" : "Direct composer"));
+        if (ha.advisory) detail.append(line("Advisory receipt", ha.advisory.run));
+        if (ha.external_advisory) detail.append(line("CheckWash committed-range advisory", ha.external_advisory.run));
+        for (const id of ha.acknowledgments || []) detail.append(line("Acknowledgment receipt", id));
+      }
+      for (const [label, value] of [["Stale at decision", ha.stale_at_decision], ["Incomplete at decision", ha.incomplete_at_decision]]) {
+        const l = make("p", "dg-ev-muted");
+        l.append(make("span", "", label), ": ", make("span", "", value === true ? "yes" : value === false ? "no" : "Unknown"));
+        detail.append(l);
+      }
+      if (ha.note) detail.append(make("p", "dg-ev-muted raw", ha.note));
+      body.append(detail);
+    }
 
     const inputs = make("div", "dg-ev-box");
     const top = make("div", "dg-ev-row");
@@ -353,9 +386,11 @@
       inputs.append(b);
       const rb = d.review_binding;
       const txt = make("div", "dg-ev-review-text");
-      txt.append(make("strong", "", "Text actually reviewed"), make("span", "", ": "),
-        make("span", "dg-ev-mono", (d.review.review_input_sha256 || d.fingerprints?.review_input || "").slice(0, 12)),
-        make("span", "", " · "), make("span", "", "the exact review input submitted to the model"));
+      txt.append(make("strong", "", d.review.model_reviewed && d.review.outbound_user_sha256 === d.review.review_input_sha256
+        ? "Text actually reviewed" : "Review input SHA-256"), make("span", "", ": "),
+        make("span", "dg-ev-mono", (d.review.review_input_sha256 || d.fingerprints?.review_input || "").slice(0, 12)));
+      if (d.review.model_reviewed && d.review.outbound_user_sha256 === d.review.review_input_sha256)
+        txt.append(make("span", "", " · "), make("span", "", "the exact review input submitted to the model"));
       inputs.append(txt);
       const rt = make("div", "dg-ev-review-time");
       rt.append(make("strong", "", "Workspace state observed by the host"), make("span", "", ": "));
@@ -384,7 +419,7 @@
     };
     add("Seal SHA-256", fp.seal);
     add("Requirement SHA-256", fp.requirement);
-    add("Reviewed content SHA-256", fp.reviewed_content);
+    add("Sealed inputs", fp.reviewed_content);
     add("Scope SHA-256", fp.scope);
     add("Exclusions SHA-256", fp.exclusions);
     add("Review input SHA-256", fp.review_input);
@@ -420,18 +455,126 @@
     t.append(make("strong", "", "Test integrity"), make("span", "dg-ev-spacer"), badge);
     checks.append(t, make("p", "dg-ev-muted", "Local test-integrity checks (experimental). No findings does not prove tests are correct."));
     if (cw && (cw.findings || []).length) {
-      const ul = make("ul", "dg-ev-findings");
-      for (const f of cw.findings.slice(0, 10)) ul.append(make("li", "dg-ev-mono", f.path + ": " + f.kind + ", " + f.detail));
-      checks.append(ul);
+      checks.append(line("Advisory receipt", cw.run),
+        line("Recorded findings", String(cw.recorded_finding_count) + " / " + String(cw.finding_count)),
+        line("Acknowledged (not resolved)", String(cw.acknowledged_count || 0)));
+      const renderFindings = (findings) => {
+        const ul = make("ul", "dg-ev-findings");
+        for (const f of findings) {
+          const li = make("li", "dg-ev-finding");
+          li.append(make("div", "dg-ev-mono raw", f.path + ": " + f.kind + ", " + f.detail));
+          if (f.id) li.append(line("Finding ID", f.id));
+          if (f.acknowledged) li.append(make("span", "dg-ev-muted", "Acknowledged (not resolved)"));
+          else if (cw.acknowledgeable && f.id) {
+            const b = button("Acknowledge finding", "", async () => {
+              const v = await dialog("Acknowledge finding", "Acknowledge only this finding. This does not resolve it or approve delivery.",
+                [{ name: "finding", label: "Finding ID", value: f.id, ltr: true, readonly: true },
+                 { name: "note", label: "Optional note", multiline: true }], "Record acknowledgment");
+              if (v && current(v.ticket)) act("acknowledge", { seal: d.seal, check: cw.run, finding: f.id, note: v.note });
+            });
+            b.disabled = state.busy;
+            li.append(b);
+          }
+          ul.append(li);
+        }
+        return ul;
+      };
+      checks.append(renderFindings(cw.findings.slice(0, 10)));
+      if (cw.findings.length > 10) {
+        const more = make("details", "dg-ev-details");
+        more.append(make("summary", "", "Show all recorded findings"), renderFindings(cw.findings.slice(10)));
+        checks.append(more);
+      }
+    }
+    if ((d.acknowledgments || []).length) {
+      const detail = make("details", "dg-ev-details");
+      detail.append(make("summary", "", "Finding acknowledgments"));
+      detail.append(line("Historical acknowledgments", String(d.historical_acknowledgment_count || 0)));
+      for (const a of d.acknowledgments) {
+        const box = make("div", "dg-ev-sep");
+        box.append(make("p", "dg-ev-muted", a.current ? "Acknowledged (not resolved)" : "Historical acknowledgment"),
+          line("Finding ID", a.finding), line("Advisory receipt", a.check.run), line("Acknowledgment receipt", a.run),
+          line("Recorded at (UTC)", a.recorded_at),
+          make("p", "dg-ev-muted", "Local operator record; identity not independently authenticated."));
+        if (a.note) box.append(make("p", "dg-ev-muted raw", a.note));
+        detail.append(box);
+      }
+      checks.append(detail);
     }
     const runCheck = button("Run check", "", () => act("checkwash", { seal: d.seal }));
     runCheck.disabled = state.busy;
     checks.append(runCheck);
+    const native = d.external_check;
+    const nr = make("div", "dg-ev-row dg-ev-sep");
+    nr.append(make("strong", "", "CheckWash committed-range advisory"), make("span", "dg-ev-spacer"),
+      make("span", "dg-ev-badge " + (native && (native.result === "FINDINGS" || native.result === "INCOMPLETE" || native.result === "NOT_APPLICABLE" || native.stale) ? "hold" : "neutral"),
+      native ? (CHECK_LABELS[native.result] || native.result) : "Not run"));
+    checks.append(nr, make("p", "dg-ev-muted", "CheckWash runs on a clean Git commit range. It does not prove that every target was examined."));
+    if (native) {
+      checks.append(line("Advisory receipt", native.run), line("Native verdict", native.native_verdict),
+        line("Base commit (full ID)",native.base),line("Head commit (full ID)",native.head),
+        make("p","dg-ev-muted","Target examination not proven"));
+      if(native.recorded_at) checks.append(line("Recorded at (UTC)",native.recorded_at),make("p","dg-ev-muted","Local operator record; identity not independently authenticated."));
+      for (const why of native.incomplete_reasons || []) checks.append(make("p","dg-ev-muted",why));
+      if (native.stale) checks.append(make("p","dg-ev-muted","stale"));
+      const fs=make("ul","dg-ev-findings");
+      for (const f of native.findings || []) {
+        const li=make("li","dg-ev-finding");
+        li.append(make("div","dg-ev-mono raw",f.path+": "+f.kind+" ("+f.severity+"), "+f.detail));
+        if (f.id) li.append(line("Finding ID",f.id));
+        if (f.acknowledged) li.append(make("span","dg-ev-muted","Acknowledged (not resolved)"));
+        else if (native.acknowledgeable && f.id) {
+          const ack=button("Acknowledge finding","",async()=>{
+            const v=await dialog("Acknowledge finding","Acknowledge only this finding. This does not resolve it or approve delivery.",
+              [{name:"finding",label:"Finding ID",value:f.id,ltr:true,readonly:true},
+               {name:"note",label:"Optional note",multiline:true}],"Record acknowledgment");
+            if(v&&current(v.ticket)) act("acknowledge",{seal:d.seal,check:native.run,finding:f.id,note:v.note});
+          });
+          ack.disabled=state.busy;li.append(ack);
+        }
+        fs.append(li);
+      }
+      if(fs.childElementCount) checks.append(fs);
+      if ((d.external_acknowledgments || []).length) {
+        const history=make("details","dg-ev-details");
+        history.append(make("summary","","Finding acknowledgments"));
+        for (const a of d.external_acknowledgments) {
+          const box=make("div","dg-ev-sep");
+          box.append(make("p","dg-ev-muted",a.current?"Acknowledged (not resolved)":"Historical acknowledgment"),
+             line("Finding ID",a.finding),line("Advisory receipt",a.check.run),
+             line("Acknowledgment receipt",a.run),line("Recorded at (UTC)",a.recorded_at));
+          if(a.note) box.append(make("p","dg-ev-muted raw",a.note));
+          history.append(box);
+        }
+        checks.append(history);
+      }
+    }
+    const nativeRun=button("Run CheckWash","",async()=>{
+      const v=await dialog("Run CheckWash","CheckWash runs on a clean Git commit range. It does not prove that every target was examined.",
+        [{name:"base",label:"Base commit (full ID)",ltr:true},
+         {name:"head",label:"Head commit (full ID)",value:d.reviewed?.commit||"",ltr:true,readonly:true}],"Run CheckWash");
+      if(v&&current(v.ticket)&&v.base.trim()) {
+        act("checkwashrun",{seal:d.seal,base:v.base.trim(),head:v.head.trim(),request:crypto.randomUUID().replaceAll("-","")});
+      }
+    });
+    nativeRun.disabled=state.busy || !d.reviewed?.git_available || d.reviewed?.dirty!==false || Boolean(stale.stale||stale.incomplete);
+    checks.append(nativeRun);
+    if(state.activeCheck && state.activeCheck.session===state.session && state.activeCheck.seal===d.seal) {
+      const active=state.activeCheck;
+      checks.append(button("Cancel CheckWash","",async()=>{
+        try {
+          const got=await call("cancelcheckwash",{seal:active.seal,request:active.request},active.session);
+          if(state.session===active.session && got.cancelled) status.textContent="CheckWash cancellation requested.";
+        } catch(e) { if(state.session===active.session) status.textContent=e.message||String(e); }
+      }));
+    }
     const off = d.offscript;
     const o = make("div", "dg-ev-row dg-ev-sep");
     o.append(make("strong", "", "OffScript"), make("span", "dg-ev-spacer"),
       suppliedBadge(off));
     checks.append(o, make("p", "dg-ev-muted", "Optional operator-supplied record; provenance is not independently verified."));
+    if(off?.adapter) checks.append(line("Base commit (full ID)",off.base),line("Head commit (full ID)",off.commit),
+      line("Native verdict",off.adapter.verdict),make("p","dg-ev-muted","Target examination not proven"));
     checks.append(button("Attach record…", "", async () => {
       const v = await dialog("Attach OffScript record", "Attach a supplied JSON record from the project. Commit identity and record hash are checked; provenance is not independently verified.",
         [{ name: "path", label: "Project-relative record path", value: "offscript-record.json", ltr: true }], "Attach");
@@ -460,6 +603,7 @@
     fr.append(approve, reject, make("span", "dg-ev-spacer"), button("Export…", "", () => exportPreview(d)));
     foot.append(fr, make("p", "dg-ev-muted", "Approval applies only to the selected seal and is a human decision. Export is local; no GitHub write."),
       make("p", "dg-ev-muted dg-ev-policy", d.approval_policy || "Approval policy (fail closed): approval is refused while the seal is stale, diverged from its review, or incomplete, and while the latest recorded advisory check (local test-integrity checks) is incomplete, until that check is re-run without being incomplete. An advisory check that was never run does not block approval. Approval is always a human decision."));
+    foot.append(make("p","dg-ev-muted",d.external_approval_policy || "An incomplete CheckWash run blocks approval until a complete rerun."));
     body.append(foot);
   }
 
@@ -532,7 +676,7 @@
     const req = field("requirement", "Requirement", true, state.data?.requirement || "");
     field("scope", "Scope", false, state.data?.scope || "");
     field("exclusions", "Exclusions", false, state.data?.exclusions || "");
-    const files = field("files", "Reviewed files (one per line)", true, (state.data?.reviewed?.files || []).map((f) => f.path).join("\n"));
+    const files = field("files", "Files", true, (state.data?.reviewed?.files || []).map((f) => f.path).join("\n"));
     files.dir = "ltr";
     box.append(make("p", "dg-ev-muted", "Sealing records the exact inputs, not a correctness verdict. Without a bound review receipt the host outcome is Captured (state capture)."));
     const row = make("div", "dg-ev-row");
