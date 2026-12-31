@@ -6,6 +6,7 @@
 "use strict";
 const path = require("node:path");
 const { t, nativeLocale } = require("./language");
+const locales = require("./locales");
 const { resolveTheme, themeQuery } = require("./themes");
 
 const UPDATE_DIR = path.join(__dirname, "update");
@@ -16,6 +17,9 @@ const WORDS = {
   title: "Software update", checking: "Checking for updates…", checkingDetail: "Looking for a newer Freehand DG on GitHub.",
   none: "Freehand DG is up to date", noneDetail: "You have version {v}, the newest available.",
   available: "Freehand DG {v} is available", availableDetail: "You have version {v}.", notes: "What's new",
+  notesTooLarge: "The release notes are too large to display here. Open Release notes for the full description.",
+  notesMissing: "The release notes are not available in this build.",
+  notesComplete: "No matching language section was identified. Showing the full release description.",
   download: "Download", later: "Later", releaseNotes: "Release notes",
   downloading: "Downloading Freehand DG {v}…", progress: "{a} of {b}",
   ready: "Ready to install", readyDetail: "Freehand DG {v} has been downloaded. Restart Freehand DG to finish updating; it is also installed when you quit.",
@@ -30,7 +34,8 @@ const WORDS = {
 function updateWords(language) {
   const words = {};
   for (const [key, text] of Object.entries(WORDS)) words[key] = t(text, language);
-  return { ...words, lang: nativeLocale(language).tag, dir: nativeLocale(language).dir };
+  const locale = nativeLocale(language);
+  return { ...words, lang: locale.tag, dir: locale.dir, notesLanguage: locale.name, notesLanguages: locales.enabled.map(e => e.name) };
 }
 
 // what the updater says, with its error in the window's language where the shell knows the words

@@ -32,9 +32,9 @@ const samples=[
   "Repository and updates: https://github.com/adadp/freehand-dg"
 ];
 
-test("all active and proposed native catalogs cover all 187 source keys and six dynamic patterns",()=>{
+test("all active and proposed native catalogs cover all 189 source keys and six dynamic patterns",()=>{
   const keys=[...new Set([...Object.keys(language.HE),...Object.keys(migration.extra.he)])].sort();
-  assert.equal(keys.length,187);
+  assert.equal(keys.length,189);
   for(const {id,tag,dir} of registry.entries){
     assert.equal(language.set(id),id);
     assert.equal(language.nativeLocale().tag,tag);

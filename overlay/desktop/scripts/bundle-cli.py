@@ -23,6 +23,10 @@ def pyinstaller_args(platform: str = sys.platform) -> list[str]:
             "--specpath", str(DESKTOP / ".pyinstaller"),
             "--collect-all", "freehand", "--collect-all", "anthropic", "--collect-all", "prompt_toolkit",
             "--collect-all", "rich", "--hidden-import", "freehand.terminal_child", "--hidden-import", "freehand.__main__"]
+    # The pinned zipapp imports standard-library modules dynamically.
+    args.extend(x for module in ['argparse', 'ast', 'bisect', 'codecs', 'collections.abc', 'configparser', 'copy', 'dataclasses', 'datetime', 'decimal', 'doctest', 'fnmatch', 'functools', 'hashlib', 'heapq', 'importlib.resources', 'inspect', 'io', 'itertools', 'json', 'math', 'operator', 'pathlib', 'posixpath', 're', 'shlex', 'stat', 'subprocess', 'tempfile', 'threading', 'tokenize', 'tomllib', 'types', 'typing', 'unicodedata', 'urllib.parse', 'warnings'] for x in ("--hidden-import",module))
+    for filename in ("checkwash-0.13.2.pyz","CHECKWASH-LICENSE.txt","CHECKWASH-PROVENANCE.txt"):
+        args += ["--add-data", str(ROOT/"src"/"freehand"/"delivery_guard_data"/filename)+":freehand/delivery_guard_data"]
     if platform == "win32":
         # Upstream now supplies native ctypes ConPTY; no third-party pywinpty package or helper is required.
         args += ["--hidden-import", "freehand.winpty", "--python-option", "X utf8", "--console"]

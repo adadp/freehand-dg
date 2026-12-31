@@ -597,9 +597,9 @@ def test_review_receipt_without_snapshot_cannot_be_verified(endpoint, tmp_path):
         if isinstance(r, dict) and r.get("run") == review["run"]:
             r["review"].pop("snapshot", None)
             r["review"].pop("snapshot_end", None)
+        lines.append(json.dumps(e))
     for f in (client.hub.controller(sid).dir / "delivery-guard-evidence").glob(f"workspace-{review['run']}-*.json"):
         f.unlink()  # the background captures are gone too
-        lines.append(json.dumps(e))
     path.write_text("\n".join(lines) + "\n", "utf-8")
     sealed = run(endpoint, "seal", {"review": review["run"]})
     assert sealed["evidence"]["review_binding"]["status"] == "unverified"

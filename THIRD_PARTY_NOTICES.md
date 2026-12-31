@@ -200,3 +200,7 @@ The English and Hebrew welcome artwork are unchanged.
 ### Additional 0.2.2 welcome lettering
 
 Pacifico Regular (Vietnamese) and LXGW WenKai TC Regular (Traditional Chinese) are used to generate SVG vector outlines under the SIL Open Font License 1.1. Copyright and license texts are preserved in `vendor/lettering/Pacifico-OFL.txt` and `vendor/lettering/LXGWWenKaiTC-OFL.txt`. Pinned source hashes and URLs are recorded in `docs/LOCALIZATION-ARTWORK.md`. Font binaries are not shipped.
+
+## CheckWash 0.13.2 (optional native test-integrity gate)
+
+The original, unmodified CheckWash 0.13.2 zipapp is distributed under the Apache License 2.0. Source: https://github.com/taipei49314/checkwash/releases/tag/v0.13.2. SHA-256: 2f03089043d55565417d13bfc070bc97909c446b413abfefe2f28d0afbb1aa6e. The exact upstream license and distribution provenance accompany the engine in src/freehand/delivery_guard_data/ (installed under the bundled backend's freehand/delivery_guard_data/). The ADADP integration and local evidence records are separate contributions.

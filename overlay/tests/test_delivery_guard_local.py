@@ -195,6 +195,11 @@ def test_fork_does_not_copy_inline_candidate_or_allocation(endpoint, chrome_bina
         check = message("verify", "a", {"candidate": a["local_operation"]["candidate"]}, order="FORK")
         assert a["outcome"] == "FINISHED"
         original = ui.sid
+        # The earlier ordinary turn can be idle before its own checkpoint
+        # closes. Settle that authorized journal write before checking fork isolation.
+        controller = ui.client.hub.controller(original)
+        if controller._last_snap is not None:
+            assert controller._last_snap.wait(15), "ordinary checkpoint did not settle"
         original_journal = (ui.dir / "log" / "journal.jsonl").read_bytes()
         if method == "terminal":
             branch = session.fork(ui.dir)

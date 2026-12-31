@@ -5,6 +5,13 @@
 
 Wijzigingen in de onofficiële Windows-build. De eigen wijzigingen van upstream staan in de [changelog van FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versies hebben het formaat `<upstream>-win.<n>` (zie de README).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- Goedkeuring gekoppeld aan een beoordeling wacht nu op de eerste begrensde vastlegging van de werkruimte en vereist volledige, consistente observaties aan het begin, aan het einde en bij verzegeling. De modelinvoer, de geobserveerde werkruimte en het verzegelde bereik blijven afzonderlijk; bij ontbrekend of gewijzigd bewijs wordt goedkeuring geweigerd.
+- Lokale beslissingen koppelen de exacte verzegeling, beoordeling, bewijsvingerafdruk, UTC-tijd, lokale herkomst van de actie en adviesrecords. De identiteit van de operator wordt niet onafhankelijk geauthenticeerd. Het erkennen van een bevinding is geen oplossing of goedkeuring.
+- Voegt optionele native CheckWash 0.13.2 toe voor een uitdrukkelijk geselecteerd schoon bereik van Git-commits en een taakonafhankelijke OffScript-adapter/-import. Resultaten blijven adviserend en lokaal; onvolledige controles blokkeren goedkeuring en het uitblijven van bevindingen toont niet aan dat het doel is onderzocht.
+- De Windows-updater koppelt releaseopmerkingen aan de werkelijke doelversie, toont de volledige relevante taalversie en gedeelde details als inerte, leesbare tekst en maakt duidelijk onderscheid tussen de geïnstalleerde en gedownloade versies. De bestaande waarborgen voor ondertekening, Undo en co-existentie blijven behouden.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Gebaseerd op Microsoft FreeHand 0.2.2 Preview, met opgeslagen toolresultaten, verbeterde verbindingen en aanmelding, terminalverbeteringen en upstream-beveiligingsfixes. Het onafhankelijke DG-profiel, de identiteit en het optionele Delivery Guard-gedrag blijven behouden.

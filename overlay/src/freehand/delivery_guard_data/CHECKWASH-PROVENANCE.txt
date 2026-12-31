@@ -1,0 +1,11 @@
+CheckWash 0.13.2 - distribution provenance
+
+CheckWash upstream: https://github.com/taipei49314/checkwash
+Exact upstream release: https://github.com/taipei49314/checkwash/releases/tag/v0.13.2
+Unmodified zipapp SHA-256:
+2f03089043d55565417d13bfc070bc97909c446b413abfefe2f28d0afbb1aa6e
+
+Licensed under Apache License 2.0. The exact tagged LICENSE is supplied as
+CHECKWASH-LICENSE.txt. The upstream tag's root inventory has no NOTICE file;
+the original engine package is preserved byte for byte. The Freehand DG host
+adapter and its local evidence semantics are separate ADADP contributions.

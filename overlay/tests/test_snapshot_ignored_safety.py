@@ -24,6 +24,7 @@ def fixture(tmp_path):
     (work / ".gitignore").write_bytes(b"ignored.txt\n")
     (work / "tracked.txt").write_bytes(b"before\n")
     git(work, "init", "-q", "-b", "main")
+    git(work, "config", "core.autocrlf", "false")  # deterministic synthetic raw-byte fixture
     git(work, "add", ".")
     git(work, "commit", "-qm", "synthetic base")
     (work / "ignored.txt").write_bytes(MARKER)
@@ -102,7 +103,8 @@ def test_legacy_checkpoint_without_inventory_no_destructive_ambiguous_addition(t
 def test_legacy_without_turn_end_refuses_user_facing_restore(tmp_path):
     work, snaps = fixture(tmp_path)
     start = snaps._commit("before: legacy", list_left_out=False)
-    snaps._save([{"commit": start, "label": "legacy", "time": 1, "owner": snaps.index.parent.name}])
+    import time
+    snaps._save([{"commit": start, "label": "legacy", "time": time.time(), "owner": snaps.index.parent.name}])
     (work / ".gitignore").write_bytes(b"# unignored\n")
     (work / "tracked.txt").write_bytes(b"edited\n")
     with pytest.raises(SnapshotError, match="no recorded turn end"):
@@ -133,7 +135,8 @@ def test_legacy_ambiguous_descendant_cannot_leak_via_allowed_parent_pathspec(tmp
     work, snaps = fixture(tmp_path)
     (work / "container").write_text("old file", encoding="utf-8")
     start = snaps._commit("before: legacy", list_left_out=False)
-    snaps._save([{"commit": start, "label": "legacy", "time": 1, "owner": snaps.index.parent.name}])
+    import time
+    snaps._save([{"commit": start, "label": "legacy", "time": time.time(), "owner": snaps.index.parent.name}])
     (work / "container").unlink()
     (work / "container").mkdir()
     (work / "container" / "secret.txt").write_bytes(MARKER)

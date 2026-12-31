@@ -27,10 +27,10 @@ index 22aed37..f239680 100644
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal
 diff --git a/THIRD_PARTY_NOTICES.md b/THIRD_PARTY_NOTICES.md
-index b0edff0..6b63deb 100644
+index b0edff0..092c04f 100644
 --- a/THIRD_PARTY_NOTICES.md
 +++ b/THIRD_PARTY_NOTICES.md
-@@ -168,3 +168,33 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+@@ -168,3 +168,37 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
  ```
@@ -64,6 +64,10 @@ index b0edff0..6b63deb 100644
 +### Additional 0.2.2 welcome lettering
 +
 +Pacifico Regular (Vietnamese) and LXGW WenKai TC Regular (Traditional Chinese) are used to generate SVG vector outlines under the SIL Open Font License 1.1. Copyright and license texts are preserved in `vendor/lettering/Pacifico-OFL.txt` and `vendor/lettering/LXGWWenKaiTC-OFL.txt`. Pinned source hashes and URLs are recorded in `docs/LOCALIZATION-ARTWORK.md`. Font binaries are not shipped.
++
++## CheckWash 0.13.2 (optional native test-integrity gate)
++
++The original, unmodified CheckWash 0.13.2 zipapp is distributed under the Apache License 2.0. Source: https://github.com/taipei49314/checkwash/releases/tag/v0.13.2. SHA-256: 2f03089043d55565417d13bfc070bc97909c446b413abfefe2f28d0afbb1aa6e. The exact upstream license and distribution provenance accompany the engine in src/freehand/delivery_guard_data/ (installed under the bundled backend's freehand/delivery_guard_data/). The ADADP integration and local evidence records are separate contributions.
 diff --git a/desktop/background-updates.js b/desktop/background-updates.js
 index 69528cd..3255543 100644
 --- a/desktop/background-updates.js
@@ -77,6 +81,20 @@ index 69528cd..3255543 100644
      const [code] = await once(manager, "exit");
      if (code !== 0) throw new Error("Package installation refused");
    }
+diff --git a/desktop/bundle_entry.py b/desktop/bundle_entry.py
+index 5310416..7dc4bac 100644
+--- a/desktop/bundle_entry.py
++++ b/desktop/bundle_entry.py
+@@ -46,6 +46,9 @@ use_system_libraries()
+ if sys.argv[1:2] == ["__terminal__"]:
+     from freehand.terminal_child import main
+     main()
++elif sys.argv[1:2] == ["__dg_checkwash_worker__"]:
++    from freehand.delivery_guard_external import worker_main
++    worker_main(sys.argv[2:])
+ elif sys.argv[1:2] == ["__acp_mcp__"]:              # a session MCP worker of `freehand acp` (acp_mcp.Slot)
+     from freehand.acp_mcp import main
+     main()
 diff --git a/desktop/main.js b/desktop/main.js
 index 7d175d3..aee5069 100644
 --- a/desktop/main.js
@@ -789,6 +807,20 @@ index 1715977..cbfd707 100644
    focus: () => ipcRenderer.send("focus"),
    notify: (title, body, id, look) => ipcRenderer.send("notify", String(title || ""), String(body || ""),
      String(id || ""), { ok: Boolean(look?.ok), dark: Boolean(look?.dark), lang: String(look?.lang || "") }),
+diff --git a/desktop/scripts/bundle-cli.js b/desktop/scripts/bundle-cli.js
+index f25be30..26f63a8 100644
+--- a/desktop/scripts/bundle-cli.js
++++ b/desktop/scripts/bundle-cli.js
+@@ -13,6 +13,9 @@ run("uv", ["run", "--with", "pyinstaller", "pyinstaller", "--noconfirm", "--clea
+   "--distpath", "desktop/runtime", "--workpath", "desktop/.pyinstaller", "--specpath", "desktop/.pyinstaller",
+   "--collect-all", "freehand", "--collect-all", "anthropic", "--collect-all", "prompt_toolkit",
+   "--collect-all", "rich", "--hidden-import", "freehand.terminal_child", "--hidden-import", "freehand.__main__",
++  ...["argparse", "ast", "bisect", "codecs", "collections.abc", "configparser", "copy", "dataclasses", "datetime", "decimal", "doctest", "fnmatch", "functools", "hashlib", "heapq", "importlib.resources", "inspect", "io", "itertools", "json", "math", "operator", "pathlib", "posixpath", "re", "shlex", "stat", "subprocess", "tempfile", "threading", "tokenize", "tomllib", "types", "typing", "unicodedata", "urllib.parse", "warnings"].flatMap(module => ["--hidden-import", module]),
++  ...["checkwash-0.13.2.pyz","CHECKWASH-LICENSE.txt","CHECKWASH-PROVENANCE.txt"].flatMap(filename =>
++    ["--add-data", path.join(root,"src","freehand","delivery_guard_data",filename)+":freehand/delivery_guard_data"]),
+   "desktop/bundle_entry.py"]);
+ 
+ // The bundle must start on its own, and with a home of its own: never the builder's settings.
 diff --git a/desktop/updates.js b/desktop/updates.js
 index 1866885..6bd8d96 100644
 --- a/desktop/updates.js
@@ -900,7 +932,7 @@ index 1866885..6bd8d96 100644
 +module.exports = { createUpdates, publishedReleases, latestRelease, installerNames, installerURL, prepareMacInstall,
 +  REPO, RELEASES, API, windowsBuild };
 diff --git a/pyproject.toml b/pyproject.toml
-index 595c6b6..e65eadb 100644
+index 595c6b6..504c6c7 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -52,7 +52,7 @@ version = { attr = "freehand.__version__" }
@@ -908,7 +940,7 @@ index 595c6b6..e65eadb 100644
  
  [tool.setuptools.package-data]
 -freehand = ["prompt.md", "model-icons.json", "model-icons.LICENSE", "model-metadata.json", "runtime/*.sh", "web/*"]
-+freehand = ["prompt.md", "model-icons.json", "model-icons.LICENSE", "model-metadata.json", "runtime/*.sh", "web/*", "delivery_guard_data/adadp-delivery-guard/*", "delivery_guard_data/adadp-delivery-guard/references/*"]
++freehand = ["prompt.md", "model-icons.json", "model-icons.LICENSE", "model-metadata.json", "runtime/*.sh", "web/*", "delivery_guard_data/checkwash-0.13.2.pyz", "delivery_guard_data/CHECKWASH-LICENSE.txt", "delivery_guard_data/CHECKWASH-PROVENANCE.txt", "delivery_guard_data/adadp-delivery-guard/*", "delivery_guard_data/adadp-delivery-guard/references/*"]
  
  [tool.pytest.ini_options]
  pythonpath = ["src", "tests"]
@@ -1335,7 +1367,7 @@ index e743bc0..f97195e 100644
          {"id": "custom", "name": "Custom compatible service", "config": {"provider": providers.CHAT,
           "auth": "api_key"}},
 diff --git a/src/freehand/control.py b/src/freehand/control.py
-index dd5f36c..5eca366 100644
+index dd5f36c..09e584e 100644
 --- a/src/freehand/control.py
 +++ b/src/freehand/control.py
 @@ -107,6 +107,7 @@ class HistoryIndex:
@@ -1431,15 +1463,19 @@ index dd5f36c..5eca366 100644
          elif k == "changes":
              out.append({"type": "changes", "files": e["files"], "commit": e.get("commit"), "to": e.get("to")})
          elif k in ("bash", "apply_patch", "view_image", "request_user_input"):
-@@ -314,6 +342,7 @@ class Controller:
+@@ -314,6 +342,11 @@ class Controller:
          self.fresh = not resumed or not self.agent.items
          self.snaps = Snapshots(session_dir, Path(self.agent.cfg.get("workdir") or cwd))
          self.listeners: list[Callable[[dict[str, Any]], Any]] = []
 +        self.delivery_guard = None
++        self.dg_capture_lock = threading.Lock()
++        self.dg_end_pending: dict[str, threading.Event] = {}
++        self.dg_evidence_pending = None
++        self.dg_evidence_lock = threading.Lock()
          self.busy = False
          self.stopping = False
          self._interrupted_event: dict[str, Any] | None = None
-@@ -335,6 +364,7 @@ class Controller:
+@@ -335,6 +368,7 @@ class Controller:
          self.buffer: deque[dict[str, Any]] = deque(maxlen=500)   # recent events for SSE Last-Event-ID replay
          # A tab can leave before a follow-up is returned. Keep it until the draft save succeeds.
          self.pending_returns: dict[str, dict[str, Any]] = {}
@@ -1447,7 +1483,7 @@ index dd5f36c..5eca366 100644
          self.titling = False
          self.asked_at = 0.0                               # when the person last sent a message that started a turn
          self._said, self._said_at = "", -1                # the reply being streamed, and the items before it
-@@ -355,11 +385,13 @@ class Controller:
+@@ -355,11 +389,13 @@ class Controller:
              marker = {}
          self.suggestion_turn = (marker.get("turn_id") if isinstance(marker, dict)
                                  and marker.get("outcome") in ("replied", "done") else None)
@@ -1462,7 +1498,7 @@ index dd5f36c..5eca366 100644
              self.suggestion_turn = uuid.uuid4().hex if event.get("status") in ("replied", "done") else None
              try:
                  session._atomic_write_json(self.dir / ".state" / "workbench.json",
-@@ -437,9 +469,12 @@ class Controller:
+@@ -437,9 +473,12 @@ class Controller:
                  said, start, seq = self._said, self._reply_start, self.seq
                  turn = self._said_turn
                  returned = list(self.pending_returns.values())
@@ -1475,7 +1511,7 @@ index dd5f36c..5eca366 100644
                  return {**page, "said": said, "said_turn": turn, "seq": seq, "returned": returned}
          return None
  
-@@ -454,6 +489,42 @@ class Controller:
+@@ -454,6 +493,42 @@ class Controller:
                  return None
              return [ev for ev in self.buffer if ev["seq"] > last_seq]
  
@@ -1518,7 +1554,7 @@ index dd5f36c..5eca366 100644
      def state(self) -> dict[str, Any]:
          """What an interface shows around the conversation: the model, the context, the cost."""
          cfg, m = self.agent.cfg, self.agent.meta
-@@ -492,6 +563,8 @@ class Controller:
+@@ -492,6 +567,8 @@ class Controller:
  
      def answer(self, key: str, answers: list[str] | None) -> None:
          with self.lock:
@@ -1527,7 +1563,7 @@ index dd5f36c..5eca366 100644
              if self.stopping:
                  raise ControlError("This turn is stopping.")
              try:
-@@ -615,6 +688,7 @@ class Controller:
+@@ -615,6 +692,7 @@ class Controller:
                      self.fresh = self.fresh and not self.agent.items
                  asks = [e for e in shown if e["type"] == "user" and not e.get("queued")]
                  self.elsewhere_since = ((asks[-1].get("at") if asks else None) or time.time()) if now else None
@@ -1535,7 +1571,7 @@ index dd5f36c..5eca366 100644
                  self.emit({"type": "external", "state": self.state(), "history": shown, "done": was and not now})
  
      def observe(self, kind: str, data: dict[str, Any]) -> None:
-@@ -729,6 +803,8 @@ class Controller:
+@@ -729,6 +807,8 @@ class Controller:
                  raise ControlError("The message is empty.")
              text = text or "(see the image)"
          with self.lock:
@@ -1544,7 +1580,7 @@ index dd5f36c..5eca366 100644
              if isinstance(text, Resume):
                  self.idle()  # A second click must never be queued as user input.
                  self.agent.sync()
-@@ -937,6 +1013,10 @@ class Controller:
+@@ -937,6 +1017,10 @@ class Controller:
          def record(commit: str | None) -> None:
              with self.lock:
                  snap["commit"] = commit
@@ -1555,19 +1591,21 @@ index dd5f36c..5eca366 100644
                  # A retry has its own file boundary for offline edits, but no new rewindable message.
                  if slot is None:
                      if not resuming:
-@@ -1080,6 +1160,11 @@ class Controller:
+@@ -1080,6 +1164,13 @@ class Controller:
          session._atomic_write_json(self.dir / "messages.json", records)
  
      def interrupt(self) -> None:
 +        with self.lock:
 +            guarded = self.delivery_guard
++            if self.dg_evidence_pending is not None:
++                self.dg_evidence_pending = None  # a waiting seal may not commit after Stop
 +        if guarded is not None:
 +            guarded.stop("CANCELLED", "Cancelled by the person.")
 +            return
          with self.lock:
              shell = None if self.shell_proc is None else list(self.shell_proc)
              if self.shell_cancel is not None:
-@@ -1117,6 +1202,8 @@ class Controller:
+@@ -1117,6 +1208,8 @@ class Controller:
          box: list[Any] = []
          cancel = threading.Event()
          with self.lock:
@@ -1576,7 +1614,7 @@ index dd5f36c..5eca366 100644
              if self.shell_proc is not None:
                  raise ControlError("A shell command is already running. Stop it before starting another.")
              self.invalidate_suggestion()
-@@ -1159,15 +1246,15 @@ class Controller:
+@@ -1159,15 +1252,15 @@ class Controller:
          last message, which is what undo() would put back."""
          self._wait_snapshot()
          if self.snaps.disabled:
@@ -1595,7 +1633,7 @@ index dd5f36c..5eca366 100644
          except SnapshotError as exc:
              raise ControlError("The saved checkpoint for these changes could not be read, so they cannot be shown "
                                 "here. The Git panel still shows the folder's uncommitted changes.",
-@@ -1180,10 +1267,15 @@ class Controller:
+@@ -1180,10 +1273,15 @@ class Controller:
          self._wait_snapshot()
          if self.snaps.disabled:
              raise ControlError(self.snaps.disabled)
@@ -1611,7 +1649,7 @@ index dd5f36c..5eca366 100644
              last, done = self.snaps.undo(require_end=True) or (entries[-1], [])
          except SnapshotError as exc:
              raise ControlError(f"The files could not be restored: {exc}") from None
-@@ -1240,11 +1332,9 @@ class Controller:
+@@ -1240,11 +1338,9 @@ class Controller:
          if self._last_snap is not None and not self._last_snap.is_set():
              return {"files": [],
                      "off": "The file checkpoint is still being saved. Only the conversation will be undone."}
@@ -1625,7 +1663,7 @@ index dd5f36c..5eca366 100644
          except SnapshotError as exc:
              return {"files": [], "off": str(exc)}
  
-@@ -1267,30 +1357,39 @@ class Controller:
+@@ -1267,30 +1363,39 @@ class Controller:
          text = shown[n]["text"]
          cut = self.cut_point(record, text, sum(1 for f in firsts[:n] if f == firsts[n]))
          changes: list[tuple[str, str]] = []
@@ -1679,7 +1717,7 @@ index dd5f36c..5eca366 100644
              self.fresh = self.fresh or cut == 0
          elif code and changes:
              more = f" and {len(changes) - 20} more" if len(changes) > 20 else ""
-@@ -1351,7 +1450,7 @@ class Controller:
+@@ -1351,7 +1456,7 @@ class Controller:
                                     "cannot be cut after this reply.")
              items = items[:cut]
          d = session.create(self.cwd, interactive=True, project=session.project_path(session.info(self.dir)) is not None)
@@ -1688,7 +1726,7 @@ index dd5f36c..5eca366 100644
              if (self.dir / name).exists():
                  shutil.copy2(self.dir / name, d / name)
          for name in ("images", imagefiles.DIRECTORY, "snapshots.git"):
-@@ -1374,7 +1473,7 @@ class Controller:
+@@ -1374,7 +1479,7 @@ class Controller:
          copy.save_transcript()
          copy.save_meta()
          title = session.info(self.dir).get("title") or "Untitled"
@@ -1697,7 +1735,7 @@ index dd5f36c..5eca366 100644
          return d
  
      IMAGE_FILE_MAX = 20_000_000
-@@ -1458,6 +1557,11 @@ class Controller:
+@@ -1458,6 +1563,11 @@ class Controller:
          self.mine()                                  # the move is journaled
  
      def configure(self, key: str, value: Any, connection: Any = None, *, between_turns: bool = False) -> None:
@@ -2714,7 +2752,7 @@ index fea594e..aa9abfe 100644
                  agent._resp = resp
                  try:
 diff --git a/src/freehand/server.py b/src/freehand/server.py
-index 6867b1e..f6dbf0f 100644
+index 6867b1e..afd62ff 100644
 --- a/src/freehand/server.py
 +++ b/src/freehand/server.py
 @@ -42,7 +42,7 @@ from freehand import (__version__, attachments, connections, export, mcp, modeli
@@ -2842,7 +2880,7 @@ index 6867b1e..f6dbf0f 100644
              while True:
                  if pending:
                      event: dict[str, Any] | None = pending.pop(0)
-@@ -1372,7 +1389,65 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1372,7 +1389,66 @@ class Handler(BaseHTTPRequestHandler):
              self.json(unexpected(exc), 500)
  
      def post(self, parts: list[str], data: dict[str, Any]) -> dict[str, Any]:
@@ -2852,7 +2890,7 @@ index 6867b1e..f6dbf0f 100644
 +            # The Evidence drawer runs the same local evidence actions as the typed evidence= commands.
 +            from freehand import delivery_guard as dg, delivery_guard_web as dg_web, delivery_guard_evidence as evidence
 +            action, payload, sid = data.get("action"), data.get("body", {}), data.get("session")
-+            if action not in evidence.ACTIONS or not isinstance(payload, dict) or not isinstance(sid, str):
++            if (action not in evidence.ACTIONS and action!="cancelcheckwash") or not isinstance(payload, dict) or not isinstance(sid, str):
 +                raise ApiError(400, "An evidence action, a JSON body and a session are required.")
 +            if self.headers.get("Origin") not in self.own_origin() \
 +                    or self.headers.get("Sec-Fetch-Site") != "same-origin":
@@ -2861,14 +2899,15 @@ index 6867b1e..f6dbf0f 100644
 +                c = hub.controllers.get(sid)
 +            if c is None:
 +                raise ApiError(409, "Reopen this conversation before using delivery evidence.")
++            if action=="cancelcheckwash":
++                if set(payload)!={"seal","request"}:
++                    raise ApiError(400,"The exact CheckWash request is required.")
++                return {"cancelled":dg_web.cancel_external_check(c,payload["seal"],payload["request"])}
 +            request = dg.parse("/adadp-delivery-guard DG/1 evidence=" + action
 +                               + ("\n" + json.dumps(payload, ensure_ascii=False) if payload else ""), direct=True)
 +            if request.kind != "EVIDENCE":
 +                raise ApiError(409, "Delivery Guard host | HOLD. " + (request.reason or "Invalid evidence action."))
-+            with c.lock:
-+                if c.busy or c.shell_proc is not None or c.locked_elsewhere() or c.closed:
-+                    raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
-+                receipt, markdown = dg_web.evidence_receipt(c, request)
++            receipt, markdown = dg_web.evidence_request(c, request, origin="same_origin_drawer")
 +            return {"receipt": receipt, **({"markdown": markdown} if isinstance(markdown, str) else {})}
 +        if parts == ["api", "delivery-guard-preview"]:
 +            from freehand import delivery_guard as dg, delivery_guard_web as dg_web
@@ -2908,7 +2947,7 @@ index 6867b1e..f6dbf0f 100644
          if parts == ["api", "model-icons"]:          # the brand icons of model names, asked for in one batch
              asked = data.get("models") if isinstance(data.get("models"), list) else []
              names = [str(n)[:200] for n in asked[:1000] if n]
-@@ -1402,7 +1477,8 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1402,7 +1478,8 @@ class Handler(BaseHTTPRequestHandler):
                  snapshots.warm_async(hub.folder(data["cwd"]))
              return {"ok": True}
          if parts == ["api", "sessions"]:
@@ -2918,7 +2957,7 @@ index 6867b1e..f6dbf0f 100644
          if parts == ["api", "projects", "rename"]:
              hub.rename_project(data.get("path"), data.get("name"))
              return {"ok": True}
-@@ -1455,7 +1531,8 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1455,7 +1532,8 @@ class Handler(BaseHTTPRequestHandler):
              name, raw = str(data.get("name") or ""), session.read_settings().get("mcp_servers")
              raw = raw if isinstance(raw, dict) else {}
              if data.get("remove"):
@@ -2928,7 +2967,7 @@ index 6867b1e..f6dbf0f 100644
                  return hub.settings(hub.location(data))
              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                  raise ApiError(400, "A server's name is letters, digits, `_`, `.` and `-`.")
-@@ -1490,6 +1567,33 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1490,6 +1568,33 @@ class Handler(BaseHTTPRequestHandler):
                      raise ApiError(400, "Choose a failed request to retry.")
                  return {"result": c.send(Resume(turn))}
              if action == "message":
@@ -2962,7 +3001,7 @@ index 6867b1e..f6dbf0f 100644
                  images = []
                  for img in (data.get("images") or [])[:IMAGES_MAX]:
                      try:
-@@ -1503,7 +1607,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1503,7 +1608,7 @@ class Handler(BaseHTTPRequestHandler):
                  mode = data.get("mode", "steer")
                  if mode not in ("steer", "queue"):
                      raise ApiError(400, "Message mode must be steer or queue.")
@@ -6298,7 +6337,7 @@ index e9b7061..ef739ef 100644
 +.dg-evidence .dg-evidence-list dd { font-variant-numeric: tabular-nums; }
 +.dg-evidence-seal { margin: 4px 0 0; }
 diff --git a/src/freehand/web/app.js b/src/freehand/web/app.js
-index 042eb96..4f72426 100644
+index 042eb96..28379a1 100644
 --- a/src/freehand/web/app.js
 +++ b/src/freehand/web/app.js
 @@ -34,6 +34,7 @@ const ICONS = {
@@ -6407,7 +6446,7 @@ index 042eb96..4f72426 100644
    box.addEventListener("pointerdown", start);
    box.addEventListener("pointerup", finish);
    box.addEventListener("pointercancel", cancel);
-@@ -715,6 +741,239 @@ function stackedDialog(build, cls) {
+@@ -715,6 +741,243 @@ function stackedDialog(build, cls) {
    });
  }
  
@@ -6425,6 +6464,8 @@ index 042eb96..4f72426 100644
 +  evidenceStatus: "/adadp-delivery-guard DG/1 evidence=status",
 +  evidenceApprove: '/adadp-delivery-guard DG/1 evidence=approve\n{"decision":"approved"}',
 +  evidenceCheckwash: "/adadp-delivery-guard DG/1 evidence=checkwash",
++  evidenceCheckwashRun: '/adadp-delivery-guard DG/1 evidence=checkwashrun\n{"seal":"<seal run>","base":"<full base commit>","head":"<full head commit>"}',
++  evidenceAcknowledge: '/adadp-delivery-guard DG/1 evidence=acknowledge\n{"seal":"<seal run>","check":"<check run>","finding":"<finding ID>"}',
 +  evidenceOffscript: '/adadp-delivery-guard DG/1 evidence=offscript\n{"path":"offscript-record.json"}',
 +  evidenceExport: "/adadp-delivery-guard DG/1 evidence=export",
 +});
@@ -6472,8 +6513,10 @@ index 042eb96..4f72426 100644
 +      el("p", "", "Send Work, then Verify in the same conversation. Use the candidate digest from the Work receipt."),
 +      el("h3", "", "Record verifiable evidence (no model call)"),
 +      dgExample(dgExamples.evidenceSeal), dgExample(dgExamples.evidenceSealReview), dgExample(dgExamples.evidenceStatus), dgExample(dgExamples.evidenceApprove),
-+      dgExample(dgExamples.evidenceCheckwash), dgExample(dgExamples.evidenceOffscript), dgExample(dgExamples.evidenceExport),
-+      el("p", "", "Evidence commands seal SHA-256 fingerprints of the requirement, the reviewed revision and files, and the scope. "
++      dgExample(dgExamples.evidenceCheckwash), dgExample(dgExamples.evidenceCheckwashRun), dgExample(dgExamples.evidenceAcknowledge), dgExample(dgExamples.evidenceOffscript), dgExample(dgExamples.evidenceExport),
++      el("p", "", "CheckWash runs on a clean Git commit range. It does not prove that every target was examined."),
++      el("p", "", "Acknowledge only this finding. This does not resolve it or approve delivery."),
++      el("p", "", "Evidence commands seal SHA-256 fingerprints of the requirement, the revision and files recorded by the host, and the scope. "
 +        + "They keep the host outcome apart from your approval, mark stale evidence, and can add a local CheckWash check, "
 +        + "an OffScript record or a sanitized Markdown summary. Nothing is sealed, approved or exported unless you send the command."));
 +    const close = el("button", "btn ink", "Close");
@@ -6647,7 +6690,7 @@ index 042eb96..4f72426 100644
  function choose(title, text, options) {
    return openDialog((box, done) => {
      box.append(el("h2", "", title));
-@@ -861,7 +1120,7 @@ function finishPaced(p) {
+@@ -861,7 +1124,7 @@ function finishPaced(p) {
  
  function closePaced(p) {
    p.closed = true;
@@ -6656,7 +6699,7 @@ index 042eb96..4f72426 100644
    else pace();
  }
  
-@@ -2015,7 +2274,7 @@ function contextLine(what, note, cls = "") {
+@@ -2015,7 +2278,7 @@ function contextLine(what, note, cls = "") {
    return line;
  }
  
@@ -6665,7 +6708,7 @@ index 042eb96..4f72426 100644
  const atWork = (state) => Boolean(state && (state.busy || state.elsewhere));
  
  const FOLDS_LIVE = new Set(["model_call", "tool_start", "tool_end", "context_edit"]);
-@@ -2049,6 +2308,140 @@ function show(ev) {
+@@ -2049,6 +2312,181 @@ function show(ev) {
    if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
  }
  
@@ -6680,8 +6723,8 @@ index 042eb96..4f72426 100644
 +function evidenceSection(ev) {
 +  const box = el("div", "dg-evidence");
 +  const labels = { seal: "Evidence sealed", status: "Evidence status", approve: "Human decision",
-+    checkwash: "Local test-integrity checks (experimental)", offscript: "OffScript record (operator-supplied)",
-+    export: "Local PR-ready report" };
++    checkwash: "Local test-integrity checks (experimental)", checkwashrun: "CheckWash committed-range advisory", offscript: "OffScript record (operator-supplied)",
++    acknowledge: "Finding acknowledgments", export: "Local PR-ready report" };
 +  if (ev.action === "seal") labels.seal = ev.kind === "bound_review" ? "Review evidence sealed" : "State captured";
 +  box.append(el("div", "dg-evidence-title", labels[ev.action] || "Evidence"));
 +  const list = el("dl", "dg-metrics dg-evidence-list");
@@ -6694,7 +6737,7 @@ index 042eb96..4f72426 100644
 +  const fp = ev.fingerprints || {};
 +  row("Seal SHA-256", fp.seal, true);
 +  row("Requirement SHA-256", fp.requirement, true);
-+  row("Reviewed content SHA-256", fp.reviewed_content, true);
++  row("Sealed inputs", fp.reviewed_content, true);
 +  row("Scope SHA-256", fp.scope, true);
 +  row("Exclusions SHA-256", fp.exclusions, true);
 +  row("Review input SHA-256", fp.review_input, true);
@@ -6705,7 +6748,33 @@ index 042eb96..4f72426 100644
 +  row("Commit", ev.reviewed?.commit, true);
 +  for (const f of Array.isArray(ev.reviewed?.files) ? ev.reviewed.files : []) row("File", `${f.path} ${f.sha256}`, true);
 +  if (ev.host_outcome) row("Host outcome", ev.host_outcome === "CAPTURED" ? "CAPTURED (state capture, not a review)" : ev.host_outcome);
-+  if (ev.human_approval) row("Human decision", ev.human_approval.state || "pending");
++  if (ev.human_approval) {
++    const a = ev.human_approval;
++    row("Human decision", a.state || "pending");
++    if (a.state !== "pending") {
++      row("Decision details", a.attribution === "local_operator_record"
++        ? "Local operator record; identity not independently authenticated."
++        : "Historical decision; attribution unavailable or unverified.");
++      if (ev.stale?.stale || ev.incomplete?.incomplete || a.attribution !== "local_operator_record")
++        row("Human decision", "Historical decision (not current evidence).");
++      row("Decision receipt", a.run, true);
++      row("Recorded at (UTC)", a.recorded_at, true);
++      row("Decision record SHA-256", a.record_sha256, true);
++      row("Stale at decision", a.stale_at_decision === true ? "yes" : a.stale_at_decision === false ? "no" : "Unknown");
++      row("Incomplete at decision", a.incomplete_at_decision === true ? "yes" : a.incomplete_at_decision === false ? "no" : "Unknown");
++      if (a.advisory) row("Advisory receipt", a.advisory.run, true);
++      if (a.external_advisory) row("CheckWash committed-range advisory", a.external_advisory.run, true);
++      for (const id of a.acknowledgments || []) row("Acknowledgment receipt", id, true);
++    }
++  }
++  if (ev.acknowledgment) {
++    row("Finding acknowledgments", "Acknowledged (not resolved)");
++    row("Finding ID", ev.acknowledgment.finding, true);
++    row("Advisory receipt", ev.acknowledgment.check.run, true);
++    row("Acknowledgment receipt", ev.acknowledgment.run, true);
++    row("Recorded at (UTC)", ev.acknowledgment.recorded_at, true);
++    row("Decision details", "Local operator record; identity not independently authenticated.");
++  }
 +  if (ev.stale && ev.action !== "seal") {
 +    row("Evidence stale", ev.stale.stale ? "yes" : "no");
 +    for (const reason of ev.stale.reasons || []) row("Stale because", reason);
@@ -6716,7 +6785,22 @@ index 042eb96..4f72426 100644
 +  }
 +  if (ev.checkwash) {
 +    row("Local test-integrity checks (experimental)", `${ev.checkwash.result} (${ev.checkwash.finding_count})`);
-+    for (const f of (ev.checkwash.findings || []).slice(0, 20)) row("Finding", `${f.path}: ${f.kind}, ${f.detail}`, true);
++    row("Advisory receipt", ev.checkwash.run || ev.check_record?.check?.run, true);
++    for (const f of (ev.checkwash.findings || []).slice(0, 20)) {
++      row("Finding", `${f.path}: ${f.kind}, ${f.detail}`, true);
++      row("Finding ID", f.id, true);
++      if (f.acknowledged) row("Finding acknowledgments", "Acknowledged (not resolved)");
++    }
++  }
++  if (ev.external_check) {
++    const x=ev.external_check;
++    row("CheckWash committed-range advisory",x.result);
++    row("Native verdict",x.native_verdict);
++    row("Base commit (full ID)",x.base,true);
++    row("Head commit (full ID)",x.head,true);
++    row("Advisory receipt",x.run||ev.check_record?.check?.run,true);
++    row("Target examination not proven",x.target_examination);
++    for(const f of (x.findings||[]).slice(0,20)) row("Finding",f.path+": "+f.kind+", "+f.detail,true);
 +  }
 +  if (ev.offscript) {
 +    const o = ev.offscript;
@@ -6806,7 +6890,7 @@ index 042eb96..4f72426 100644
  function showEvent(ev) {
    if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
      view.editing.remove();                            // the command did not edit the context after all
-@@ -2060,7 +2453,7 @@ function showEvent(ev) {
+@@ -2060,7 +2498,7 @@ function showEvent(ev) {
    switch (ev.type) {
      case "deleted":                                   // in another tab or window
        if (view.deleting === view.session) break;
@@ -6815,7 +6899,7 @@ index 042eb96..4f72426 100644
        clearSession();
        pollOverview(true);
        break;
-@@ -2070,6 +2463,7 @@ function showEvent(ev) {
+@@ -2070,6 +2508,7 @@ function showEvent(ev) {
      case "hello":
      case "idle":
        setState(ev.state);
@@ -6823,7 +6907,7 @@ index 042eb96..4f72426 100644
        if (!ev.state?.retry) clearRetry();
        if (ev.state?.retry && atWork(ev.state)) {
          retryState(ev.state.retry);
-@@ -2131,7 +2525,7 @@ function showEvent(ev) {
+@@ -2131,7 +2570,7 @@ function showEvent(ev) {
        endGroup();
        add(el("div", "note", "Shared with the model: " + (ev.text.split("\n")[1] || ev.text.split("\n")[0])));
        break;
@@ -6832,7 +6916,7 @@ index 042eb96..4f72426 100644
        if (document.activeElement !== $("title")) setState({ ...view.state, title: ev.title });
        pollOverview(true);
        break;
-@@ -2184,7 +2578,11 @@ function showEvent(ev) {
+@@ -2184,7 +2623,11 @@ function showEvent(ev) {
        view.phase = "Thinking";
        closeBlocks();
        endGroup();
@@ -6845,7 +6929,7 @@ index 042eb96..4f72426 100644
        break;
      case "reasoning":
        if (view.phase !== "Thinking") working("Thinking");
-@@ -2283,12 +2681,12 @@ function showEvent(ev) {
+@@ -2283,12 +2726,12 @@ function showEvent(ev) {
        add(el("div", "note")).append(filesChip(ev));
        if (!view.replaying) refreshChangedSoon();      // idle normally follows and refreshes immediately
        break;
@@ -6860,7 +6944,7 @@ index 042eb96..4f72426 100644
        refreshChanged();
        pollOverview(true);
        if (ev.done) {
-@@ -2321,8 +2719,21 @@ function showEvent(ev) {
+@@ -2321,8 +2764,21 @@ function showEvent(ev) {
        transportNotice(ev);
        working("Thinking");
        break;
@@ -6882,7 +6966,7 @@ index 042eb96..4f72426 100644
        if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
        view.callNodes = new Set();
        const cut = ev.status === "interrupted" && view.text && !view.replaying ? view.text.node : null;
-@@ -2349,13 +2760,16 @@ function showEvent(ev) {
+@@ -2349,13 +2805,16 @@ function showEvent(ev) {
        view.phase = "Thinking";
        const text = good ? "" : ev.summary || ENDINGS[ev.status] || "The turn failed.";
        if (text) {
@@ -6905,7 +6989,7 @@ index 042eb96..4f72426 100644
          if (ev.status === "error" && Number.isSafeInteger(ev.turn)) {
            const again = el("button", "again", "Try again");
            again.type = "button";
-@@ -2410,13 +2824,13 @@ function ended(id, title, body) {
+@@ -2410,13 +2869,13 @@ function ended(id, title, body) {
      return;
    }
    if (desktop && desktop.notify) {                    // the app's own card (desktop/notice.js), in the page's look
@@ -6921,7 +7005,7 @@ index 042eb96..4f72426 100644
      note.onclick = () => {
        window.focus();
        if (desktop && desktop.focus) desktop.focus();
-@@ -2989,7 +3403,9 @@ function commandPalette() {
+@@ -2989,7 +3448,9 @@ function commandPalette() {
        const q = search.value.trim().toLowerCase();
        const matches = (text) => text.toLowerCase().includes(q);
        const projects = view.overview?.projects || [];
@@ -6932,7 +7016,7 @@ index 042eb96..4f72426 100644
          .sort((a, b) => (b.updated || 0) - (a.updated || 0));
        const groups = [
          ["Sessions", sessions.filter((s) => found || matches(s.title || "")).slice(0, 40).map((s) => ({
-@@ -3147,9 +3563,90 @@ function initPanelResize() {
+@@ -3147,9 +3608,90 @@ function initPanelResize() {
  }
  
  // ---- state: the header, the composer's bar ------------------------------------------------------------------------
@@ -7023,7 +7107,7 @@ index 042eb96..4f72426 100644
    const busy = Boolean(view.state && view.state.busy);
    const stopping = Boolean(busy && view.state && view.state.stopping);
    const typed = Boolean($("input").value.trim() || view.images.length || view.files.length
-@@ -3390,7 +3887,7 @@ function setState(state) {
+@@ -3390,7 +3932,7 @@ function setState(state) {
    if (previous && state && state.id === view.session && busy !== atWork(previous) && view.overview) drawSessions();
    else if (view.overview && Boolean(state?.questions?.length) !== Boolean(previous?.questions?.length)) drawActivity();
    if (!$("title").isContentEditable) {                // being renamed: what the person types stays
@@ -7032,7 +7116,7 @@ index 042eb96..4f72426 100644
    }
    $("title").classList.toggle("archived", Boolean(state && state.archived));
    drawTitle();
-@@ -3433,7 +3930,7 @@ function drawTitle() {
+@@ -3433,7 +3975,7 @@ function drawTitle() {
    // the open session by its live state: its row is only as fresh as the last overview
    const busy = atWork(st) || rows.some((r) => r.busy && r.id !== view.session);
    const unseen = rows.some(unreadRow);
@@ -7041,7 +7125,7 @@ index 042eb96..4f72426 100644
  }
  
  // The model and the effort of this session. Before there is one: those a session started here would get, or those
-@@ -3576,12 +4073,12 @@ function paintService() {
+@@ -3576,12 +4118,12 @@ function paintService() {
      if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
    }
  }
@@ -7056,7 +7140,7 @@ index 042eb96..4f72426 100644
    serviceLimits.asking = true;
    try {
      const found = await api("/api/workbench/limits");
-@@ -3592,7 +4089,7 @@ async function drawService(name, fresh = false) {
+@@ -3592,7 +4134,7 @@ async function drawService(name, fresh = false) {
    } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
  }
  
@@ -7065,7 +7149,7 @@ index 042eb96..4f72426 100644
    const from = view.state || (view.overview && view.overview.ready ? view.overview : {});
    const chip = $("model");
    // what was chosen while the model works shows as what the next message gets
-@@ -3622,8 +4119,9 @@ function drawModel() {
+@@ -3622,8 +4164,9 @@ function drawModel() {
    view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
    chip.append(icon("down"));
    // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
@@ -7076,7 +7160,7 @@ index 042eb96..4f72426 100644
  }
  
  function hint() {
-@@ -3632,13 +4130,15 @@ function hint() {
+@@ -3632,13 +4175,15 @@ function hint() {
    const left = stopping ? "Stopping…"
      : busy ? (view.state && view.state.steer ? `Enter steers · ${MOD}Enter queues · Esc stops`
        : `Enter sends for the next step · ${MOD}Enter queues · Esc stops`)
@@ -7094,7 +7178,7 @@ index 042eb96..4f72426 100644
    // Another choice can arrive while a refresh waits. Asking about the old project before the last choice
    // settles would make its answer stale and send the first message to the old project.
    while (cwd === undefined && view.opening) await view.opening.catch(() => {});
-@@ -3689,10 +4189,15 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
+@@ -3689,10 +4234,15 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
    view.cwd = data.cwd;
    drawProjectName();
    if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
@@ -7112,7 +7196,7 @@ index 042eb96..4f72426 100644
    $("about").textContent = "";                        // the version is in Settings, About
    drawSessions();
    if (view.sidebar && refreshSidebar) loadSidebarPage();
-@@ -4328,17 +4833,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
+@@ -4328,17 +4878,41 @@ const flagSession = guard(async (id, name, on, undone = false) => {
    name === "archived" && on && !undone ? ["Undo", () => flagSession(id, name, false, true)] : null);
  });
  
@@ -7158,7 +7242,7 @@ index 042eb96..4f72426 100644
    if (!sure) return;
    view.deleting = id;                                 // its "deleted" event is this tab's own doing
    await api(`/api/sessions/${id}/delete`, {});
-@@ -4358,20 +4887,39 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
+@@ -4358,20 +4932,39 @@ const NEEDS_MODEL = "Connect a model to send this. Your message stays here until
  // *still*: the same page drawn again in place (after Settings changed), not a new session arriving: it does not write
  // itself again
  let setupSeen = false;
@@ -7201,7 +7285,7 @@ index 042eb96..4f72426 100644
      // the services as Models offers them, each with its brand; one opens Models on adding it
      const setup = el("div", "setup");
      setup.append(el("p", "setup-lede", "Pick the service you have an account with."));
-@@ -4395,7 +4943,7 @@ function welcome(still = false) {
+@@ -4395,7 +4988,7 @@ function welcome(still = false) {
        tile.addEventListener("click", () => connect(tab));
        tiles.append(tile);
      }
@@ -7210,7 +7294,7 @@ index 042eb96..4f72426 100644
      box.append(setup);
      // The page has just been opened and nothing can be sent yet: the cursor does not wait in the message box, though
      // typing still goes there. Whoever then starts or opens a conversation has it there, as ever.
-@@ -4403,12 +4951,12 @@ function welcome(still = false) {
+@@ -4403,12 +4996,12 @@ function welcome(still = false) {
        if (box.isConnected && !view.session && document.activeElement === input && !input.value) input.blur();
      });
      setupSeen = true;
@@ -7225,7 +7309,7 @@ index 042eb96..4f72426 100644
    title.append(lettering);
    box.append(title);
    if (!still) window.freehandWelcomeMotion?.(box);
-@@ -4528,10 +5076,12 @@ function pickProject(anchor) {
+@@ -4528,10 +5121,12 @@ function pickProject(anchor) {
  // ---- sessions -----------------------------------------------------------------------------------------------------
  let sessionLoad = 0;
  let sessionReady = null;
@@ -7238,7 +7322,7 @@ index 042eb96..4f72426 100644
    sessionLoad += 1;
    // Ignoring a stale answer alone leaves a connection occupied on every click through a slow list.
    historyRequest?.controller.abort();
-@@ -4546,7 +5096,9 @@ function beginNavigation(reading = null) {
+@@ -4546,7 +5141,9 @@ function beginNavigation(reading = null) {
    return sessionLoad;
  }
  
@@ -7249,7 +7333,7 @@ index 042eb96..4f72426 100644
    clearTimeout(view.assetTimer);
    clearTimeout(changedTimer);
    view.assetTimer = null;
-@@ -4783,11 +5335,13 @@ function drawOpening(data, opened = false) {
+@@ -4783,11 +5380,13 @@ function drawOpening(data, opened = false) {
  
  // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
  // stay where they are, instead of the input showing the new session's empty draft
@@ -7264,7 +7348,7 @@ index 042eb96..4f72426 100644
    const current = () => load === sessionLoad;
    const timeout = setTimeout(() => controller.abort(), 30000);
    let data;
-@@ -4809,13 +5363,26 @@ async function openSession(id, carry = false, onOpen) {
+@@ -4809,13 +5408,26 @@ async function openSession(id, carry = false, onOpen) {
      clearTimeout(timeout);
    }
    if (!current()) return false;
@@ -7293,7 +7377,7 @@ index 042eb96..4f72426 100644
      closeDrawer();
      if (carry) {
        const from = draftKey();
-@@ -4906,6 +5473,9 @@ async function openSession(id, carry = false, onOpen) {
+@@ -4906,6 +5518,9 @@ async function openSession(id, carry = false, onOpen) {
    });
    if (!current()) return false;
    return true;
@@ -7303,7 +7387,7 @@ index 042eb96..4f72426 100644
  }
  
  function watchServer(id, stream) {
-@@ -4926,50 +5496,59 @@ function watchServer(id, stream) {
+@@ -4926,50 +5541,59 @@ function watchServer(id, stream) {
    setTimeout(check, 1000);
  }
  
@@ -7380,7 +7464,7 @@ index 042eb96..4f72426 100644
        setState(state);
      }
    }
-@@ -5524,28 +6103,59 @@ async function send(mode = "steer") {
+@@ -5524,28 +6148,59 @@ async function send(mode = "steer") {
      notice("Some attachments could not be added. Remove or reattach the failed files before sending.");
      return;
    }
@@ -7444,7 +7528,7 @@ index 042eb96..4f72426 100644
      notice("This running service cannot queue a separate turn. Your message has not been sent. "
        + "Wait for running tasks to finish, then restart the local service; reloading the window is not enough.");
      return;
-@@ -5578,10 +6188,11 @@ async function send(mode = "steer") {
+@@ -5578,10 +6233,11 @@ async function send(mode = "steer") {
    view.sentAt = Date.now();
    window.freehandSuggestions?.cancel();  // Clearing the sent draft must not revive the previous turn's hint.
    const images = view.images, files = view.files;
@@ -7458,7 +7542,7 @@ index 042eb96..4f72426 100644
    let delay;
    if (first) {
      first.classList.add("pending-first");
-@@ -5604,15 +6215,13 @@ async function send(mode = "steer") {
+@@ -5604,15 +6260,13 @@ async function send(mode = "steer") {
      if (draftKey() === key) {
        view.images.unshift(...images);
        view.files.unshift(...files);
@@ -7478,7 +7562,7 @@ index 042eb96..4f72426 100644
        draftsTouched.add(key);
      }
      if (images.length) (draftImages[key] ||= []).unshift(...images);
-@@ -5632,11 +6241,16 @@ async function send(mode = "steer") {
+@@ -5632,11 +6286,16 @@ async function send(mode = "steer") {
    drawThumbs();
    grow();
    try {
@@ -7499,7 +7583,7 @@ index 042eb96..4f72426 100644
      const sentSession = view.session, sentState = view.state;
      const { result } = await api(at("message"), body);
      if (view.session !== sentSession) return;
-@@ -5653,14 +6267,14 @@ async function send(mode = "steer") {
+@@ -5653,14 +6312,14 @@ async function send(mode = "steer") {
      } else {
        view.turnStart = Date.now();
        // The event stream can finish a fast turn before its HTTP acknowledgement reaches this window.
@@ -7517,7 +7601,7 @@ index 042eb96..4f72426 100644
      if (/freehand login/.test(err.message)) connect("chatgpt");
    } finally {
      clearTimeout(delay);
-@@ -5730,8 +6344,7 @@ const COMMANDS = [
+@@ -5730,8 +6389,7 @@ const COMMANDS = [
    ["/undo", "put the files back as they were before your last message", () => undo()],
    ["/rewind", "go back to before one of your messages", () => pickRewind()],
    ["/context", "look inside the model's context", () => showContext()],
@@ -7527,7 +7611,7 @@ index 042eb96..4f72426 100644
    ["/export", "save this session as a web page",
     () => (view.session ? void exportSession(view.session) : toast("there is no session yet"))],
    ["/copy", "copy the model's last reply", () => copyLast()],
-@@ -5753,6 +6366,7 @@ const COMMANDS = [
+@@ -5753,6 +6411,7 @@ const COMMANDS = [
  // puts in its text), or a path such as /usr/local/bin, sent as it is.
  function runCommand(text) {
    const name = text.split(/\s/)[0];
@@ -7535,7 +7619,7 @@ index 042eb96..4f72426 100644
    const found = COMMANDS.find((c) => c[0] === name);
    if (found) { found[2](text.slice(name.length).trim()); return "ran"; }
    if (view.commands.some((c) => `/${c.name}` === name.toLowerCase())) return "message";
-@@ -5815,11 +6429,19 @@ async function suggest() {
+@@ -5815,11 +6474,19 @@ async function suggest() {
    const before = input.value.slice(0, input.selectionStart);
    if (/^\/[\w-]*$/.test(before)) {
      const word = before.toLowerCase();
@@ -7557,7 +7641,7 @@ index 042eb96..4f72426 100644
        if (item.message) {                             // a command that is a message: written out, for its words
          const rest = input.value.slice(input.selectionStart).replace(/^\s+/, "");
          setInput(`${item.key} ${rest}`, item.key.length + 1);
-@@ -5882,7 +6504,9 @@ function help() {
+@@ -5882,7 +6549,9 @@ function help() {
                    ...(desktop ? [[`${MOD}F`, "find in this conversation"]] : []),
                    ["@", "mention a file"], ["!command", "run in your own shell and share it"],
                    ["!!command", "run without sharing"], ...COMMANDS.map(([k, d]) => [k, d]),
@@ -7568,7 +7652,7 @@ index 042eb96..4f72426 100644
      for (const [key, detail] of rows) {
        const row = el("button");
        row.type = "button";
-@@ -6385,13 +7009,13 @@ function pickModelAndEffort() {
+@@ -6385,13 +7054,13 @@ function pickModelAndEffort() {
        if (profile.id === initial.id) {
          initial.profile = profile;
          initial.name = profile.name;
@@ -7584,7 +7668,7 @@ index 042eb96..4f72426 100644
      refresh();
    }, (err) => {
      if (pop.isConnected) { pop.insertBefore(el("p", "empty", err.message), efforts); place(); }
-@@ -6477,50 +7101,69 @@ function setChanges(data) {
+@@ -6477,50 +7146,69 @@ function setChanges(data) {
    view.changes = data;
    dispatchEvent(new Event("freehand-changes"));
  }
@@ -7683,7 +7767,7 @@ index 042eb96..4f72426 100644
    const status = data.files.find(f => f.path === path)?.status;
    if (!status) { refreshChanged(); return; }
    const [title, text, action] = status === "A" ? [
-@@ -6533,16 +7176,28 @@ async function revertFile(path, data) {
+@@ -6533,16 +7221,28 @@ async function revertFile(path, data) {
        + "Any later manual edits will be lost.", "Revert entire file",
    ];
    const extra = el("p", "lede", "The model will be notified with your next message.");
@@ -7716,7 +7800,7 @@ index 042eb96..4f72426 100644
    const pane = $("drawer-body"), scroll = preserve ? pane.scrollTop : 0;
    const folded = preserve ? new Set([...pane.querySelectorAll(".d-file:not([open])")].map((n) => n.dataset.path))
      : new Set();
-@@ -6551,12 +7206,16 @@ function drawChanges(preserve = true) {
+@@ -6551,12 +7251,16 @@ function drawChanges(preserve = true) {
    const top = pane.getBoundingClientRect().top;
    const old = preserve && [...pane.querySelectorAll(".d-file")].find((n) => n.getBoundingClientRect().bottom > top);
    const anchor = old ? { path: old.dataset.path, y: old.getBoundingClientRect().top } : null;
@@ -7739,7 +7823,7 @@ index 042eb96..4f72426 100644
      const added = data.files.reduce((n, f) => n + f.added, 0), deleted = data.files.reduce((n, f) => n + f.deleted, 0);
      const lede = el("p", "lede", `${plural(data.files.length, "file")} · `);
      lede.append(el("span", "plus", `+${added}`), " ", el("span", "minus", `−${deleted}`),
-@@ -6574,9 +7233,9 @@ function drawChanges(preserve = true) {
+@@ -6574,9 +7278,9 @@ function drawChanges(preserve = true) {
          tools.append(comment);
        }
        // one file back as it was before your message; the others stay (undo puts back all of them)
@@ -7751,7 +7835,7 @@ index 042eb96..4f72426 100644
          tools.append(back);
        }
        n.append(tools);
-@@ -6604,7 +7263,7 @@ function drawChanges(preserve = true) {
+@@ -6604,7 +7308,7 @@ function drawChanges(preserve = true) {
      // what changed, in one line, with the way to take all of it back beside it
      const summary = el("div", "d-summary");
      summary.append(lede);
@@ -7760,25 +7844,25 @@ index 042eb96..4f72426 100644
        const button = el("button", "btn undo-these", "Undo these");
        button.type = "button";
        button.title = `Put every file back as it was ${since(data.label)}`;
-@@ -6629,9 +7288,15 @@ function drawChanges(preserve = true) {
+@@ -6629,9 +7333,15 @@ function drawChanges(preserve = true) {
        drawChanges();
        $("drawer-tools").querySelectorAll("button")[key === "split" ? 0 : 1]?.focus({ preventScroll: true });
      });
 -    if (data.files.length) tools.push(button);
 +    if (hasDiff) tools.push(button);
-   }
--  openDrawer("changes", commit ? "What that turn changed" : cap(`changes ${since(data.label)}`), tools, body);
++  }
 +  if (!commit && window.freehandWorkbench) {
 +    const gitLink = el("button", "btn", "View Git changes");
 +    gitLink.type = "button";
 +    gitLink.addEventListener("click", () => window.freehandWorkbench.open("git"));
 +    body.unshift(gitLink);
-+  }
+   }
+-  openDrawer("changes", commit ? "What that turn changed" : cap(`changes ${since(data.label)}`), tools, body);
 +  openDrawer("changes", commit ? "What that turn changed" : "Changes since last checkpoint", tools, body);
    view.drawerCommit = commit || null;
    diffKey = key;
    pane.scrollTop = scroll;
-@@ -6659,7 +7324,10 @@ function drawChanges(preserve = true) {
+@@ -6659,7 +7369,10 @@ function drawChanges(preserve = true) {
  const undo = guard(async () => {
    if (!view.session || !view.state) { toast("no session yet"); return; }
    if (view.state.busy) { toast("this waits until the model is done"); return; }
@@ -7789,7 +7873,7 @@ index 042eb96..4f72426 100644
    if (data.off) { notice(data.off); return; }
    if (!data.files.length) { toast("no file has changed since your last message"); return; }
    const verbs = { A: "remove ", M: "restore", D: "restore" };
-@@ -6669,12 +7337,13 @@ const undo = guard(async () => {
+@@ -6669,12 +7382,13 @@ const undo = guard(async () => {
    const about = `The files go back to how they were before “${data.label}”. `
      + "The model is told with your next message.";
    const sure = await confirmDialog("Undo these changes?", about, "Yes, restore these files", { extra: listing });
@@ -7805,7 +7889,7 @@ index 042eb96..4f72426 100644
  
  async function rewindPreview(id, n) {
    const base = `/api/sessions/${id}`;
-@@ -6879,14 +7548,17 @@ const rewind = guard(async (n, text) => {
+@@ -6879,14 +7593,17 @@ const rewind = guard(async (n, text) => {
    loadOverview().catch(() => {});
  }, true);
  
@@ -7827,7 +7911,7 @@ index 042eb96..4f72426 100644
    };
  }
  
-@@ -6975,24 +7647,28 @@ const showContext = guard(async () => {
+@@ -6975,24 +7692,28 @@ const showContext = guard(async () => {
  // ---- settings -----------------------------------------------------------------------------------------------------
  const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
                ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
@@ -7862,7 +7946,7 @@ index 042eb96..4f72426 100644
    usage: "usage", workspaces: "workspaces", trash: "trash" };
  
  // an option with a glyph shows only the glyph; its words stay in the button, for a screen reader and a tooltip
-@@ -7251,6 +7927,72 @@ async function openSettings(tab = null, adding = null) {
+@@ -7251,6 +7972,72 @@ async function openSettings(tab = null, adding = null) {
              else draw();
            }, "Notify when a reply is ready")));
          if (notifyNote) pane.append(el("p", "lede warn", notifyNote));
@@ -7935,7 +8019,7 @@ index 042eb96..4f72426 100644
          const limits = el("div", "settings-more");
          pane.append(limits);
          window.freehandWorkbench?.render("limits", limits);
-@@ -7329,6 +8071,12 @@ async function openSettings(tab = null, adding = null) {
+@@ -7329,6 +8116,12 @@ async function openSettings(tab = null, adding = null) {
            add();
          });
          pane.append(form);
@@ -7948,7 +8032,7 @@ index 042eb96..4f72426 100644
        },
        skills() {
          // Older servers only distinguish managed skills from project skills by path.
-@@ -7350,14 +8098,29 @@ async function openSettings(tab = null, adding = null) {
+@@ -7350,14 +8143,29 @@ async function openSettings(tab = null, adding = null) {
            + "start of every conversation" : `Not written yet. Write ${short(where)} and the model reads it at the `
            + "start of every conversation.", copyPath));
        },
@@ -7981,7 +8065,7 @@ index 042eb96..4f72426 100644
          hero.append(mark, words);
          pane.append(hero, el("h3", "", "Where things are"));
          for (const [label, path] of [["Settings", data.paths.config], ["Conversations", data.paths.sessions]]) {
-@@ -7425,6 +8188,7 @@ async function openSettings(tab = null, adding = null) {
+@@ -7425,6 +8233,7 @@ async function openSettings(tab = null, adding = null) {
        }
      };
      for (const [id, label] of TABS) {
@@ -7989,7 +8073,7 @@ index 042eb96..4f72426 100644
        if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
        const button = el("button", "", label);
        button.type = "button";
-@@ -7481,7 +8245,7 @@ const NEW_KEY = desktop ? `${MOD}N` : `⇧${MOD}O`;
+@@ -7481,7 +8290,7 @@ const NEW_KEY = desktop ? `${MOD}N` : `⇧${MOD}O`;
  $("new").querySelector("kbd").textContent = NEW_KEY;
  if (desktop) {
    document.documentElement.classList.add("desktop",
@@ -7998,7 +8082,7 @@ index 042eb96..4f72426 100644
    syncTitleBar();
    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncTitleBar);   // the theme "system"
  }
-@@ -7489,7 +8253,12 @@ if (desktop) {
+@@ -7489,7 +8298,12 @@ if (desktop) {
  // Safari/WebKit can emit keyCode 229 with isComposing === false when confirming an IME candidate.
  const composing = (event) => Boolean(event.isComposing || event.keyCode === 229);
  
@@ -8012,7 +8096,7 @@ index 042eb96..4f72426 100644
  input.addEventListener("input", (event) => {
    if (view.settingInput) return;
    window.freehandSuggestions?.editing();
-@@ -7789,7 +8558,8 @@ $("title").addEventListener("keydown", (event) => {
+@@ -7789,7 +8603,8 @@ $("title").addEventListener("keydown", (event) => {
  });
  $("title").addEventListener("click", () => {
    const title = $("title");
@@ -8022,7 +8106,7 @@ index 042eb96..4f72426 100644
    title.contentEditable = "true";
    title.focus();
    document.getSelection().selectAllChildren(title);
-@@ -7798,9 +8568,8 @@ $("title").addEventListener("click", () => {
+@@ -7798,9 +8613,8 @@ $("title").addEventListener("click", () => {
      title.removeEventListener("keydown", keys);
      const cur = view.state?.title || "";
      const name = title.textContent.trim();
@@ -8034,7 +8118,7 @@ index 042eb96..4f72426 100644
    });
    const keys = (event) => {
      if (composing(event)) return;
-@@ -7817,6 +8586,15 @@ $("title").addEventListener("click", () => {
+@@ -7817,6 +8631,15 @@ $("title").addEventListener("click", () => {
    title.addEventListener("blur", () => finish(true), { once: true });
  });
  
@@ -8050,7 +8134,7 @@ index 042eb96..4f72426 100644
  // A project chosen takes a moment to load (its sessions, its state), and seconds when the service is busy. The page is
  // on it from the click (place): the welcome names it and the input holds its draft, so what is typed meanwhile is its
  // draft too. Nothing is written into the input when the answer comes: that used to put back what had been typed, in
-@@ -7824,18 +8602,20 @@ $("title").addEventListener("click", () => {
+@@ -7824,18 +8647,20 @@ $("title").addEventListener("click", () => {
  // A message sent meanwhile waits for the project and goes there (ensureSession), and the conversation it opens is
  // left open.
  const openFolder = guard(async (folder, pending) => {
@@ -8072,7 +8156,7 @@ index 042eb96..4f72426 100644
    if (!failed && desktop && desktop.rememberFolder) desktop.rememberFolder(view.cwd);   // where the app starts next
    // a message sent meanwhile is the page, unless the project did not open: the page is back where it was
    if (!view.session && (failed || !view.sending)) arrive(key, brought, !failed);
-@@ -7909,7 +8689,7 @@ const removeProject = guard(async (p) => {
+@@ -7909,7 +8734,7 @@ const removeProject = guard(async (p) => {
    const next = sessionGroups(view.overview).find((other) => other.path !== p.path && !other.missing);
    if (p.path !== view.cwd) await loadOverview();
    else if (next) await openFolder(next.path);
@@ -8081,7 +8165,7 @@ index 042eb96..4f72426 100644
    toast("removed from the sidebar; its sessions are kept");
  });
  $("add-project").addEventListener("click", () => addProject());
-@@ -7958,7 +8738,7 @@ document.addEventListener("keydown", (event) => {
+@@ -7958,7 +8783,7 @@ document.addEventListener("keydown", (event) => {
    } else if (mod && (event.key === "/" || event.code === "Slash")) {
      event.preventDefault();
      help();
@@ -8090,7 +8174,7 @@ index 042eb96..4f72426 100644
      event.preventDefault();
      $("title").click();
    }
-@@ -8203,6 +8983,7 @@ window.addEventListener("hashchange", () => {
+@@ -8203,6 +9028,7 @@ window.addEventListener("hashchange", () => {
    // (and, while one works, in a tab out of sight too: its end is what a notification says)
    let last = Date.now();
    setInterval(() => {

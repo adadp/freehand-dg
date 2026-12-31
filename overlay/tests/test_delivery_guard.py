@@ -280,7 +280,10 @@ def test_guarded_idle_timeout_clamps_original_configuration(configured, expected
     from freehand import delivery_guard_web as web
     run = dg.Run(dg.Limits(3000, 1, 0, 0), 0, clock=lambda: 0)
     cfg = {"stream_idle_timeout_ms": configured}
-    transport = web.ReviewTransport(cfg, SimpleNamespace(run=run))
+    # Supply the admitted controller identity now required at the transport boundary.
+    state = SimpleNamespace(run=run, cwd=None, directory=Path("synthetic"))
+    state.c = SimpleNamespace(lock=run.lock, cwd=state.cwd, dir=state.directory, delivery_guard=state)
+    transport = web.ReviewTransport(cfg, state)
     transport._dg_before_dispatch()
     assert transport.cfg["stream_idle_timeout_ms"] == expected
     assert cfg["stream_idle_timeout_ms"] == configured
@@ -539,8 +542,10 @@ def test_guard_command_help_preserves_draft(endpoint, chrome_binary):
         assert page.eval("dialog.getAttribute('aria-labelledby')") == "dg-help-title"
         samples = page.eval("Array.from(dialog.querySelectorAll('pre'), node => [node.dir, node.textContent])")
         assert all(direction == "ltr" for direction, _ in samples)
-        assert [dg.parse(value).kind for _, value in samples] == ["PROBE", "PROBE", "REVIEW", "INLINE", "INLINE",
-                                                      "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE", "EVIDENCE"]
+        parsed = [dg.parse(value) for _, value in samples]
+        assert [p.kind for p in parsed] == ["PROBE", "PROBE", "REVIEW", "INLINE", "INLINE"] + ["EVIDENCE"] * 9
+        assert [p.mode for p in parsed if p.kind == "EVIDENCE"] == [
+            "seal", "seal", "status", "approve", "checkwash", "checkwashrun", "acknowledge", "offscript", "export"]
         assert page.eval("input.value") == raw
         page.eval("window.freehandLanguage('he')")
         page.wait_for("document.getElementById('dg-help-title').textContent.includes('עזרה')")

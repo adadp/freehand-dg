@@ -5,6 +5,13 @@
 
 Alterações na compilação não oficial para Windows. As alterações do upstream estão no [changelog do FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). As versões seguem o formato `<upstream>-win.<n>` (veja o README).
 
+## [0.2.2-win.2] - 2026-12-31
+
+- A aprovação vinculada a uma revisão agora aguarda a captura inicial da área de trabalho dentro do limite definido e exige observações completas e consistentes no início, no fim e no momento do selamento. A entrada do modelo, o estado observado da área de trabalho e o escopo selado continuam distintos; evidências ausentes ou modificadas levam à recusa da aprovação.
+- As decisões locais vinculam o selo exato, a revisão, a impressão digital da evidência, o horário UTC, a origem local da ação e os registros consultivos. A identidade do operador não é autenticada de forma independente. Reconhecer um achado não equivale a resolvê-lo nem a aprová-lo.
+- Adiciona o CheckWash 0.13.2 nativo opcional para um intervalo limpo de commits do Git selecionado explicitamente e um adaptador/importador OffScript independente da tarefa. Os resultados permanecem consultivos e locais; verificações incompletas bloqueiam a aprovação, e a ausência de achados não demonstra que o alvo foi examinado.
+- O atualizador do Windows associa as notas de versão à versão de destino real, apresenta todo o conteúdo no idioma pertinente e os detalhes compartilhados como texto inerte e legível e diferencia claramente as versões instalada e baixada. As proteções existentes de assinatura, Undo e coexistência permanecem.
+
 ## [0.2.2-win.1] - 2026-12-30
 
 - Rebaseado no Microsoft FreeHand 0.2.2 Preview, com resultados de ferramentas salvos, melhorias de conexão, login e terminal, e correções de segurança upstream. O perfil e a identidade independentes do DG e o comportamento opcional do Delivery Guard são preservados.

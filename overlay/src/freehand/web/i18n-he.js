@@ -561,7 +561,7 @@ window.freehandHebrew = {
     "Give your AI agents a free hand. Keep the final say.": "תנו לסוכני ה־AI שלכם יד חופשית. המילה האחרונה היא שלכם.",
     "Delivery Guard · Evidence": "Delivery Guard · ראיות",
     "Record verifiable evidence (no model call)": "תיעוד ראיות ניתנות לאימות (ללא קריאה למודל)",
-    "Evidence commands seal SHA-256 fingerprints of the requirement, the reviewed revision and files, and the scope. They keep the host outcome apart from your approval, mark stale evidence, and can add a local CheckWash check, an OffScript record or a sanitized Markdown summary. Nothing is sealed, approved or exported unless you send the command.": "פקודות הראיות חותמות טביעות SHA-256 של הדרישה, של הגרסה והקבצים שנבדקו ושל ההיקף. הן מפרידות בין תוצאת המארח לבין האישור שלכם, מסמנות ראיות שאינן עדכניות, ויכולות להוסיף בדיקת CheckWash מקומית, רשומת OffScript או סיכום Markdown מסונן. שום דבר לא נחתם, לא מאושר ולא מיוצא אלא אם תשלחו את הפקודה.",
+    "Evidence commands seal SHA-256 fingerprints of the requirement, the revision and files recorded by the host, and the scope. They keep the host outcome apart from your approval, mark stale evidence, and can add a local CheckWash check, an OffScript record or a sanitized Markdown summary. Nothing is sealed, approved or exported unless you send the command.": "פקודות הראיות חותמות טביעות SHA-256 של הדרישה, של הגרסה והקבצים שתועדו על ידי המארח ושל ההיקף. הן מפרידות בין תוצאת המארח לבין האישור שלכם, מסמנות ראיות שאינן עדכניות, ויכולות להוסיף בדיקת CheckWash מקומית, רשומת OffScript או סיכום Markdown מסונן. שום דבר לא נחתם, לא מאושר ולא מיוצא אלא אם תשלחו את הפקודה.",
     "◇ Evidence": "◇ ראיות",
     "Delivery evidence": "ראיות למסירה",
     "Local actions · 0 model calls": "פעולות מקומיות · 0 קריאות למודל",
