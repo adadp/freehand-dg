@@ -42,7 +42,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.1">Download the signed Windows x64 installer</a></strong> ·
+  <strong><a href="https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.2">Download the signed Windows x64 installer</a></strong> ·
   <a href="#delivery-guard-demo">Watch the 35-second demo</a> ·
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="#install">Installation and verification</a>
@@ -50,11 +50,11 @@
 
 Freehand DG is an independent Windows edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). **Delivery Guard** lets you send a specific diff for review with no shell or tools, then check whether the code still matches that review before recording a local decision.
 
-Both [Microsoft FreeHand v0.2.2 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.2) and [Freehand DG 0.2.2-win.1](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.1) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The 0.2.2-win.1 app supports 18 languages, including right-to-left Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
+Both [Microsoft FreeHand v0.2.2 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.2) and [Freehand DG 0.2.2-win.2](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.2) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The 0.2.2-win.2 app supports 18 languages, including right-to-left Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
 
 **Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-> **Before installing** — The 0.2.2-win.1 Windows installer is **digitally signed by ADADP AI LTD** through Microsoft Artifact Signing (Public Trust). Verify its Authenticode status and SHA-256. [Verify the checksum and back up your old profile](#install). DG now uses `%USERPROFILE%\.freehand-dg`. Earlier conversations stay in the old folder.
+> **Before installing** — The 0.2.2-win.2 Windows installer is **digitally signed by ADADP AI LTD** through Microsoft Artifact Signing (Public Trust). Verify its Authenticode status and SHA-256. [Verify the checksum and back up your old profile](#install). DG now uses `%USERPROFILE%\.freehand-dg`. Earlier conversations stay in the old folder.
 
 [Billing example](#after-the-review) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
@@ -115,7 +115,11 @@ The receipt shows which limits applied and what ran. A finished review can still
 
 [User manual](docs/FREEHAND-MANUAL.md#delivery-guard-030) · [Delivery Guard guide](docs/DELIVERY-GUARD.md)
 
-Since 0.1.6-win.4, optional Delivery Guard evidence commands and the collapsible **Delivery evidence** drawer record what was sealed. A seal that names a review receipt is bound review evidence; a seal without one is a state capture, with host outcome `CAPTURED`. The host outcome stays separate from your decision. Incomplete evidence (a failed Git read or an unreadable test file) is marked incomplete and fails closed. The **local test-integrity checks (experimental)** are advisory: zero findings does not prove tests are correct. OffScript records are optional and operator-supplied; their provenance is not independently verified. **Export...** shows a preview of the local PR-ready report before saving; redaction is best-effort, and nothing is uploaded or written to GitHub.
+**What you can approve.** Delivery Guard captures the workspace before sending the review, checks it again when the review ends and compares both observations when you seal the evidence. The model sees the submitted text. The workspace checks run locally. If the observations are incomplete or disagree, you can’t record approval. A seal without a review receipt records a snapshot (`CAPTURED`).
+
+**Optional local checks.** In **Delivery evidence**, choose **Run CheckWash** to run the bundled CheckWash 0.13.2 on a commit range you select in a clean Git working tree. You can also import an OffScript record. These results are advisory. An incomplete check blocks approval, and a pass can still include findings. Acknowledgment applies only to that finding. Resolution and delivery approval remain separate decisions.
+
+**Decision record.** Each local decision links the exact seal, review, evidence fingerprint and advisory records to a UTC timestamp and the local action that recorded it. Freehand DG does not independently verify the operator’s identity. Use **Export…** to preview a Markdown report before saving it. Check the redactions before sharing. Exporting doesn’t upload anything to GitHub.
 
 **Contents** · [Delivery Guard review](#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell) · [Install](#install) · [What the Windows build adds](#what-the-windows-build-adds) · [Screenshots](#screenshots) · [Updates](#updates) · [Versions](#versions) · [How it's built](#how-its-built-github-actions) · [Build locally](#build-locally) · [What the patch changes](#what-the-patch-changes) · [Known limits](#known-limits) · [Uninstall](#uninstall) · [Security](#security) · [License and trademarks](#license-and-trademarks)
 
@@ -127,28 +131,34 @@ Before Undo or rewind restores files, DG checks ignored paths, verifies that the
 
 **Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
 
-DG 0.2.2-win.1 uses `%USERPROFILE%\.freehand-dg`. Microsoft FreeHand and older DG builds use `%USERPROFILE%\.freehand` by default. An empty conversation list after upgrading is expected. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
+DG 0.2.2-win.2 uses `%USERPROFILE%\.freehand-dg`. Microsoft FreeHand and older DG builds use `%USERPROFILE%\.freehand` by default. An empty conversation list after upgrading is expected. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
 
 If you use 0.1.6-win.2 or earlier, back up first and follow the [legacy upgrade exception in the release notes](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2). Setup will refuse an in-place upgrade in the reserved Microsoft `freehand-desktop` folder; if the installation is mixed or uncertain, stop and do not run its old uninstaller. The installer filename changed in 0.1.6-win.4.
 
-> **Security** — The [0.2.2-win.1 installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.1) is digitally signed by ADADP AI LTD and timestamped. Independently check Authenticode and the SHA-256; a matching checksum alone does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
+> **Security** — The [0.2.2-win.2 installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.2) is digitally signed by ADADP AI LTD and timestamped. Independently check Authenticode and the SHA-256; a matching checksum alone does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
-2. **Download the installer.** Get `Freehand-DG-Windows-<version>-x64-Setup.exe` from the [latest release](https://github.com/adadp/freehand-dg/releases/latest). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
-3. **Verify the download.** Put both files in a new folder and open PowerShell there. Run this check and confirm that it prints `True`.
+2. **Download the installer.** Get `Freehand-DG-Windows-0.2.2-win.2-x64-Setup.exe` from the [signed release](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.2). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
+3. **Verify the publisher, signature and SHA-256.** Put both files in a new folder and open PowerShell there. Run this check and confirm that it prints `True`.
 
    ```powershell
-   $files = @(Get-ChildItem -File -Filter 'Freehand-*-Windows-*-x64-Setup.exe')
+   $files = @(Get-ChildItem -File -Filter 'Freehand-DG-Windows-0.2.2-win.2-x64-Setup.exe')
    if ($files.Count -ne 1) { throw 'Expected one installer' }
    $exe = $files[0]
    $lines = @(Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop |
      Where-Object { $_.EndsWith("  " + $exe.Name) })
    if ($lines.Count -ne 1) { throw 'Expected one matching checksum' }
-   ($lines[0] -split ' ')[0] -ieq (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash
+   $expected = 'c0ea600dae86660bda0bd16a0f28f95981255c137a1d315988df1071aa27ec77'
+   $actual = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash
+   $sig = Get-AuthenticodeSignature -LiteralPath $exe.FullName -ErrorAction Stop
+   $publisher = $sig.SignerCertificate.GetNameInfo(
+     [System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+   ($sig.Status -eq 'Valid') -and ($publisher -ceq 'ADADP AI LTD') -and
+     ($actual -ieq $expected) -and (($lines[0] -split ' ')[0] -ieq $expected)
    ```
 
    If it prints `False` or reports an error, stop. Compare the installer digest with the one on the release page before running Setup.
-4. **Run it after verification.** A signed installer can still trigger SmartScreen. For 0.2.2-win.1, run <code>Get-AuthenticodeSignature -LiteralPath $exe.FullName</code> in PowerShell and require status Valid and signer ADADP AI LTD, in addition to the release SHA-256. Stop if these do not match. Setup offers a per-user install and lets you choose the folder. In 0.2.2-win.1 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\freehand-dg`, separate from Microsoft’s `freehand-desktop`. An upgrade preserves a valid dedicated DG folder. Finish active work and exit DG before installing or uninstalling; Setup refuses to proceed while its own backend is running. If Setup reports mixed files or unresolved registration, stop and seek recovery guidance; preserve both profiles.
+4. **Run it after verification.** A signed installer can still trigger SmartScreen. Setup offers a per-user install and lets you choose the folder. In 0.2.2-win.2 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\freehand-dg`, separate from Microsoft’s `freehand-desktop`. An upgrade preserves a valid dedicated DG folder. Finish active work and exit DG before installing or uninstalling; Setup refuses to proceed while its own backend is running. If Setup reports mixed files or unresolved registration, stop and seek recovery guidance; preserve both profiles.
 5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
 In the current DG edition, sessions, settings and model sign-in data are kept in `%USERPROFILE%\.freehand-dg` (unless `FREEHAND_HOME` is explicitly set). The shared `~/.agents/skills` catalog and external Git/GitHub credentials are not migrated or isolated by this directory change. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
@@ -270,13 +280,15 @@ Select a screenshot to open it at full size.
 
 ## Updates
 
+**Release notes.** The updater shows the installed and downloaded versions separately. It displays the notes for the target version in your selected language, along with details shared across languages.
+
 **Where updates come from:** only this repository's releases. The app never reads Microsoft's release feeds (`latest-mac.yml`, `latest-linux.yml`). On Windows it reads `latest.yml`, and only from the release it picked here.
 
 **When it checks:** 15 seconds after the app starts, then every hour while it stays open (and when the computer wakes from sleep, if the last check is an hour old), and whenever you choose **Help → Check for Updates…**. The quiet checks follow the **automatic checks** switch in Settings → General, never overlap a check or a download, stop once an update is downloaded and waiting, and stay silent when nothing is newer or the computer is offline.
 
 **Automatic updates:** checks and downloads are enabled by default. Disable either in Settings → General → Updates. With automatic downloads off, choose Download when offered. Downloaded updates are installed on Restart to update or when quitting, provided the service is idle; busy tasks postpone installation.
 
-**How the download is verified:** the updater checks the SHA-512 recorded in the release's latest.yml. The 0.2.2-win.1 signed build also checks the configured publisher ADADP AI LTD. Older unsigned builds have no publisherName configured and do not check Authenticode. Check the release notes for the signing status of your installer.
+**How the download is verified:** the updater checks the SHA-512 recorded in the release's latest.yml. The 0.2.2-win.2 signed build also checks the configured publisher ADADP AI LTD. Older unsigned builds have no publisherName configured and do not check Authenticode. Check the release notes for the signing status of your installer.
 
 **SmartScreen:** it can warn again when an updated installer runs, even for a validly signed installer; code signing does not guarantee SmartScreen reputation.
 
@@ -298,7 +310,7 @@ Build metadata (`+win.1`) would be ignored by SemVer precedence, and an invented
 
 ## How it's built (GitHub Actions)
 
-**0.2.2-win.1 signing and release:** the exact privately qualified Windows build was signed with Microsoft Artifact Signing, verified and published without rebuilding; the release tag points to a public commit with the exact qualified port tree named in BUILD-INFO.txt. The private build commit is retained in BUILD-INFO.txt; the public equivalent has identical source-tree bytes. The existing automated Release workflow is not the signed production lane. Watch upstream remains disabled. See the [acceptance record](docs/releases/0.2.2-win.1-acceptance.md).
+**0.2.2-win.2 signing and release:** the exact privately qualified Windows build was signed with Microsoft Artifact Signing, verified and published without rebuilding; the release tag points to a public commit with the exact qualified port tree named in BUILD-INFO.txt. The private build commit is retained in BUILD-INFO.txt; the public equivalent has identical source-tree bytes. The existing automated Release workflow is not the signed production lane. Watch upstream remains disabled. See the [acceptance record](docs/releases/0.2.2-win.2-acceptance.md).
 
 This repository builds and publishes the independent Freehand DG Windows x64 installer based on [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-dg/releases) page.
 
@@ -317,8 +329,8 @@ Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, an
 ```powershell
 git clone https://github.com/adadp/freehand-dg.git
 cd freehand-dg
-powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.2 -Version 0.2.2-win.1 -InstallMissing
-# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.2-win.1-x64-Setup.exe
+powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.2 -Version 0.2.2-win.2 -InstallMissing
+# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.2-win.2-x64-Setup.exe
 ```
 
 Options:
