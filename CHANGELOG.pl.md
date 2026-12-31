@@ -5,6 +5,14 @@
 
 Zmiany w nieoficjalnej kompilacji dla systemu Windows. Zmiany z projektu upstream znajdują się w [dzienniku zmian FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Wersje mają postać `<upstream>-win.<n>` (zob. README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Czytelniejsze potwierdzenia Delivery Guard rozdzielają wynik, dokładne pochodzenie lokalnej decyzji i aktualną możliwość zatwierdzenia. Szczegóły techniczne pozostają dostępne, a pasywne odczyty stanu są nadal rejestrowane bez zaśmiecania rozmowy.
+- Zachowuje dokładnie wybrany przegląd i dane formularza po błędach. Dowody odświeżają się po powrocie fokusu i wykryciu zmian, wyświetlają czas ostatniej weryfikacji i wyłączają zatwierdzenie, gdy aktualność jest nieznana. Dotychczasowe zabezpieczenia odmowy zatwierdzenia powiązanego z przeglądem i przywracania pozostają bez zmian.
+- Git i Evidence współdzielą jedno widoczne miejsce panelu bocznego. Przejrzyj moje zmiany otwiera istniejący jawny przegląd różnic. Nieblokujące ostrzeżenie przy Commit przedstawia zarejestrowane fakty oraz niezweryfikowane pokrycie; nie wykonuje nowego skanowania w potwierdzeniu, nie dowodzi pokrycia pojedynczych fragmentów diff i nie egzekwuje polityki dostaw.
+- Dodaje opcjonalne, jasno oznaczone symulacje z przewodnikiem dla zmienionego kodu i oczekiwań testowych, bez wywołań modelu, zmian projektu czy zapisywania decyzji. Nadal obsługiwane są wszystkie osiemnaście języków, cztery motywy i istniejące lokalne polecenia dowodowe.
+- Cofanie i przewijanie z przywracaniem plików odrzucają teraz całą operację, gdy konieczne jest odtworzenie wcześniej zarejestrowanego usunięcia, ale plik zastępczy jest wykluczony przez bieżące reguły migawek. Plik zastępczy, pozostałe pliki, rozmowa i historia punktów kontrolnych pozostają nienaruszone; przeniesienie przeszkody umożliwia odzyskanie.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - Zatwierdzenie powiązane z przeglądem czeka teraz na początkowy, ograniczony czasowo zapis stanu obszaru roboczego i wymaga kompletnych, spójnych obserwacji na początku, na końcu i podczas zapieczętowania. Dane wejściowe modelu, zaobserwowany obszar roboczy i zapieczętowany zakres pozostają odrębne; brak lub zmiana dowodów powoduje odmowę zatwierdzenia.

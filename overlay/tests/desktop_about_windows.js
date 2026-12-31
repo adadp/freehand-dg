@@ -17,7 +17,7 @@ test("the upstream version is the Windows version without -win.<n>", () => {
 test("About names both versions, says it is unofficial, links the repository and the licenses", () => {
   const info = aboutInfo(pkg, "0.1.3-win.2", versions);
   assert.equal(info.title, "About Freehand DG");
-  assert.equal(info.message, "Freehand (Unofficial Windows) 0.1.3-win.2");
+  assert.equal(info.message, "Freehand DG 0.1.3-win.2");
   assert.match(info.detail, /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);
   assert.ok(info.detail.includes(DISCLAIMER));
   assert.match(DISCLAIMER, /^Unofficial Windows build, not affiliated with Microsoft/);
@@ -74,6 +74,7 @@ test("About shows the same facts in its own window, translated, with the Windows
   const en = aboutContent(pkg, "0.1.3-win.2", versions, "en");
   assert.equal(en.dir, "ltr");
   assert.equal(en.title, "About Freehand DG");
+  assert.equal(en.product, "Freehand DG");
   assert.equal(en.version, "0.1.3-win.2");
   assert.deepEqual(en.rows.map((r) => r[0]), ["Version", "Delivery Guard", "Upstream version", "Repository and updates", "Runtime"]);
   assert.match(en.rows[2][1], /microsoft\/FreeHand v0\.1\.3 \(commit 0123456789ab\)/);

@@ -5,6 +5,14 @@
 
 Wijzigingen in de onofficiële Windows-build. De eigen wijzigingen van upstream staan in de [changelog van FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versies hebben het formaat `<upstream>-win.<n>` (zie de README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Duidelijkere Delivery Guard-ontvangstbewijzen scheiden het resultaat, de exacte herkomst van de lokale beslissing en de actuele mogelijkheid tot goedkeuring. Technische details blijven beschikbaar en passieve statuslezingen blijven geaudit zonder het gesprek te overspoelen.
+- Behoudt de exact geselecteerde review en formulierinvoer na fouten. Bewijs wordt vernieuwd bij focus en gedetecteerde wijzigingen, toont wanneer het laatst is gecontroleerd en schakelt goedkeuring uit als actualiteit onbekend is. Bestaande beveiligingen voor weigering van reviewgebonden goedkeuring en herstel blijven ongewijzigd.
+- Git en Evidence delen één zichtbare zijpaneelruimte. Mijn wijzigingen reviewen opent de bestaande expliciete diff-reviewroute. Een niet-blokkerend commitadvies meldt vastgelegde feiten en ongeverifieerde dekking; het voert geen nieuwe scan in de bevestiging uit, bewijst geen dekking per diff-hunk en handhaaft geen leveringsbeleid.
+- Voegt optionele, duidelijk gelabelde begeleide simulaties toe voor gewijzigde code en gewijzigde testverwachtingen, zonder modelaanroepen, projectwijzigingen of opgeslagen beslissingen. Alle achttien talen, vier thema’s en bestaande lokale bewijscommando’s blijven ondersteund.
+- Ongedaan maken en terugspoelen met bestandsherstel weigeren nu de hele bewerking wanneer een eerder vastgelegde verwijdering moet worden hersteld, maar een vervangend bestand door de huidige snapshotregels is uitgesloten. Het vervangende bestand, andere bestanden, het gesprek en de checkpointgeschiedenis blijven intact; verplaats het obstakel om herstel mogelijk te maken.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - Goedkeuring gekoppeld aan een beoordeling wacht nu op de eerste begrensde vastlegging van de werkruimte en vereist volledige, consistente observaties aan het begin, aan het einde en bij verzegeling. De modelinvoer, de geobserveerde werkruimte en het verzegelde bereik blijven afzonderlijk; bij ontbrekend of gewijzigd bewijs wordt goedkeuring geweigerd.

@@ -672,13 +672,13 @@ def summary(receipt):
             f"{cleanup}{remote}{persistence} Acceptance: HOLD.").replace(".  ", ". ")
 
 
-def evidence_request(c, p, *, attachments=False, origin=None):
+def evidence_request(c, p, *, attachments=False, origin=None, passive_status=False):
     """Reject overlapping mutations; status lookups serialize under the existing controller/session locks."""
     from freehand.control import ControlError
     if p.mode == "status":
         # Selecting a different seal is not a duplicate mutation. The drawer drops
         # superseded responses, while the host serializes these scoped readbacks.
-        return _coordinate_evidence(c, p, attachments=attachments, origin=origin)
+        return _coordinate_evidence(c, p, attachments=attachments, origin=origin, passive_status=passive_status)
     if not c.dg_evidence_lock.acquire(blocking=False):
         raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
     try:
@@ -687,7 +687,7 @@ def evidence_request(c, p, *, attachments=False, origin=None):
         c.dg_evidence_lock.release()
 
 
-def _coordinate_evidence(c, p, *, attachments=False, origin=None):
+def _coordinate_evidence(c, p, *, attachments=False, origin=None, passive_status=False):
     """Shared typed/drawer path. No controller lock across the bounded end-readiness wait."""
     from freehand import delivery_guard_evidence as evidence
     from freehand.control import ControlError
@@ -702,7 +702,7 @@ def _coordinate_evidence(c, p, *, attachments=False, origin=None):
         if not idle() or c.dg_evidence_pending is not None:
             raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.")
         if attachments or p.mode != "seal":
-            return evidence_receipt(c, p, attachments=attachments, origin=origin)
+            return evidence_receipt(c, p, attachments=attachments, origin=origin, passive_status=passive_status)
         event = None
         try:
             payload = evidence.parse_body(p.body, {"requirement", "scope", "exclusions", "files", "review"})
@@ -812,18 +812,18 @@ def cancel_external_check(c,seal,request):
     return False
 
 
-def evidence_receipt(c, p, *, attachments=False, origin=None, external_result=None,external_deadline=None):
+def evidence_receipt(c, p, *, attachments=False, origin=None, external_result=None,external_deadline=None, passive_status=False):
     """Hold the advisory session lock across readback and durable local receipt recording."""
     from freehand.control import ControlError
     from freehand.runtime.agent import SessionBusy
     try:
         with c.agent._session_lock():
-            return _evidence_receipt_locked(c, p, attachments=attachments, origin=origin, external_result=external_result,external_deadline=external_deadline)
+            return _evidence_receipt_locked(c, p, attachments=attachments, origin=origin, external_result=external_result,external_deadline=external_deadline, passive_status=passive_status)
     except SessionBusy as exc:
         raise ControlError("Delivery Guard host | HOLD. The session is busy; nothing was recorded.") from exc
 
 
-def _evidence_receipt_locked(c, p, *, attachments=False, origin=None, external_result=None,external_deadline=None):
+def _evidence_receipt_locked(c, p, *, attachments=False, origin=None, external_result=None,external_deadline=None, passive_status=False):
     """Opt-in verifiable-delivery evidence. Local and deterministic: never calls a model or the network."""
     from freehand import delivery_guard_evidence as evidence
     if attachments:
@@ -852,6 +852,9 @@ def _evidence_receipt_locked(c, p, *, attachments=False, origin=None, external_r
                    calls_dispatched=0, package_sha256=dg.ZIP_SHA256, schema="delivery-guard.receipt/0.3",
                    tools_started=0, agents_started=0, remote_usage="not_dispatched", mode="evidence",
                    evidence=ev)
+    # Mark successful passive readback or the expected empty state; keep every journal entry.
+    if passive_status and p.mode == "status" and origin == "same_origin_drawer":
+        receipt["passive_status"] = True
     write_receipt(c, receipt)
     return receipt, markdown
 

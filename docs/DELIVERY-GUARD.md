@@ -12,6 +12,10 @@ or [Hebrew manual](FREEHAND-MANUAL.he.md). Review sends the submitted text and f
 messages, project prompts, or permissions. To resume, include the relevant operator checkpoint in the text. A recommendation
 is not an approval.
 
+**Start here.** Choose **Try Delivery Guard** for guided, clearly labeled simulations of changed code and a changed test expectation. No model calls, files or delivery decisions are created by these examples. For a real review, choose **Review my changes** and select an available text diff in Git. Inspect the requirement, submitted text and route before deliberately sending it. Stage the intended changes before reviewing a staged diff.
+
+After a completed Review, choose **View evidence** and create a seal for that exact review receipt. Form errors preserve the selected review and entered fields. Review-bound approval, manual approval without review, and historical decisions have distinct labels; a successful check is not acceptance. If bound evidence changes, run a fresh review and seal its new receipt. Last checked time identifies an observation, not continuous monitoring. Check current state before deciding. Acknowledgment accepts a specific finding without resolving it or approving delivery. The optional Commit advisory reports last recorded evidence and unverified coverage without running a new scan in the confirmation or blocking Git.
+
 The host distinguishes reserved calls from entry to the HTTP dispatch boundary. A dispatched attempt is not proof
 the provider received it or stopped processing after cancellation. If unavailable, provider usage stays unknown.
 Older receipts retain their original wording and fields.

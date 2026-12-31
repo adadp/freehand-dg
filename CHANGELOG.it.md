@@ -5,6 +5,14 @@
 
 Modifiche nella build Windows non ufficiale. Le modifiche proprie del progetto upstream sono nel [changelog di FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Le versioni seguono lo schema `<upstream>-win.<n>` (vedi il README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Le ricevute di Delivery Guard più chiare separano il risultato, la provenienza esatta della decisione locale e l’attuale possibilità di approvare. I dettagli tecnici restano disponibili e le letture passive dello stato vengono registrate senza affollare la conversazione.
+- Conserva la revisione esatta selezionata e i campi del modulo dopo gli errori. Le evidenze si aggiornano al ritorno del focus e ai cambiamenti rilevati, mostrano quando sono state controllate l’ultima volta e disabilitano l’approvazione quando l’attualità è sconosciuta. Le protezioni esistenti per il rifiuto dell’approvazione collegata e il ripristino restano invariate.
+- Git ed Evidence condividono un unico spazio laterale visibile. Rivedi le mie modifiche apre il percorso esistente di revisione esplicita dei diff. Un avviso non bloccante di Commit presenta fatti registrati e copertura non verificata; non esegue una nuova scansione nella conferma, non dimostra la copertura dei singoli segmenti del diff né impone regole di consegna.
+- Aggiunge simulazioni guidate opzionali e chiaramente identificate di codice modificato e aspettative di test modificate, senza chiamate al modello, modifiche al progetto o decisioni salvate. Restano supportati tutte le diciotto lingue, quattro temi e i comandi locali di evidenza esistenti.
+- Annulla e Riavvolgi con ripristino dei file ora rifiutano l’intera operazione quando occorre ripristinare un file la cui eliminazione era stata registrata, ma un file sostitutivo è escluso dalle regole attuali delle istantanee. Il sostituto, gli altri file, la conversazione e la cronologia dei punti di controllo restano intatti; spostare l’ostacolo consente il ripristino.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - L’approvazione legata a una revisione ora attende l’acquisizione iniziale delimitata dell’area di lavoro e richiede osservazioni iniziali, finali e al momento della sigillatura complete e coerenti. L’input del modello, l’area di lavoro osservata e l’ambito sigillato restano distinti; evidenze mancanti o modificate causano il rifiuto dell’approvazione.

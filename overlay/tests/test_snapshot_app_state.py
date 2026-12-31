@@ -52,8 +52,10 @@ def test_stable_snapshots_and_normal_undo(layout, kind):
 def test_equal_root_disables_snapshots_and_restore(layout):
     snaps, marker, user_file = layout("equal")
     assert snaps.checkpoint("unsafe") is None
-    assert "inside Freehand's application data" in snaps.disabled
+    # v0.2.2 detects an equal root at initialization, before any Git write.
+    assert snaps.disabled == f"undo is off when working directly in {snaps.workdir}"
     assert not snaps.git_dir.exists()
     with pytest.raises(SnapshotError, match="inside Freehand's application data"):
         snaps.restore("HEAD")
+    assert not snaps.git_dir.exists()
     assert marker.read_text() == "disposable marker" and user_file.read_text() == "before\n"

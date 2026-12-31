@@ -5,6 +5,14 @@
 
 Các thay đổi trong bản dựng Windows không chính thức. Thay đổi riêng của upstream có trong [nhật ký thay đổi FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Các phiên bản có dạng `<upstream>-win.<n>` (xem README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Biên nhận Delivery Guard rõ ràng hơn, phân biệt kết quả, nguồn gốc chính xác của quyết định cục bộ và khả năng phê duyệt hiện tại. Chi tiết kỹ thuật vẫn khả dụng; các lần đọc trạng thái thụ động vẫn được kiểm toán mà không làm tràn cuộc trò chuyện.
+- Giữ nguyên lượt rà soát đã chọn và dữ liệu biểu mẫu sau lỗi. Bằng chứng được làm mới khi cửa sổ lấy lại tiêu điểm và khi phát hiện thay đổi, hiển thị thời điểm kiểm tra cuối và vô hiệu hóa phê duyệt khi chưa rõ độ mới. Các biện pháp từ chối gắn với rà soát và bảo vệ khôi phục hiện có không thay đổi.
+- Git và Bằng chứng dùng chung một vị trí bảng bên hiển thị. Rà soát các thay đổi của tôi mở lộ trình rà soát diff rõ ràng hiện có. Khuyến cáo Commit không chặn thao tác báo cáo dữ kiện đã ghi nhận và phạm vi chưa xác minh; không quét mới trong hộp xác nhận, chứng minh phạm vi từng đoạn diff hay thực thi chính sách bàn giao.
+- Thêm các mô phỏng tùy chọn có hướng dẫn và nhãn rõ ràng về mã thay đổi và kỳ vọng kiểm thử thay đổi, không gọi mô hình, sửa dự án hay lưu quyết định. Tiếp tục hỗ trợ cả mười tám ngôn ngữ, bốn giao diện và các lệnh bằng chứng cục bộ hiện có.
+- Hoàn tác và Tua lại có khôi phục tệp hiện từ chối toàn bộ thao tác khi cần khôi phục một lần xóa đã được ghi nhận trước đó nhưng tệp thay thế bị loại trừ theo quy tắc ảnh chụp hiện tại. Tệp thay thế, các tệp khác, cuộc trò chuyện và lịch sử điểm kiểm tra được giữ nguyên; di chuyển tệp cản trở sang nơi khác cho phép khôi phục.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - Phê duyệt liên kết với đánh giá nay chờ ghi nhận ban đầu có giới hạn về không gian làm việc và yêu cầu quan sát đầy đủ, nhất quán lúc bắt đầu, kết thúc và niêm phong. Đầu vào mô hình, không gian làm việc được quan sát và phạm vi niêm phong vẫn tách biệt; bằng chứng thiếu hoặc thay đổi khiến phê duyệt bị từ chối.

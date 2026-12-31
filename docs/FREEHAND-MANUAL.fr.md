@@ -257,6 +257,10 @@ Exemple de configuration avec le rafraîchissement du cache désactivé :
 
 ### Delivery Guard 0.3.0
 
+**Commencez ici.** Choisissez **Essayer Delivery Guard** pour des simulations guidées et clairement identifiées de code modifié et de valeur attendue modifiée dans un test. Ces exemples ne créent aucun appel au modèle, fichier ou décision de livraison. Pour une véritable revue, choisissez **Revoir mes changements**, puis sélectionnez un diff textuel disponible dans Git. Examinez l’exigence, le texte soumis et le parcours avant de décider explicitement de l’envoyer. Mettez en index les changements prévus avant de revoir un diff indexé.
+
+Après une revue terminée, choisissez **Afficher les preuves** et créez un scellement pour ce reçu de revue exact. Les erreurs du formulaire préservent la revue sélectionnée et les champs saisis. L’approbation liée à une revue, l’approbation manuelle sans revue et les décisions historiques ont des libellés distincts ; une vérification réussie n’est pas une acceptation. Si les preuves liées changent, effectuez une nouvelle revue et scellez son nouveau reçu. L’heure de dernière vérification indique une observation, non une surveillance continue. Vérifiez l’état actuel avant de décider. L’acceptation d’un constat précis ne le résout pas et ne vaut pas approbation de la livraison. L’avertissement facultatif de Commit présente les dernières preuves enregistrées et une couverture non vérifiée, sans lancer de nouvelle analyse dans la confirmation ni bloquer Git.
+
 [Regarder la démo d'examen](https://freehand.adadp.com/#demo) (35 secondes) · [Regarder l'exemple de facturation](https://freehand.adadp.com/#evidence) (42 secondes)
 
 Dans l'exemple de facturation, l'examen porte sur `return subtotal + tax`. Quelqu'un supprime `+ tax` avant que vous ne scelliez les preuves. Delivery Guard détecte la modification et désactive **Enregistrer l'approbation (Record approval)**. Examinez le diff mis à jour et scellez le nouveau reçu avant de décider. La réponse du modèle est scénarisée. La vérification locale des preuves s'exécute dans un projet Git de test.
@@ -281,7 +285,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work et Verify en ligne.** Dans une nouvelle conversation, envoyez d'abord Work, puis Verify en tant que message distinct dans la même conversation. Work remplace une correspondance littérale dans le texte que vous fournissez et enregistre un candidat privé dans la conversation locale. Verify compare exactement le candidat enregistré avec votre texte attendu. L'exemple Verify contient déjà le condensat pour cet échantillon ; pour votre propre texte, copiez le condensat du candidat depuis le reçu Work. Aucune des deux commandes n'appelle de modèle ni n'ouvre de fichier du projet. Ne collez pas de secrets dans ces exemples.

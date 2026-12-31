@@ -257,6 +257,10 @@ flowchart TD
 
 ### Delivery Guard 0.3.0
 
+**從這裡開始。** 選擇**試用 Delivery Guard**，體驗清楚標註的引導模擬，了解程式碼變更及測試預期值變更。這些範例不會呼叫模型、建立檔案或記錄交付決定。進行實際審查時，選擇**審查我的變更**，並在 Git 中選擇可用的文字 diff。明確送出前，請檢查需求、將提交的文字及處理路徑。審查暫存 diff 前，請先暫存預計包含的變更。
+
+審查完成後，選擇**檢視證據**，為該確切審查回執建立封存。表單錯誤會保留選定的審查及已輸入的欄位。與審查連結的核准、沒有連結審查的手動核准和歷史決定均有不同標籤；檢查通過不等於接受交付。如果連結的證據變更，請重新審查並封存新回執。最後檢查時間表示一次觀察，而非持續監控。決定前請檢查目前狀態。確認表示接受某項特定發現，不代表解決問題或核准交付。選用的 Commit 建議顯示最近記錄的證據及未經驗證的涵蓋範圍，不會在確認時重新掃描或阻止 Git。
+
 [觀看審查演示](https://freehand.adadp.com/#demo)（35 秒）· [觀看計費範例](https://freehand.adadp.com/#evidence)（42 秒）
 
 在計費範例中，審查涵蓋 `return subtotal + tax`。有人在你封存證據前刪掉了 `+ tax`。Delivery Guard 偵測到這一變化並停用 **記錄核准（Record approval）**。請重新審查更新後的 diff 並封存新的回條後再做決定。演示中的模型回覆為腳本預設；本機證據檢查執行在測試 Git 專案上。
@@ -281,7 +285,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **內嵌 Work 與 Verify。** 在新聊天中，先傳送 Work，再在同一聊天中以第二條訊息傳送 Verify。Work 會在你提供的文字中替換一處字面匹配，並將私密候選結果儲存在該聊天本機；Verify 則將已儲存的候選結果與預期文字進行比對。下方 Verify 範例已包含本樣例的摘要（digest）；處理你自己的文字時，請從 Work 回條中複製候選摘要。這兩個指令均不呼叫模型，也不開啟專案檔案。請勿在這些範例中貼上金鑰。

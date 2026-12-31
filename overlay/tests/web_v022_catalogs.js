@@ -19,7 +19,7 @@ test("all 17 translated locales cover the complete combined base and DG inventor
  const ctx=fixture();
  const base=vm.runInNewContext(read("locale-fr.js").replace(/^export default /,"(").replace(/;\s*$/, ")"));
  const keys=[...new Set([...Object.keys(base),...JSON.parse(read("dg-catalog-contract.json"))])];
- assert.equal(keys.length,2086);
+ assert.equal(keys.length,2168);
  const missing=[],bad=[];
  for(const {id,tag} of ctx.freehandLocales.enabled){
    if(id==="en")continue;

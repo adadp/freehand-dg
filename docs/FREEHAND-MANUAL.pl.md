@@ -257,6 +257,10 @@ Przykładowa konfiguracja z wyłączonym odświeżaniem pamięci podręcznej:
 
 ### Delivery Guard 0.3.0
 
+**Zacznij tutaj.** Wybierz **Wypróbuj Delivery Guard**, aby skorzystać z prowadzonych, wyraźnie oznaczonych symulacji zmiany kodu i oczekiwanej wartości w teście. Przykłady nie powodują wywołań modelu, nie tworzą plików ani decyzji o dostawie. Aby wykonać rzeczywisty przegląd, wybierz **Przejrzyj moje zmiany** i dostępny tekstowy diff w Git. Sprawdź wymaganie, przekazywany tekst i ścieżkę przed świadomym wysłaniem. Dodaj zamierzone zmiany do indeksu przed przeglądem różnic w indeksie.
+
+Po zakończonym przeglądzie wybierz **Wyświetl dowody** i utwórz pieczęć dla dokładnie tego potwierdzenia przeglądu. Błędy formularza zachowują wybrany przegląd oraz wprowadzone pola. Zatwierdzenie powiązane z przeglądem, ręczne zatwierdzenie bez przeglądu i decyzje historyczne mają odrębne etykiety; pomyślna kontrola nie oznacza akceptacji. Jeśli powiązane dowody się zmienią, wykonaj nowy przegląd i opieczętuj jego nowe potwierdzenie. Czas ostatniej weryfikacji oznacza obserwację, a nie ciągłe monitorowanie. Sprawdź stan aktualny przed podjęciem decyzji. Potwierdzenie akceptuje konkretne ustalenie bez jego rozwiązania lub zatwierdzenia dostawy. Opcjonalne ostrzeżenie przy Commit informuje o ostatnio zarejestrowanych dowodach i niezweryfikowanym pokryciu bez uruchamiania nowego skanowania w potwierdzeniu lub blokowania Git.
+
 [Obejrzyj demo przeglądu](https://freehand.adadp.com/#demo) (35 sekund) · [Obejrzyj przykład z rozliczeniami](https://freehand.adadp.com/#evidence) (42 sekundy)
 
 W przykładzie z rozliczeniami przegląd obejmuje `return subtotal + tax`. Ktoś usuwa `+ tax` przed zapieczętowaniem dowodów. Delivery Guard wykrywa zmianę i wyłącza **Zapisz zatwierdzenie (Record approval)**. Przejrzyj zaktualizowany diff i zapieczętuj nowe potwierdzenie, zanim podejmiesz decyzję. Odpowiedź modelu jest wyreżyserowana; lokalna weryfikacja dowodów działa na testowym projekcie Git.
@@ -281,7 +285,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work i Verify inline.** W nowej rozmowie najpierw wyślij Work, a potem Verify jako drugą wiadomość w tej samej rozmowie. Work zastępuje jedno dosłowne dopasowanie w podanym tekście i zapisuje prywatnego kandydata lokalnie w rozmowie. Verify porównuje zapisanego kandydata z tekstem oczekiwanym. Przykład Verify zawiera skrót (digest) dla tej próbki; dla własnego tekstu skopiuj skrót kandydata z potwierdzenia Work. Żadne z poleceń nie wywołuje modelu ani nie otwiera plików projektu. Nie wklejaj sekretów w tych przykładach.

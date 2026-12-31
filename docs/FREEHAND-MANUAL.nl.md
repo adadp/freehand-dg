@@ -257,6 +257,10 @@ Voorbeeldconfiguratie met cacheverversing uitgeschakeld:
 
 ### Delivery Guard 0.3.0
 
+**Begin hier.** Kies **Delivery Guard proberen** voor begeleide, duidelijk gelabelde simulaties van gewijzigde code en een gewijzigde testverwachting. Deze voorbeelden maken geen modelaanroepen, bestanden of leveringsbeslissingen aan. Kies voor een echte review **Mijn wijzigingen reviewen** en selecteer een beschikbare tekstdiff in Git. Bekijk de vereiste, de in te dienen tekst en de route voordat u deze bewust verzendt. Stage de bedoelde wijzigingen voordat u een gestagede diff reviewt.
+
+Kies na een voltooide review **Bewijs bekijken** en maak een seal voor precies dat reviewontvangstbewijs. Formulierfouten behouden de geselecteerde review en ingevulde velden. Aan review gekoppelde goedkeuring, handmatige goedkeuring zonder review en historische beslissingen hebben verschillende labels; een geslaagde controle is geen acceptatie. Als gekoppeld bewijs wijzigt, voer dan een nieuwe review uit en verzegel het nieuwe ontvangstbewijs. De tijd van de laatste controle duidt op een observatie, niet op continue monitoring. Controleer de actuele toestand voordat u beslist. Erkenning accepteert een specifieke bevinding zonder deze op te lossen of de levering goed te keuren. Het optionele commitadvies toont het laatst vastgelegde bewijs en ongeverifieerde dekking, zonder een nieuwe scan in de bevestiging uit te voeren of Git te blokkeren.
+
 [Bekijk reviewdemo](https://freehand.adadp.com/#demo) (35 seconden) · [Bekijk facturatievoorbeeld](https://freehand.adadp.com/#evidence) (42 seconden)
 
 In het facturatievoorbeeld dekt een review `return subtotal + tax`. Iemand verwijdert `+ tax` voordat je het bewijs verzegelt. Delivery Guard detecteert de wijziging en schakelt **Goedkeuring vastleggen (Record approval)** uit. Controleer de bijgewerkte diff en verzegel een nieuw ontvangstbewijs voordat je beslist. Het modelantwoord is gescript; de lokale bewijscontrole draait op een test-Git-project.
@@ -281,7 +285,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Inline Work en Verify.** Stuur in een nieuw gesprek eerst Work en daarna Verify als tweede bericht in hetzelfde gesprek. Work vervangt één letterlijke overeenkomst in de aangeleverde tekst en bewaart lokaal in het gesprek een privékandidaat. Verify vergelijkt de opgeslagen kandidaat met de verwachte tekst. Het Verify-voorbeeld bevat de digest voor dit voorbeeld; kopieer voor je eigen tekst de kandidaat-digest uit het Work-ontvangstbewijs. Geen van beide roept een model aan of opent projectbestanden. Plak geen geheimen in deze voorbeelden.

@@ -5,6 +5,14 @@
 
 Changements apportés à la version Windows non officielle. Les changements propres au projet amont figurent dans le [journal des modifications de FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Les versions suivent le format `<upstream>-win.<n>` (voir le README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Des reçus Delivery Guard plus clairs distinguent le résultat, la provenance exacte de la décision locale et la possibilité actuelle d’approuver. Les détails techniques restent disponibles et les lectures passives de l’état restent auditées sans encombrer la conversation.
+- Préserve la revue exacte sélectionnée et les champs du formulaire après une erreur. Les preuves sont actualisées au retour du focus et lors des changements détectés ; la date de dernière vérification est affichée et l’approbation désactivée lorsque l’actualité est inconnue. Les refus d’approbation liée à la revue et les protections de restauration existants restent inchangés.
+- Git et Evidence partagent un seul emplacement latéral visible. Revoir mes changements ouvre le parcours existant de revue explicite des diffs. Un avertissement Commit non bloquant présente les faits enregistrés et la couverture non vérifiée ; il ne lance pas de nouvelle analyse dans la confirmation, ne prouve pas la couverture des segments du diff et n’impose pas de politique de livraison.
+- Ajoute des simulations guidées facultatives et clairement identifiées pour le code modifié et les attentes de test modifiées, sans appel au modèle, modification de projet ni décision enregistrée. Les dix-huit langues, quatre thèmes et commandes locales de preuve existantes restent pris en charge.
+- Annuler et le retour en arrière avec restauration des fichiers refusent désormais toute l’opération lorsqu’une suppression précédemment enregistrée doit être restaurée mais qu’un fichier de remplacement est exclu par les règles de capture actuelles. Le fichier de remplacement, les autres fichiers, la conversation et l’historique des points de contrôle restent intacts ; déplacer l’obstacle permet la restauration.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - L’approbation liée à une revue attend désormais la capture initiale bornée de l’espace de travail et exige des observations initiale, finale et au moment du scellement complètes et cohérentes. L’entrée du modèle, l’espace de travail observé et le périmètre scellé restent distincts ; les preuves absentes ou modifiées entraînent un refus d’approbation.

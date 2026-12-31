@@ -27,7 +27,7 @@ function aboutInfo(pkg, version, versions = process.versions) {
   const commit = /^[0-9a-f]{7,40}$/.test(upstream.commit || "") ? upstream.commit.slice(0, 12) : "";
   return {
     title: "About Freehand DG",
-    message: `${pkg.freehandDisplayName || pkg.productName || "Freehand (Unofficial Windows)"} ${version}`,
+    message: `${pkg.freehandDisplayName || "Freehand DG"} ${version}`,
     detail: [
       `Built from microsoft/FreeHand ${tag}${commit ? ` (commit ${commit})` : ""} with the Windows port patch.`,
       "",
@@ -79,7 +79,7 @@ function aboutContent(pkg, version, versions = process.versions, language = "en"
     lang: nativeLocale(language).tag,
     dir: nativeLocale(language).dir,
     title: say(info.title),
-    product: pkg.freehandDisplayName || pkg.productName || "Freehand (Unofficial Windows)",
+    product: pkg.freehandDisplayName || "Freehand DG",
     version: String(version || ""),
     rows: [
       [say("Version"), String(version || "")],

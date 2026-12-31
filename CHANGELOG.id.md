@@ -5,6 +5,14 @@
 
 Perubahan pada versi Windows tidak resmi. Perubahan upstream sendiri ada di [changelog FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versi menggunakan `<upstream>-win.<n>` (lihat README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Tanda terima Delivery Guard yang lebih jelas memisahkan hasil, asal-usul keputusan lokal yang tepat, dan kelayakan persetujuan saat ini. Detail teknis tetap tersedia, dan pembacaan status pasif tetap diaudit tanpa memenuhi percakapan.
+- Mempertahankan peninjauan terpilih dan isian formulir setelah kesalahan. Bukti diperbarui saat fokus kembali dan perubahan terdeteksi, menunjukkan waktu pemeriksaan terakhir, serta menonaktifkan persetujuan saat kemutakhiran tidak diketahui. Perlindungan penolakan terkait peninjauan dan pemulihan yang ada tidak berubah.
+- Git dan Bukti berbagi satu ruang panel samping yang terlihat. Tinjau perubahan saya membuka rute peninjauan diff eksplisit yang ada. Saran Commit nonblokir melaporkan fakta tercatat dan cakupan belum terverifikasi; tidak memindai ulang dalam konfirmasi, membuktikan cakupan setiap bagian perubahan, atau menegakkan kebijakan pengiriman.
+- Menambah simulasi terpandu opsional berlabel jelas untuk kode yang berubah dan ekspektasi tes yang berubah, tanpa panggilan model, perubahan proyek, atau keputusan tersimpan. Seluruh delapan belas bahasa, empat tema, dan perintah bukti lokal yang ada tetap didukung.
+- Urungkan dan Putar Ulang dengan pemulihan berkas kini menolak seluruh operasi saat penghapusan yang sebelumnya direkam harus dipulihkan, tetapi berkas pengganti dikecualikan oleh aturan snapshot saat ini. Berkas pengganti, berkas lain, percakapan, dan riwayat titik pemeriksaan tetap utuh; memindahkan penghalang memungkinkan pemulihan.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - Persetujuan terikat tinjauan kini menunggu penangkapan awal ruang kerja yang dibatasi dan memerlukan pengamatan awal, akhir, dan saat penyegelan yang lengkap serta konsisten. Masukan model, ruang kerja yang diamati, dan cakupan tersegel tetap berbeda; bukti yang hilang atau berubah menyebabkan persetujuan ditolak.

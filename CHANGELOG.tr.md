@@ -5,6 +5,14 @@
 
 Gayriresmî Windows derlemesindeki değişiklikler. Upstream değişiklikleri [FreeHand değişiklik günlüğünde](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md) yer alır. Sürümler `<upstream>-win.<n>` biçimindedir (README'ye bakın).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Daha açık Delivery Guard makbuzları sonucu, yerel kararın tam kaynağını ve güncel onay uygunluğunu birbirinden ayırır. Teknik ayrıntılar korunur; pasif durum okumaları konuşmayı doldurmadan denetlenmeye devam eder.
+- Hatalardan sonra tam seçili incelemeyi ve form girdilerini korur. Kanıt odağa dönüldüğünde ve değişiklik algılandığında yenilenir, son kontrol zamanı gösterilir ve güncellik bilinmiyorsa onay devre dışı bırakılır. Mevcut incelemeye bağlı ret ve geri yükleme korumaları değişmez.
+- Git ve Kanıt tek bir görünür yan panel alanını paylaşır. Değişikliklerimi incele, açık diff incelemesinin mevcut yolunu açar. Engellemeyen Commit tavsiyesi kayıtlı olguları ve doğrulanmamış kapsamı bildirir; onay sırasında yeni tarama yapmaz, her değişiklik parçasının kapsandığını kanıtlamaz veya teslimat politikasını uygulamaz.
+- Model çağrısı, proje değişikliği veya kayıtlı karar olmadan değişen kod ve test beklentileri için isteğe bağlı, açıkça etiketlenmiş rehberli simülasyonlar ekler. On sekiz dil, dört tema ve mevcut yerel kanıt komutları desteklenmeye devam eder.
+- Geri Al ve dosyaları geri yükleyen Geri Sar işlemi, önceden kaydedilmiş bir silme geri alınmalı ancak yerine gelen dosya mevcut anlık görüntü kurallarıyla hariç tutulmuşsa artık işlemin tamamını reddeder. Yerine gelen dosya, diğer dosyalar, konuşma ve kontrol noktası geçmişi korunur; engeli başka bir yere taşımak geri yüklemeye olanak tanır.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - İncelemeye bağlı onay artık süreyle sınırlı ilk çalışma alanı kaydını bekler ve eksiksiz, tutarlı başlangıç, bitiş ve mühürleme gözlemleri gerektirir. Model girdisi, gözlemlenen çalışma alanı ve mühürlenen kapsam ayrı kalır; eksik veya değişmiş kanıt onayın reddine yol açar.
