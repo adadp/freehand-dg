@@ -30,7 +30,9 @@
   <a href="docs/FREEHAND-MANUAL.id.md">Bahasa Indonesia&nbsp;·&nbsp;Indonesian</a> |
   <a href="docs/FREEHAND-MANUAL.tr.md">Türkçe&nbsp;·&nbsp;Turkish</a> |
   <a href="docs/FREEHAND-MANUAL.uk.md">Українська&nbsp;·&nbsp;Ukrainian</a> |
-  <a href="docs/FREEHAND-MANUAL.vi.md">Tiếng Việt&nbsp;·&nbsp;Vietnamese</a>
+  <a href="docs/FREEHAND-MANUAL.vi.md">Tiếng Việt&nbsp;·&nbsp;Vietnamese</a> |
+  <a href="docs/FREEHAND-MANUAL.ar.md">العربية&nbsp;·&nbsp;Arabic</a> |
+  <a href="docs/FREEHAND-MANUAL.hi.md">हिन्दी&nbsp;·&nbsp;Hindi</a>
 </p>
 
 <p align="center">
@@ -42,29 +44,31 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.3">Download the signed Windows x64 installer</a></strong> ·
-  <a href="#delivery-guard-demo">Watch the 35-second demo</a> ·
+  <strong><a href="https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.4">Download the signed Windows x64 installer</a></strong> ·
+  <a href="#delivery-guard-demo">Watch the 40-second demo</a> ·
   <a href="#get-a-second-opinion-on-a-diff-without-giving-the-reviewer-a-shell">Try the example</a> ·
   <a href="#install">Installation and verification</a>
 </p>
 
 Freehand DG is an independent Windows edition of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). **Delivery Guard** lets you send a specific diff for review with no shell or tools, then check whether the code still matches that review before recording a local decision.
 
-Both [Microsoft FreeHand v0.2.2 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.2) and [Freehand DG 0.2.2-win.3](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.3) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The 0.2.2-win.3 app supports 18 languages, including right-to-left Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
+Both [Microsoft FreeHand v0.2.2 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.2.2) and [Freehand DG 0.2.2-win.4](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.4) run natively on Windows without WSL. DG also adds [GitHub sign-in, skill and MCP installers, and desktop features](#what-the-windows-build-adds). The 0.2.2-win.4 app supports 20 languages, including right-to-left Arabic and Hebrew, with localized desktop controls, manuals and release history. The language picker always displays each language’s native name and English name.
 
-**Community Windows build maintained by ADADP AI.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
+**Independent Windows edition maintained by ADADP AI LTD.** ADADP is not affiliated with Microsoft. Microsoft does not sponsor or endorse this edition.
 
-> **Before installing** — ADADP AI LTD signed the [0.2.2-win.3 Windows installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.3) through Microsoft Artifact Signing (Public Trust). [Verify the publisher and checksum and back up your profile](#install).
+> **Before installing** — ADADP AI LTD signed the [0.2.2-win.4 Windows installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.4) through Microsoft Artifact Signing (Public Trust). [Verify the publisher and checksum and back up your profile](#install).
 
-[Billing example](#after-the-review) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
+[Billing example](#after-the-review) · [Try Delivery Guard](#try-delivery-guard) · [Architecture](#architecture) · [Screenshots](#screenshots) · [English manual](docs/FREEHAND-MANUAL.md) · [Hebrew manual](docs/FREEHAND-MANUAL.he.md) · [Website](https://freehand.adadp.com/) · [Report an issue](https://github.com/adadp/freehand-dg/issues)
 
-## What’s new in 0.2.2-win.3
+## What’s new in 0.2.2-win.4
 
-Choose **Try Delivery Guard** to see what happens when code changes after review or someone changes what a test expects. Both examples are guided simulations. They make no model calls, change no project files and save no decisions.
+- **Arabic and Hindi** bring the desktop interface, manuals and release history to 20 languages. The welcome screens and accessibility labels are localized too.
+- **[Try Delivery Guard](#try-delivery-guard)** has three guided examples. Explore a change after review, a weakened test or the exact text sent for review. Each example has a card with a description and a visible keyboard focus indicator in every theme.
+- While a Delivery Guard dialog is open, unavailable desktop commands are disabled. They return when the dialog closes. **About** now identifies the independent Windows edition and its maintainer, ADADP AI LTD.
 
-For a real review, choose **Review my changes** and select a text diff in Git. Check the requirement and the exact text before you send it. Git and Evidence share the side panel. If the form reports an error, it keeps your selected review and inputs.
+This release updates the interface and translations. The Delivery Guard and Undo runtime behavior is unchanged from win.3.
 
-[Release notes](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.3) · [Acceptance record](docs/releases/0.2.2-win.3-acceptance.md)
+[Release notes](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.4) · [Acceptance record](docs/releases/0.2.2-win.4-acceptance.md)
 
 ## Architecture
 
@@ -79,11 +83,23 @@ Full-size diagram · [Light](docs/assets/freehand-architecture-en-light.png) · 
 
 ## Delivery Guard demo
 
-[![Delivery Guard reviews a ticket ID change, flags a duplicate and shows FINISHED with Acceptance: HOLD](docs/assets/delivery-guard-en-v2.webp)](https://freehand.adadp.com/#demo)
+**Two tickets. One ID?**
 
-[Watch with playback controls](https://freehand.adadp.com/#demo) · 35 seconds · Silent
+Maya has ticket `0042`. Leo has `42`. Remove the leading zeros and both tickets have the same ID. Preview the diff, read the review and seal the evidence. The file matches the reviewed version, so the decision is yours. The duplicate is still there.
 
-The review finished. Acceptance is on hold, and the developer decides whether to proceed. The Evidence drawer shows that nothing has been sealed yet.
+[![A review flags duplicate ticket IDs. The evidence matches and the decision is pending.](docs/assets/walkthrough-en-cf767c50a9a3.webp)](https://freehand.adadp.com/#demo)
+
+**40 seconds · Silent** &nbsp; [Watch in English](https://freehand.adadp.com/#demo) · [צפייה בעברית](https://freehand.adadp.com/he/#demo) &nbsp; · &nbsp; [English MP4](docs/assets/walkthrough-en-f04dc4e1553f.mp4) · [MP4 בעברית](docs/assets/walkthrough-he-6ac984e912f3.mp4)
+
+<details dir="rtl">
+<summary>הצגת ההדגמה בעברית</summary>
+
+<p dir="rtl">למאיה ולליאו יש עכשיו אותו מזהה. הקובץ תואם לגרסה שנבדקה, אבל הכפילות נשארה. ההחלטה בידיכם.</p>
+<a href="https://freehand.adadp.com/he/#demo"><img src="docs/assets/walkthrough-he-b6ad0ba4f70f.webp" alt="הסקירה מזהה שני כרטיסים עם אותו מזהה. הראיות תואמות וההחלטה בידיכם."></a>
+
+</details>
+
+This walkthrough uses a scripted model reply and a local evidence check. No approval or rejection was recorded.
 
 ## After the review
 
@@ -91,13 +107,41 @@ The review finished. Acceptance is on hold, and the developer decides whether to
 
 The agent adds tax to a bill. The review finishes. Before you seal the evidence, someone removes `+ tax` from `billing.py`.
 
-[![Delivery Guard detects that the code changed after review. Record approval is disabled.](docs/assets/delivery-guard-billing-en.webp)](docs/assets/delivery-guard-billing-en.mp4)
+[![Removing tax after review makes approval unavailable until a new review and seal.](docs/assets/billing-en-cb35e4704c49.webp)](https://freehand.adadp.com/#evidence)
 
-[Watch the billing example on the website](https://freehand.adadp.com/#evidence) · [English MP4](docs/assets/delivery-guard-billing-en.mp4) · 42 seconds · Silent
+**45 seconds · Silent** &nbsp; [Watch in English](https://freehand.adadp.com/#evidence) · [צפייה בעברית](https://freehand.adadp.com/he/#evidence) &nbsp; · &nbsp; [English MP4](docs/assets/billing-en-e54a61e67bad.mp4) · [MP4 בעברית](docs/assets/billing-he-1d5b3ae8a921.mp4)
+
+<details dir="rtl">
+<summary>הצגת ההדגמה בעברית</summary>
+
+<p dir="rtl">מישהו הסיר את המס אחרי הסקירה. אישור השינוי חסום. אחרי סקירה וחתימה מחדש, ההחלטה חוזרת לידיכם.</p>
+<a href="https://freehand.adadp.com/he/#evidence"><img src="docs/assets/billing-he-8f86ed3cf8e7.webp" alt="המס הוסר לאחר הסקירה. אי אפשר לאשר את השינוי עד לסקירה ולחתימה מחדש."></a>
+
+</details>
 
 When you seal the evidence, Delivery Guard compares the project with its state at review time. Here the code changed, so **approval is unavailable**. Review the current diff and seal the new receipt before deciding. GitHub branch rules still govern merges.
 
 The demo uses a scripted model reply. Delivery Guard ran the [evidence checks](docs/DELIVERY-GUARD.md#verifiable-delivery-evidence) in an isolated local Git project.
+
+## Try Delivery Guard
+
+**The test passed. What changed?**
+
+Choose **Did the test change too?** in **Try Delivery Guard**. The test now expects `42` instead of `0042`. CheckWash flags the change even though the simulated test passes. Acknowledging the warning leaves it open. Whether the application preserves the leading zeros remains an open question.
+
+[![Try Delivery Guard shows a simulated PASS alongside a warning about the changed test expectation.](docs/assets/try-en-e5914cd2df16.webp)](https://freehand.adadp.com/#try-delivery-guard)
+
+**26 seconds · Silent** &nbsp; [Watch in English](https://freehand.adadp.com/#try-delivery-guard) · [צפייה בעברית](https://freehand.adadp.com/he/#try-delivery-guard) &nbsp; · &nbsp; [English MP4](docs/assets/try-en-55983b0d9859.mp4) · [MP4 בעברית](docs/assets/try-he-51c922f9050e.mp4)
+
+<details dir="rtl">
+<summary>הצגת ההדגמה בעברית</summary>
+
+<p dir="rtl">בחרו באפשרות ״האם גם הבדיקה השתנתה?״. הבדיקה עברה, אבל הערך הצפוי השתנה. האזהרה נשארת פתוחה גם אחרי אישור קבלתה. זוהי הדמיה בלבד.</p>
+<a href="https://freehand.adadp.com/he/#try-delivery-guard"><img src="docs/assets/try-he-52d7d77e5127.webp" alt="הבדיקה עברה בהדמיה, אבל הערך הצפוי השתנה והאזהרה נשארה פתוחה."></a>
+
+</details>
+
+This built-in simulation uses sample data. It makes no model calls, changes no project files and saves no decisions.
 
 ## Get a second opinion on a diff without giving the reviewer a shell
 
@@ -148,24 +192,24 @@ If you deleted a file recorded in a checkpoint and a replacement now occupies it
 
 **Before upgrading**, export any conversations you want to keep as HTML. Use **Evidence → Export** separately for sealed evidence reports. These files are reference copies. Close both editions and back up the old profile and DG desktop preferences. Keep your verified previous installer.
 
-DG 0.2.2-win.3 uses `%USERPROFILE%\.freehand-dg`. An upgrade from 0.2.2-win.2 keeps your DG profile. Microsoft FreeHand and earlier DG builds that shared its profile use `%USERPROFILE%\.freehand` by default. When switching from that shared profile, you may see an empty conversation list. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
+DG 0.2.2-win.4 uses `%USERPROFILE%\.freehand-dg`. An upgrade from 0.2.2-win.3 keeps your DG profile. Microsoft FreeHand and earlier DG builds that shared its profile use `%USERPROFILE%\.freehand` by default. When switching from that shared profile, you may see an empty conversation list. Only the saved desktop language and theme carry over to a new default DG profile. Existing profiles stay intact. If you set `FREEHAND_HOME`, use separate folders for the two editions. See the [upgrade and recovery instructions](docs/FREEHAND-MANUAL.md#2-freehand-dg-for-windows-adadpfreehand-dg).
 
 If you use 0.1.6-win.2 or earlier, back up first and follow the [legacy upgrade exception in the release notes](https://github.com/adadp/freehand-dg/releases/tag/v0.2.0-win.2). Setup will refuse an in-place upgrade in the reserved Microsoft `freehand-desktop` folder; if the installation is mixed or uncertain, stop and do not run its old uninstaller. The installer filename changed in 0.1.6-win.4.
 
-> **Security** — The [0.2.2-win.3 installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.3) is digitally signed by ADADP AI LTD and timestamped. Independently check Authenticode and the SHA-256; a matching checksum alone does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
+> **Security** — The [0.2.2-win.4 installer](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.4) is digitally signed by ADADP AI LTD and timestamped. Independently check Authenticode and the SHA-256; a matching checksum alone does not establish publisher identity. Regular agent commands can run with your Windows account's permissions outside a sandbox. Use trusted repositories, MCP servers and skills. Isolate untrusted work in a virtual machine.
 
 1. **Git for Windows and Git Bash are required.** Use the optional interactive choice at the end of a new installation if Git is missing, or install it from the [official download](https://git-scm.com/download/win). See our [recommended Git Setup choices](docs/FREEHAND-MANUAL.md#set-up-git-for-windows-required). Finish Git setup before starting Freehand DG.
-2. **Download the installer.** Get `Freehand-DG-Windows-0.2.2-win.3-x64-Setup.exe` from the [signed release](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.3). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
+2. **Download the installer.** Get `Freehand-DG-Windows-0.2.2-win.4-x64-Setup.exe` from the [signed release](https://github.com/adadp/freehand-dg/releases/tag/v0.2.2-win.4). Download `SHA256SUMS.txt` from the same release, and check the installer before you run it (see below).
 3. **Verify the publisher, signature and SHA-256.** Put both files in a new folder and open PowerShell there. Run this check and confirm that it prints `True`.
 
    ```powershell
-   $files = @(Get-ChildItem -File -Filter 'Freehand-DG-Windows-0.2.2-win.3-x64-Setup.exe')
+   $files = @(Get-ChildItem -File -Filter 'Freehand-DG-Windows-0.2.2-win.4-x64-Setup.exe')
    if ($files.Count -ne 1) { throw 'Expected one installer' }
    $exe = $files[0]
    $lines = @(Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop |
      Where-Object { $_.EndsWith("  " + $exe.Name) })
    if ($lines.Count -ne 1) { throw 'Expected one matching checksum' }
-   $expected = 'ace1810057bb42f1d5cb5d474fb05518af3ac6d13a459fafaba8f114981a76e0'
+   $expected = '02f2c84b03e4aef3cbcfcf15a103c2dcf39da466c76acfe5d5783ff603d17fcf'
    $actual = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash
    $sig = Get-AuthenticodeSignature -LiteralPath $exe.FullName -ErrorAction Stop
    $publisher = $sig.SignerCertificate.GetNameInfo(
@@ -175,7 +219,7 @@ If you use 0.1.6-win.2 or earlier, back up first and follow the [legacy upgrade 
    ```
 
    If it prints `False` or reports an error, stop. Compare the installer digest with the one on the release page before running Setup.
-4. **Run it after verification.** A signed installer can still trigger SmartScreen. Setup offers a per-user install and lets you choose the folder. In 0.2.2-win.3 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\freehand-dg`, separate from Microsoft’s `freehand-desktop`. An upgrade preserves a valid dedicated DG folder. Finish active work and exit DG before installing or uninstalling; Setup refuses to proceed while its own backend is running. If Setup reports mixed files or unresolved registration, stop and seek recovery guidance; preserve both profiles.
+4. **Run it after verification.** A signed installer can still trigger SmartScreen. Setup offers a per-user install and lets you choose the folder. In 0.2.2-win.4 a fresh per-user install defaults to `%LOCALAPPDATA%\Programs\freehand-dg`, separate from Microsoft’s `freehand-desktop`. An upgrade preserves a valid dedicated DG folder. Finish active work and exit DG before installing or uninstalling; Setup refuses to proceed while its own backend is running. If Setup reports mixed files or unresolved registration, stop and seek recovery guidance; preserve both profiles.
 5. **Open it.** When Git is ready, start **Freehand DG** from Start (an existing shortcut may retain its old name on an upgrade), then sign in from the app or with `freehand login`.
 
 In the current DG edition, sessions, settings and model sign-in data are kept in `%USERPROFILE%\.freehand-dg` (unless `FREEHAND_HOME` is explicitly set). The shared `~/.agents/skills` catalog and external Git/GitHub credentials are not migrated or isolated by this directory change. The app's own state lives in `%APPDATA%\Freehand (Unofficial Windows)`.
@@ -206,7 +250,7 @@ Shows:
 - The Markdown pipeline follows the viewer of `saharben/adadp-kanban-roadmap` (Copyright (c) 2026 ADADP AI LTD).
 
 ### Settings → Appearance → Language
-- All 18 languages are available in the application UI, Windows menus, tray, dialogs, updater, Delivery Guard messages, manuals and What's New history. The language picker uses fixed native and English names so you can switch back even if you do not read the active language.
+- All 20 languages are available in the application UI, Windows menus, tray, dialogs, updater, Delivery Guard messages, manuals and What's New history. The language picker uses fixed native and English names so you can switch back even if you do not read the active language.
 - The welcome tagline is bundled as script-appropriate handwritten or calligraphic artwork, with no remote font requests. The manual opens in the selected language; missing documents are identified as an English fallback.
 - The main page uses RTL in Hebrew; code, paths, commands, terminals, identifiers and evidence fingerprints remain literal. Changing the language does not change the selected model or grant approval.
 - **ACP** (`freehand acp`, new in FreeHand v0.1.4) works on Windows since 0.1.4-win.2: a thread reads stdin and writes block, because Windows pipes cannot be polled with `select()`.
@@ -305,7 +349,7 @@ Select a screenshot to open it at full size.
 
 **Automatic updates:** checks and downloads are enabled by default. Disable either in Settings → General → Updates. With automatic downloads off, choose Download when offered. Downloaded updates are installed on Restart to update or when quitting, provided the service is idle; busy tasks postpone installation.
 
-**How the download is verified:** the updater checks the SHA-512 recorded in the release's latest.yml. The 0.2.2-win.3 signed build also checks the configured publisher ADADP AI LTD. Older unsigned builds have no publisherName configured and do not check Authenticode. Check the release notes for the signing status of your installer.
+**How the download is verified:** the updater checks the SHA-512 recorded in the release's latest.yml. The 0.2.2-win.4 signed build also checks the configured publisher ADADP AI LTD. Older unsigned builds have no publisherName configured and do not check Authenticode. Check the release notes for the signing status of your installer.
 
 **SmartScreen:** it can warn again when an updated installer runs, even for a validly signed installer; code signing does not guarantee SmartScreen reputation.
 
@@ -327,7 +371,7 @@ Build metadata (`+win.1`) would be ignored by SemVer precedence, and an invented
 
 ## How it's built (GitHub Actions)
 
-**0.2.2-win.3 signing and release.** The exact signed Windows installer passed functional qualification and was published without rebuilding. The public tag points to the source tree recorded in [BUILD-INFO.txt](https://github.com/adadp/freehand-dg/releases/download/v0.2.2-win.3/BUILD-INFO.txt). The [acceptance record](docs/releases/0.2.2-win.3-acceptance.md) covers the signed differential upgrade from win.2, recovery after a blocked restore and 30 synthetic approval trials. Those trials used a simulated provider. The automated Release workflow remains separate from signed production releases. Watch upstream remains disabled.
+**0.2.2-win.4 signing and release.** The published installer is the same signed build that passed qualification. The [acceptance record](docs/releases/0.2.2-win.4-acceptance.md) identifies the source tree and covers the signed differential upgrade from win.3, all 20 manuals, the redesigned examples and installed Arabic and Hindi UI checks. [BUILD-INFO.txt](https://github.com/adadp/freehand-dg/releases/download/v0.2.2-win.4/BUILD-INFO.txt) lists the upstream revision. The automated Release workflow remains separate from signed production releases. Watch upstream remains disabled.
 
 This repository builds and publishes the independent Freehand DG Windows x64 installer based on [FreeHand](https://github.com/microsoft/FreeHand). It holds a source overlay, an integration patch against upstream, build scripts and GitHub Actions workflows. The installers are on the [Releases](https://github.com/adadp/freehand-dg/releases) page.
 
@@ -346,8 +390,8 @@ Prerequisites: Windows 10 or 11 x64, Git for Windows, Node.js 22.12 or later, an
 ```powershell
 git clone https://github.com/adadp/freehand-dg.git
 cd freehand-dg
-powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.2 -Version 0.2.2-win.3 -InstallMissing
-# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.2-win.3-x64-Setup.exe
+powershell -ExecutionPolicy Bypass -File scripts\Build-FreehandWindows.ps1 -Ref v0.2.2 -Version 0.2.2-win.4 -InstallMissing
+# -> %USERPROFILE%\freehand-win-build\release-artifacts\Freehand-DG-Windows-0.2.2-win.4-x64-Setup.exe
 ```
 
 Options:
@@ -384,6 +428,8 @@ In summary:
 This is a Windows-targeted port. Source tests do not establish full Linux or macOS compatibility.
 
 ## Known limits
+
+- After you switch languages in regular chat, the route badge can briefly keep its previous label. Editing the draft refreshes it. This affects the label only. The route and permissions stay the same.
 
 - The model's shell is MSYS2 bash. Windows paths look like `/c/...` inside it.
 - Windows ACP sessions use an authenticated loopback MCP broker instead of Unix sockets.
