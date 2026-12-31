@@ -5,6 +5,14 @@
 
 Alterações na compilação não oficial para Windows. As alterações do upstream estão no [changelog do FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). As versões seguem o formato `<upstream>-win.<n>` (veja o README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Recibos mais claros do Delivery Guard separam o resultado, a procedência exata da decisão local e a elegibilidade atual para aprovação. Os detalhes técnicos continuam disponíveis e as leituras passivas de estado permanecem auditadas sem sobrecarregar a conversa.
+- Preserva a revisão exata selecionada e os campos do formulário após erros. As evidências são atualizadas ao retornar o foco e ao detectar alterações, exibem quando foram verificadas pela última vez e desativam a aprovação quando sua atualidade é desconhecida. As proteções existentes de recusa de aprovação vinculada e de restauração permanecem inalteradas.
+- Git e Evidence compartilham um único espaço lateral visível. Revisar minhas alterações abre o fluxo existente de revisão explícita de diffs. Um aviso de Commit não bloqueante apresenta fatos registrados e cobertura não verificada; não executa uma nova análise na confirmação, não comprova cobertura por trecho do diff e não impõe política de entrega.
+- Adiciona simulações guiadas opcionais e claramente identificadas de código alterado e expectativas de teste modificadas, sem chamadas ao modelo, alterações no projeto ou decisões salvas. Os dezoito idiomas, quatro temas e comandos locais de evidência existentes continuam disponíveis.
+- Desfazer e Rebobinar com restauração de arquivos agora recusam toda a operação quando uma exclusão registrada anteriormente precisa ser revertida, mas um arquivo substituto foi excluído pelas regras atuais de snapshots. O substituto, os outros arquivos, a conversa e o histórico de pontos de controle permanecem intactos; mover o obstáculo permite a recuperação.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - A aprovação vinculada a uma revisão agora aguarda a captura inicial da área de trabalho dentro do limite definido e exige observações completas e consistentes no início, no fim e no momento do selamento. A entrada do modelo, o estado observado da área de trabalho e o escopo selado continuam distintos; evidências ausentes ou modificadas levam à recusa da aprovação.

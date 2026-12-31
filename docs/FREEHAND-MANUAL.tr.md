@@ -265,6 +265,10 @@ Etkinleştirmek için `config.json` dosyasındaki mevcut JSON nesnesine `"cache_
 
 ### Delivery Guard 0.3.0
 
+**Buradan başlayın.** Değişen kod ve değişen test beklentisinin açıkça etiketlenmiş rehberli simülasyonları için **Delivery Guard'ı deneyin** seçeneğini kullanın. Bu örnekler model çağrısı, dosya veya teslimat kararı oluşturmaz. Gerçek bir inceleme için **Değişikliklerimi incele** seçeneğini kullanın ve Git'te mevcut bir metin diff'i seçin. Bilerek göndermeden önce gereksinimi, gönderilecek metni ve yolu inceleyin. Stage edilmiş bir diff'i incelemeden önce amaçlanan değişiklikleri stage edin.
+
+Tamamlanan incelemenin ardından **Kanıtı görüntüle** seçeneğini seçip tam olarak o inceleme makbuzu için mühür oluşturun. Form hataları seçilen incelemeyi ve girilen alanları korur. İncelemeye bağlı onay, incelemesiz manuel onay ve geçmiş kararlar farklı etiketlere sahiptir; başarılı kontrol kabul değildir. Bağlı kanıt değişirse yeni inceleme yapıp yeni makbuzu mühürleyin. Son kontrol zamanı sürekli izleme değil, bir gözlem belirtir. Karar vermeden önce güncel durumu kontrol edin. Kabul, belirli bulguyu çözmeden veya teslimatı onaylamadan kabul eder. İsteğe bağlı Commit tavsiyesi, onay sırasında yeni tarama yapmadan veya Git'i engellemeden son kaydedilen kanıtı ve doğrulanmamış kapsamı bildirir.
+
 [İnceleme demosunu izleyin](https://freehand.adadp.com/#demo) (35 saniye) · [Faturalama örneğini izleyin](https://freehand.adadp.com/#evidence) (42 saniye)
 
 Faturalama örneğinde inceleme `return subtotal + tax` ifadesini kapsar. Siz kanıtı mühürlemeden önce biri `+ tax` kısmını kaldırır. Delivery Guard değişikliği algılar ve **Onayı kaydet** seçeneğini devre dışı bırakır. Karar vermeden önce güncellenmiş farkı inceleyip yeni makbuzu mühürleyin. Model yanıtı senaryoludur. Yerel kanıt kontrolü test amaçlı Git projesinde çalışır.
@@ -297,7 +301,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Satır içi Work ve Verify.** Yeni konuşmada önce Work, sonra aynı konuşmada ayrı mesaj olarak Verify gönderin. Work sağladığınız metinde tek tam eşleşmeyi değiştirir ve yerel konuşmada özel aday kaydeder. Verify tam kayıtlı adayı beklenen metninizle karşılaştırır. Verify örneği bu örneğin özetini zaten içerir; kendi metniniz için Work makbuzundan aday özetini kopyalayın. Hiçbir komut model çağırmaz veya proje dosyası açmaz. Bu örneklere gizli bilgi yapıştırmayın.

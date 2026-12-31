@@ -5,6 +5,14 @@
 
 Changes in the unofficial Windows build. Upstream's own changes are in [FreeHand's changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versions are `<upstream>-win.<n>` (see the README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Clearer Delivery Guard receipts separate the result, exact local decision provenance and current approval eligibility. Technical details remain available, and passive status reads remain audited without flooding the conversation.
+- Preserves the exact selected review and form inputs after errors. Evidence refreshes on focus and detected changes, shows when it was last checked, and disables approval while freshness is unknown. Existing review-bound refusal and restoration safeguards remain unchanged.
+- Git and Evidence share a single visible side-panel slot. Review my changes opens the existing explicit diff-review route. A non-blocking Commit advisory reports recorded facts and unverified coverage; it does not perform a new scan in the confirmation, prove per-hunk coverage, or enforce delivery policy.
+- Adds optional, clearly labeled guided simulations for changed code and changed test expectations, without model calls, project modifications or saved decisions. All eighteen languages, four themes and existing local evidence commands remain supported.
+- Undo and file-restoring Rewind now refuse the entire operation when a previously captured deletion must be restored but a replacement is excluded by the current snapshot rules. The replacement, other files, conversation and checkpoint history remain intact; moving the obstruction aside permits recovery.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - Review-bound approval now waits for the initial bounded workspace capture and requires complete, consistent start, end and sealing observations. Model input, observed workspace and sealed scope remain distinct; missing or changed evidence refuses approval.

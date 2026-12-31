@@ -5,6 +5,14 @@
 
 Cambios en la compilación no oficial para Windows. Los cambios propios del proyecto upstream figuran en el [registro de cambios de FreeHand](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Las versiones siguen el formato `<upstream>-win.<n>` (consulta el README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Los recibos más claros de Delivery Guard separan el resultado, la procedencia exacta de la decisión local y la disponibilidad actual de la aprobación. Los detalles técnicos siguen disponibles y las lecturas pasivas de estado se auditan sin saturar la conversación.
+- Conserva la revisión exacta seleccionada y los campos del formulario después de un error. Las evidencias se actualizan al volver a la ventana y ante cambios detectados, muestran cuándo se comprobaron por última vez y desactivan la aprobación cuando se desconoce su vigencia. Las protecciones existentes de rechazo de aprobaciones vinculadas y de restauración no cambian.
+- Git y Evidence comparten un único espacio lateral visible. Revisar mis cambios abre la ruta existente de revisión explícita de diffs. Un aviso no bloqueante de Commit presenta hechos registrados y cobertura sin verificar; no realiza un nuevo análisis en la confirmación, no demuestra la cobertura de cada fragmento del diff ni aplica una política de entrega.
+- Añade simulaciones guiadas opcionales y claramente identificadas de código modificado y expectativas de prueba modificadas, sin llamadas al modelo, cambios del proyecto ni decisiones guardadas. Se mantienen los dieciocho idiomas, los cuatro temas y los comandos locales de evidencias existentes.
+- Deshacer y Rebobinar con restauración de archivos rechazan ahora toda la operación cuando es necesario restaurar una eliminación registrada previamente, pero un archivo de reemplazo está excluido por las reglas actuales de instantáneas. El reemplazo, los demás archivos, la conversación y el historial de puntos de control permanecen intactos; apartar el obstáculo permite la recuperación.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - La aprobación vinculada a una revisión espera ahora la captura inicial acotada del espacio de trabajo y requiere observaciones completas y coherentes al inicio, al final y al sellar. La entrada del modelo, el espacio de trabajo observado y el alcance sellado siguen siendo distintos; si falta evidencia o esta ha cambiado, se rechaza la aprobación.

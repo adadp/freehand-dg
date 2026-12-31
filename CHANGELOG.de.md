@@ -5,6 +5,14 @@
 
 Änderungen im inoffiziellen Windows-Build. Die eigenen Änderungen des Upstream-Projekts stehen im [FreeHand-Changelog](https://github.com/microsoft/FreeHand/blob/main/CHANGELOG.md). Versionen folgen dem Schema `<upstream>-win.<n>` (siehe README).
 
+## [0.2.2-win.3] - 2026-12-31
+
+- Verständlichere Delivery Guard-Belege unterscheiden das Ergebnis, die genaue Herkunft lokaler Entscheidungen und die aktuelle Freigabemöglichkeit. Technische Details bleiben verfügbar; passive Statusabfragen werden weiterhin protokolliert, ohne das Gespräch zu überladen.
+- Erhält nach Fehlern die genau ausgewählte Begutachtung und Formulareingaben. Nachweise werden bei Fokus und erkannten Änderungen aktualisiert, der Zeitpunkt der letzten Prüfung wird angezeigt und die Freigabe bei unbekannter Aktualität deaktiviert. Bestehende Schutzmaßnahmen für reviewgebundene Ablehnung und Wiederherstellung bleiben unverändert.
+- Git und Evidence teilen sich einen sichtbaren Seitenbereich. Meine Änderungen begutachten öffnet den bestehenden expliziten Diff-Review. Ein nicht blockierender Commit-Hinweis zeigt erfasste Fakten und unverifizierte Abdeckung an; er führt keine neue Prüfung im Bestätigungsdialog durch, belegt keine Abdeckung einzelner Diff-Abschnitte und erzwingt keine Auslieferungsrichtlinien.
+- Optionale, deutlich gekennzeichnete geführte Simulationen für geänderten Code und geänderte Testerwartungen ohne Modellaufrufe, Projektänderungen oder gespeicherte Entscheidungen. Alle achtzehn Sprachen, vier Designs und bestehenden lokalen Nachweisbefehle bleiben unterstützt.
+- Rückgängig und Zurückspulen mit Dateiwiederherstellung verweigern nun den gesamten Vorgang, wenn eine zuvor erfasste Löschung rückgängig gemacht werden muss, eine Ersatzdatei aber durch die aktuellen Snapshot-Regeln ausgeschlossen ist. Ersatzdatei, andere Dateien, Unterhaltung und Prüfpunktverlauf bleiben erhalten; nach dem Verschieben des Hindernisses ist die Wiederherstellung möglich.
+
 ## [0.2.2-win.2] - 2026-12-31
 
 - Die an einen Review gebundene Freigabe wartet nun auf die anfängliche begrenzte Erfassung des Arbeitsbereichs und erfordert vollständige, konsistente Beobachtungen zu Beginn, am Ende und bei der Versiegelung. Modelleingabe, beobachteter Arbeitsbereich und versiegelter Umfang bleiben getrennt; fehlende oder geänderte Nachweise führen zur Verweigerung der Freigabe.

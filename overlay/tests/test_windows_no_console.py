@@ -259,9 +259,31 @@ def launches():
             yield path.name, getattr(fn, "name", "<module>"), node.lineno, ast.get_source_segment(text, node) or ""
 
 
+def literal_hidden_launch(source):
+    # Native Windows Job admission uses literal CREATE_SUSPENDED | CREATE_NO_WINDOW.
+    # Recognize verified integer flags, not a blanket exemption for the function.
+    def flags(node):
+        if isinstance(node, ast.Constant) and type(node.value) is int:
+            return node.value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            return flags(node.left) | flags(node.right)
+        raise ValueError("not a literal flag expression")
+
+    try:
+        call = ast.parse(source, mode="eval").body
+        value = next(kw.value for kw in call.keywords if kw.arg == "creationflags")
+        return bool(flags(value) & NO_WINDOW)
+    except (AttributeError, StopIteration, SyntaxError, ValueError):
+        return False
+
+
 def test_every_subprocess_launch_is_hidden_or_interactive():
+    assert literal_hidden_launch("subprocess.Popen(args, creationflags=0x4 | 0x08000000)")
+    assert not literal_hidden_launch("subprocess.Popen(args, creationflags=0x4)")
+    assert not literal_hidden_launch("subprocess.Popen(args, creationflags=flags)")
     unhidden = [(f, fn, line) for f, fn, line, source in launches()
                 if not any(x in source for x in ("oscompat", "hidden(", "CREATE_NO_WINDOW", "osutil.popen(", "osutil.popen_detached("))
+                and not literal_hidden_launch(source)
                 and (f, fn) not in INTERACTIVE | NATIVE_HELPERS | POSIX_ONLY]
     assert not unhidden, ("These start a child process without oscompat.hidden()/no_console()/new_group_kwargs()/"
                           f"detached_kwargs(), so Windows may open a console window for it: {unhidden}. If the person "

@@ -265,6 +265,10 @@ Contoh konfigurasi dengan penyegaran cache nonaktif:
 
 ### Delivery Guard 0.3.0
 
+**Mulai di sini.** Pilih **Coba Delivery Guard** untuk simulasi terpandu berlabel jelas mengenai perubahan kode dan perubahan ekspektasi tes. Contoh ini tidak membuat panggilan model, berkas, atau keputusan pengiriman. Untuk peninjauan nyata, pilih **Tinjau perubahan saya** dan pilih diff teks yang tersedia di Git. Periksa persyaratan, teks yang dikirim, dan rute sebelum sengaja mengirimnya. Lakukan staging pada perubahan yang dimaksud sebelum meninjau diff staged.
+
+Setelah Peninjauan selesai, pilih **Lihat bukti** dan buat segel untuk tanda terima peninjauan itu secara tepat. Kesalahan formulir mempertahankan peninjauan terpilih dan isian. Persetujuan terkait peninjauan, persetujuan manual tanpa peninjauan, dan keputusan historis memiliki label berbeda; pemeriksaan yang berhasil bukan penerimaan. Jika bukti terkait berubah, lakukan peninjauan baru dan segel tanda terima barunya. Waktu pemeriksaan terakhir menunjukkan pengamatan, bukan pemantauan terus-menerus. Periksa kondisi saat ini sebelum memutuskan. Pengakuan menerima temuan khusus tanpa menyelesaikannya atau menyetujui pengiriman. Saran Commit opsional melaporkan bukti terakhir dan cakupan yang belum terverifikasi tanpa memindai ulang dalam konfirmasi atau memblokir Git.
+
 [Tonton demo tinjauan](https://freehand.adadp.com/#demo) (35 detik) · [Tonton contoh penagihan](https://freehand.adadp.com/#evidence) (42 detik)
 
 Dalam contoh penagihan, tinjauan mencakup `return subtotal + tax`. Seseorang menghapus `+ tax` sebelum Anda menyegel bukti. Delivery Guard mendeteksi perubahan dan menonaktifkan **Catat persetujuan**. Tinjau diff terbaru dan segel tanda terima baru sebelum memutuskan. Balasan model ditulis dalam skrip. Pemeriksaan bukti lokal berjalan dalam proyek Git pengujian.
@@ -297,7 +301,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work dan Verify inline.** Pada percakapan baru, kirim Work terlebih dahulu, lalu Verify sebagai pesan terpisah dalam percakapan yang sama. Work mengganti satu kecocokan literal pada teks yang Anda berikan dan menyimpan kandidat privat dalam percakapan lokal. Verify memeriksa kandidat tersimpan yang tepat terhadap teks harapan Anda. Contoh Verify sudah memuat digest untuk contoh ini; untuk teks Anda sendiri, salin digest kandidat dari tanda terima Work. Kedua perintah tidak memanggil model atau membuka berkas proyek. Jangan tempel rahasia dalam contoh ini.

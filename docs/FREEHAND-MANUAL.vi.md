@@ -265,6 +265,10 @@ Ví dụ cấu hình tắt làm mới cache:
 
 ### Delivery Guard 0.3.0
 
+**Bắt đầu tại đây.** Chọn **Dùng thử Delivery Guard** để xem các mô phỏng có hướng dẫn, được ghi nhãn rõ ràng về mã thay đổi và kỳ vọng kiểm thử thay đổi. Các ví dụ không tạo cuộc gọi mô hình, tệp hay quyết định bàn giao. Để rà soát thực tế, chọn **Rà soát các thay đổi của tôi** và chọn diff văn bản khả dụng trong Git. Kiểm tra yêu cầu, văn bản gửi đi và lộ trình trước khi chủ động gửi. Stage các thay đổi dự kiến trước khi rà soát diff đã stage.
+
+Sau khi hoàn thành lượt rà soát, chọn **Xem bằng chứng** và tạo niêm phong cho đúng biên nhận của lượt rà soát đó. Lỗi biểu mẫu giữ nguyên lượt rà soát đã chọn và các trường đã nhập. Phê duyệt gắn với lượt rà soát, phê duyệt thủ công không có rà soát và quyết định trong quá khứ có nhãn riêng; kiểm tra thành công không phải là chấp nhận. Nếu bằng chứng liên kết thay đổi, thực hiện lượt rà soát mới và niêm phong biên nhận mới. Thời điểm kiểm tra cuối thể hiện một lần quan sát, không phải giám sát liên tục. Kiểm tra trạng thái hiện tại trước khi quyết định. Xác nhận là chấp nhận phát hiện cụ thể mà không giải quyết nó hoặc phê duyệt bàn giao. Khuyến cáo Commit tùy chọn báo cáo bằng chứng được ghi nhận lần cuối và phạm vi chưa xác minh mà không quét mới trong hộp xác nhận hoặc chặn Git.
+
 [Xem trình diễn đánh giá](https://freehand.adadp.com/#demo) (35 giây) · [Xem ví dụ tính tiền](https://freehand.adadp.com/#evidence) (42 giây)
 
 Trong ví dụ tính tiền, đánh giá bao phủ `return subtotal + tax`. Ai đó xóa `+ tax` trước khi bạn niêm phong bằng chứng. Delivery Guard phát hiện thay đổi và vô hiệu hóa **Ghi nhận phê duyệt**. Đánh giá diff cập nhật và niêm phong biên nhận mới trước khi quyết định. Câu trả lời mô hình được viết sẵn. Kiểm tra bằng chứng cục bộ chạy trong dự án Git kiểm thử.
@@ -297,7 +301,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work và Verify trực tiếp.** Trong cuộc trò chuyện mới, gửi Work trước rồi Verify dưới dạng tin nhắn riêng trong cùng cuộc trò chuyện. Work thay một kết quả khớp nguyên văn trong văn bản bạn cung cấp và lưu ứng viên riêng trong cuộc trò chuyện cục bộ. Verify kiểm tra ứng viên đã lưu chính xác với văn bản mong đợi. Ví dụ Verify đã chứa mã băm cho mẫu này; với văn bản riêng, sao chép mã băm ứng viên từ biên nhận Work. Không lệnh nào gọi mô hình hoặc mở tệp dự án. Đừng dán bí mật vào các ví dụ này.

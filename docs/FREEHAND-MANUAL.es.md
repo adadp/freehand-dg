@@ -257,6 +257,10 @@ Ejemplo de configuración con la actualización de caché desactivada:
 
 ### Delivery Guard 0.3.0
 
+**Empiece aquí.** Elija **Probar Delivery Guard** para ver simulaciones guiadas y claramente identificadas de código modificado y de un valor esperado modificado en una prueba. Estos ejemplos no crean llamadas al modelo, archivos ni decisiones de entrega. Para una revisión real, seleccione **Revisar mis cambios** y elija un diff textual disponible en Git. Examine el requisito, el texto que se enviará y la ruta antes de enviarlo de forma deliberada. Prepare los cambios previstos antes de revisar un diff del índice.
+
+Después de una revisión finalizada, elija **Ver evidencias** y cree un sello para ese recibo exacto de revisión. Los errores del formulario conservan la revisión seleccionada y los campos introducidos. La aprobación vinculada a la revisión, la aprobación manual sin revisión y las decisiones históricas tienen etiquetas distintas; una comprobación exitosa no equivale a aceptación. Si cambian las evidencias vinculadas, realice una nueva revisión y selle su nuevo recibo. La última comprobación indica una observación, no una supervisión continua. Compruebe el estado actual antes de decidir. La aceptación de un hallazgo concreto no lo resuelve ni aprueba la entrega. El aviso opcional de Commit informa de las últimas evidencias registradas y de una cobertura no verificada, sin ejecutar un nuevo análisis en la confirmación ni bloquear Git.
+
 [Ver demostración de revisión](https://freehand.adadp.com/#demo) (35 segundos) · [Ver ejemplo de facturación](https://freehand.adadp.com/#evidence) (42 segundos)
 
 En el ejemplo de facturación, una revisión cubre `return subtotal + tax`. Alguien elimina `+ tax` antes de que selles la evidencia. Delivery Guard detecta el cambio y desactiva **Registrar aprobación (Record approval)**. Revisa el diff actualizado y sella un nuevo recibo antes de decidir. La respuesta del modelo está guionizada; la comprobación local de evidencias se ejecuta sobre un proyecto Git de prueba.
@@ -281,7 +285,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work y Verify en línea.** En un chat nuevo, envía primero Work y luego Verify como un segundo mensaje en el mismo chat. Work sustituye una coincidencia literal en el texto que proporcionas y guarda un candidato privado localmente en el chat. Verify compara el candidato guardado con el texto esperado. El ejemplo de Verify incluye el resumen (digest) correspondiente a este ejemplo; para tu propio texto, copia el digest del candidato desde el recibo de Work. Ninguno de los dos llama al modelo ni abre archivos del proyecto. No pegues secretos en estos ejemplos.

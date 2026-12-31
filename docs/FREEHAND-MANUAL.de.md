@@ -257,6 +257,10 @@ Beispielkonfiguration mit deaktiviertem Cache-Refresh:
 
 ### Delivery Guard 0.3.0
 
+**Hier beginnen.** Wählen Sie **Delivery Guard ausprobieren** für geführte, deutlich gekennzeichnete Simulationen von geändertem Code und einer geänderten Testerwartung. Diese Beispiele erzeugen keine Modellaufrufe, Dateien oder Auslieferungsentscheidungen. Für eine echte Begutachtung wählen Sie **Meine Änderungen begutachten** und einen verfügbaren Text-Diff in Git. Prüfen Sie die Anforderung, den zu übermittelnden Text und den Verarbeitungsweg, bevor Sie bewusst senden. Nehmen Sie die beabsichtigten Änderungen vor der Begutachtung eines gestagten Diffs in den Index auf.
+
+Wählen Sie nach einer abgeschlossenen Begutachtung **Nachweise anzeigen** und erstellen Sie eine Versiegelung für genau diesen Begutachtungsbeleg. Formularfehler erhalten die ausgewählte Begutachtung und die Eingaben. Reviewgebundene Freigabe, manuelle Freigabe ohne Begutachtung und historische Entscheidungen haben unterschiedliche Bezeichnungen; eine erfolgreiche Prüfung ist keine Abnahme. Wenn sich gebundene Nachweise ändern, führen Sie eine neue Begutachtung aus und versiegeln Sie ihren neuen Beleg. Der Zeitpunkt der letzten Prüfung bezeichnet eine Beobachtung, keine kontinuierliche Überwachung. Prüfen Sie den aktuellen Zustand vor einer Entscheidung. Die Bestätigung akzeptiert einen konkreten Befund, ohne ihn zu beheben oder die Auslieferung freizugeben. Der optionale Commit-Hinweis zeigt zuletzt erfasste Nachweise und unverifizierte Abdeckung an, ohne eine neue Prüfung im Bestätigungsdialog auszulösen oder Git zu blockieren.
+
 [Review-Demo ansehen](https://freehand.adadp.com/#demo) (35 Sekunden) · [Abrechnungsbeispiel ansehen](https://freehand.adadp.com/#evidence) (42 Sekunden)
 
 Im Abrechnungsbeispiel deckt das Review `return subtotal + tax` ab. Jemand entfernt `+ tax`, bevor Sie die Nachweise versiegeln. Delivery Guard erkennt die Änderung und deaktiviert **Freigabe protokollieren (Record approval)**. Prüfen Sie den aktualisierten Diff und versiegeln Sie die neue Quittung, bevor Sie entscheiden. Die Modellantwort ist geskriptet. Die lokale Nachweisprüfung läuft in einem Test-Git-Projekt.
@@ -281,7 +285,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work und Verify inline.** Senden Sie in einer neuen Unterhaltung zuerst Work und dann Verify als separate Nachricht in derselben Unterhaltung. Work ersetzt genau einen wörtlichen Treffer in dem von Ihnen gelieferten Text und speichert einen privaten Kandidaten lokal in der Unterhaltung. Verify prüft exakt den gespeicherten Kandidaten gegen Ihren erwarteten Text. Das Verify-Beispiel enthält bereits die Prüfsumme dieses Musters; für Ihren eigenen Text kopieren Sie die Kandidaten-Prüfsumme aus der Work-Quittung. Keiner der beiden Befehle ruft ein Modell auf oder öffnet eine Projektdatei. Fügen Sie keine Geheimnisse in diese Beispiele ein.

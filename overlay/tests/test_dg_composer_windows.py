@@ -73,7 +73,7 @@ def test_delivery_guard_composer_is_draft_only(endpoint, chrome_binary):
         page.eval("dialog.querySelector('.dg-actions button:last-child').click(); true")
         assert not page.eval("dialog.open")
         assert page.eval("input.value") == seen["review"]
-        assert page.eval("input.value.slice(input.selectionStart,input.selectionEnd)") == "Review this design for failure modes."
+        assert page.eval("input.value.slice(input.selectionStart,input.selectionEnd)") == "Ticket IDs must remain exact and distinct. Does this diff meet that requirement?\n-Maya=0042\n+Maya=42\n Leo=42"
         capture(page, "en-inserted-review")
         assert page.eval("dgPosts.filter(x=>/\\/message(?:$|\\?)/.test(x))") == []
         assert not provider.requests

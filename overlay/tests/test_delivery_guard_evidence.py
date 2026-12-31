@@ -799,7 +799,7 @@ def test_drawer_before_first_seal_lists_bindable_reviews(endpoint, chrome_binary
                   " document.querySelector('#dg-evidence-panel .dg-ev-form').requestSubmit(); return true; })()")
         page.wait_for("Boolean(document.querySelector('#dg-evidence-panel .dg-ev-review-time'))")
         shown = page.eval("document.getElementById('dg-evidence-panel').textContent")
-        assert "Text actually reviewed" in shown and "Workspace state observed by the host" in shown
+        assert "Text submitted to the model" in shown and "Workspace state observed by the host" in shown
     finally:
         page.close()
 

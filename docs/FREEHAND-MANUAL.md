@@ -265,6 +265,10 @@ Example configuration with cache refresh off:
 
 ### Delivery Guard 0.3.0
 
+**Start here.** Choose **Try Delivery Guard** for guided, clearly labeled simulations of changed code and a changed test expectation. No model calls, files or delivery decisions are created by these examples. For a real review, choose **Review my changes** and select an available text diff in Git. Inspect the requirement, submitted text and route before deliberately sending it. Stage the intended changes before reviewing a staged diff.
+
+After a completed Review, choose **View evidence** and create a seal for that exact review receipt. Form errors preserve the selected review and entered fields. Review-bound approval, manual approval without review, and historical decisions have distinct labels; a successful check is not acceptance. If bound evidence changes, run a fresh review and seal its new receipt. Last checked time identifies an observation, not continuous monitoring. Check current state before deciding. Acknowledgment accepts a specific finding without resolving it or approving delivery. The optional Commit advisory reports last recorded evidence and unverified coverage without running a new scan in the confirmation or blocking Git.
+
 [Watch the review demo](https://freehand.adadp.com/#demo) (35 seconds) · [Watch the billing example](https://freehand.adadp.com/#evidence) (42 seconds)
 
 In the billing example, the review covers `return subtotal + tax`. Someone removes `+ tax` before you seal the evidence. Delivery Guard detects the change and disables **Record approval**. Review the updated diff and seal the new receipt before deciding. The model reply is scripted. The local evidence check runs in a test Git project.
@@ -297,7 +301,10 @@ DG/1 invoke=adadp-delivery-guard probe
 
 ~~~text
 /adadp-delivery-guard DG/1 mode=review wall=30s calls=1 tools=0 agents=0 require=timer,calls,tools,agents
-Review this design for failure modes.
+Ticket IDs must remain exact and distinct. Does this diff meet that requirement?
+-Maya=0042
++Maya=42
+ Leo=42
 ~~~
 
 **Work and Verify inline.** In a new conversation, send Work first, then Verify as a separate message in the same conversation. Work replaces one literal match in the text you supply and saves a private candidate in the local conversation. Verify checks the exact saved candidate against your expected text. The Verify example already contains the digest for this sample; for your own text, copy the candidate digest from the Work receipt. Neither command calls a model or opens a project file. Don't paste secrets into these examples.
